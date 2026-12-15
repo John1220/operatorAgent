@@ -1,0 +1,570 @@
+{
+  "source_hash": "96e99258a920f666799ef66791bf581153f5a9c966df1bd8032d226272d1b668",
+  "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+  "torch": "2.11.0+cu130",
+  "pack_ms": 6.702315993607044,
+  "base_mib": 3282.294921875,
+  "extra_mib": 1344.0,
+  "lengths": {
+    "128": {
+      "pairs": [
+        {
+          "base": {
+            "prefill": 13.776067178696394,
+            "decode": 12.533373286714777,
+            "peak_mib": 4678.8583984375
+          },
+          "packed": {
+            "prefill": 13.623095583170652,
+            "decode": 12.077133724233136,
+            "peak_mib": 4680.3583984375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 13.698802795261145,
+            "decode": 12.229569154442288,
+            "peak_mib": 4680.3583984375
+          },
+          "base": {
+            "prefill": 14.217452146112919,
+            "decode": 12.38953425490763,
+            "peak_mib": 4678.8583984375
+          }
+        },
+        {
+          "base": {
+            "prefill": 13.916574884206057,
+            "decode": 12.421920997439884,
+            "peak_mib": 4678.8583984375
+          },
+          "packed": {
+            "prefill": 13.80076864734292,
+            "decode": 12.177842407254502,
+            "peak_mib": 4680.3583984375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 13.600762002170086,
+            "decode": 12.140102524426766,
+            "peak_mib": 4680.3583984375
+          },
+          "base": {
+            "prefill": 14.712179079651833,
+            "decode": 12.56729569286108,
+            "peak_mib": 4678.8583984375
+          }
+        },
+        {
+          "base": {
+            "prefill": 13.808948919177055,
+            "decode": 12.48056671465747,
+            "peak_mib": 4678.8583984375
+          },
+          "packed": {
+            "prefill": 13.604565989226103,
+            "decode": 12.254800050868653,
+            "peak_mib": 4680.3583984375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 13.804358895868063,
+            "decode": 12.231924396473914,
+            "peak_mib": 4680.3583984375
+          },
+          "base": {
+            "prefill": 14.012865256518126,
+            "decode": 12.514979651314206,
+            "peak_mib": 4678.8583984375
+          }
+        },
+        {
+          "base": {
+            "prefill": 13.963296078145504,
+            "decode": 12.552220054203644,
+            "peak_mib": 4678.8583984375
+          },
+          "packed": {
+            "prefill": 13.932905159890652,
+            "decode": 12.33991381013766,
+            "peak_mib": 4680.3583984375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 13.633321039378643,
+            "decode": 12.164324871264398,
+            "peak_mib": 4680.3583984375
+          },
+          "base": {
+            "prefill": 13.905013911426067,
+            "decode": 12.461702091968618,
+            "peak_mib": 4678.8583984375
+          }
+        },
+        {
+          "base": {
+            "prefill": 14.124458190053701,
+            "decode": 12.458641431294382,
+            "peak_mib": 4678.8583984375
+          },
+          "packed": {
+            "prefill": 13.687219005078077,
+            "decode": 12.299770271056332,
+            "peak_mib": 4680.3583984375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 13.65532772615552,
+            "decode": 12.16162322089076,
+            "peak_mib": 4680.3583984375
+          },
+          "base": {
+            "prefill": 14.104132074862719,
+            "decode": 12.500475291744806,
+            "peak_mib": 4678.8583984375
+          }
+        },
+        {
+          "base": {
+            "prefill": 13.822668232023716,
+            "decode": 12.407064059516415,
+            "peak_mib": 4678.8583984375
+          },
+          "packed": {
+            "prefill": 13.939080759882927,
+            "decode": 12.208379121148027,
+            "peak_mib": 4680.3583984375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 14.904613140970469,
+            "decode": 12.140254009864293,
+            "peak_mib": 4680.3583984375
+          },
+          "base": {
+            "prefill": 14.555908739566803,
+            "decode": 12.42491380253341,
+            "peak_mib": 4678.8583984375
+          }
+        }
+      ],
+      "sdpa": {
+        "different_logits": 0,
+        "max_abs": 0.0,
+        "different_tokens": 0
+      },
+      "math_sdpa": {
+        "different_logits": 0,
+        "max_abs": 0.0,
+        "different_tokens": 0
+      }
+    },
+    "1024": {
+      "pairs": [
+        {
+          "base": {
+            "prefill": 30.34841502085328,
+            "decode": 12.587826597155072,
+            "peak_mib": 4822.802734375
+          },
+          "packed": {
+            "prefill": 31.212378293275833,
+            "decode": 12.28978628932964,
+            "peak_mib": 4834.802734375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 31.155894976109266,
+            "decode": 12.31059968995396,
+            "peak_mib": 4834.802734375
+          },
+          "base": {
+            "prefill": 30.26098245754838,
+            "decode": 12.614569743163884,
+            "peak_mib": 4822.802734375
+          }
+        },
+        {
+          "base": {
+            "prefill": 30.264175962656736,
+            "decode": 12.638685788260773,
+            "peak_mib": 4822.802734375
+          },
+          "packed": {
+            "prefill": 31.29768092185259,
+            "decode": 12.265091369044967,
+            "peak_mib": 4834.802734375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 31.243049073964357,
+            "decode": 12.31580703461077,
+            "peak_mib": 4834.802734375
+          },
+          "base": {
+            "prefill": 30.307726934552193,
+            "decode": 12.53072296094615,
+            "peak_mib": 4822.802734375
+          }
+        },
+        {
+          "base": {
+            "prefill": 30.32161621376872,
+            "decode": 12.516841874457896,
+            "peak_mib": 4822.802734375
+          },
+          "packed": {
+            "prefill": 31.176282558590174,
+            "decode": 12.31650916452054,
+            "peak_mib": 4834.802734375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 31.179210171103477,
+            "decode": 12.21483487461228,
+            "peak_mib": 4834.802734375
+          },
+          "base": {
+            "prefill": 30.26508679613471,
+            "decode": 12.559689188492484,
+            "peak_mib": 4822.802734375
+          }
+        },
+        {
+          "base": {
+            "prefill": 30.32860718667507,
+            "decode": 12.560290066176094,
+            "peak_mib": 4822.802734375
+          },
+          "packed": {
+            "prefill": 31.20101522654295,
+            "decode": 12.287871286389418,
+            "peak_mib": 4834.802734375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 31.255028676241636,
+            "decode": 12.218198287882842,
+            "peak_mib": 4834.802734375
+          },
+          "base": {
+            "prefill": 30.33049125224352,
+            "decode": 12.485812083468772,
+            "peak_mib": 4822.802734375
+          }
+        },
+        {
+          "base": {
+            "prefill": 30.23268422111869,
+            "decode": 12.585038406541571,
+            "peak_mib": 4822.802734375
+          },
+          "packed": {
+            "prefill": 31.153115909546614,
+            "decode": 12.513900321209803,
+            "peak_mib": 4834.802734375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 31.25112410634756,
+            "decode": 12.5186225050129,
+            "peak_mib": 4834.802734375
+          },
+          "base": {
+            "prefill": 30.336947180330753,
+            "decode": 12.706149849691428,
+            "peak_mib": 4822.802734375
+          }
+        },
+        {
+          "base": {
+            "prefill": 30.331761110574007,
+            "decode": 12.705284781986848,
+            "peak_mib": 4822.802734375
+          },
+          "packed": {
+            "prefill": 31.19633160531521,
+            "decode": 12.51788268564269,
+            "peak_mib": 4834.802734375
+          }
+        },
+        {
+          "packed": {
+            "prefill": 31.22601006180048,
+            "decode": 12.502119192504324,
+            "peak_mib": 4834.802734375
+          },
+          "base": {
+            "prefill": 30.254539102315903,
+            "decode": 12.724266125587747,
+            "peak_mib": 4822.802734375
+          }
+        }
+      ],
+      "sdpa": {
+        "different_logits": 3387303,
+        "max_abs": 0.6875,
+        "different_tokens": 0
+      },
+      "math_sdpa": {
+        "different_logits": 0,
+        "max_abs": 0.0,
+        "different_tokens": 0
+      }
+    },
+    "4096": {
+      "pairs": [
+        {
+          "base": {
+            "prefill": 120.04533410072327,
+            "decode": 12.774775430443697,
+            "peak_mib": 5316.326171875
+          },
+          "packed": {
+            "prefill": 123.80103301256895,
+            "decode": 12.422467247233726,
+            "peak_mib": 5364.326171875
+          }
+        },
+        {
+          "packed": {
+            "prefill": 123.75644594430923,
+            "decode": 12.519121635705233,
+            "peak_mib": 5364.326171875
+          },
+          "base": {
+            "prefill": 120.0883761048317,
+            "decode": 12.743153842166066,
+            "peak_mib": 5316.326171875
+          }
+        },
+        {
+          "base": {
+            "prefill": 119.8870399966836,
+            "decode": 12.66025731456466,
+            "peak_mib": 5316.326171875
+          },
+          "packed": {
+            "prefill": 123.83377319201827,
+            "decode": 12.332289654295892,
+            "peak_mib": 5364.326171875
+          }
+        },
+        {
+          "packed": {
+            "prefill": 123.84190410375595,
+            "decode": 12.68929943034891,
+            "peak_mib": 5364.326171875
+          },
+          "base": {
+            "prefill": 119.8708200827241,
+            "decode": 12.836361507652327,
+            "peak_mib": 5316.326171875
+          }
+        },
+        {
+          "base": {
+            "prefill": 120.0244752690196,
+            "decode": 12.777851065038703,
+            "peak_mib": 5316.326171875
+          },
+          "packed": {
+            "prefill": 123.87116486206651,
+            "decode": 12.344708040473051,
+            "peak_mib": 5364.326171875
+          }
+        },
+        {
+          "packed": {
+            "prefill": 123.77640837803483,
+            "decode": 12.600342495716177,
+            "peak_mib": 5364.326171875
+          },
+          "base": {
+            "prefill": 120.10028678923845,
+            "decode": 12.785425380570814,
+            "peak_mib": 5316.326171875
+          }
+        },
+        {
+          "base": {
+            "prefill": 119.88932080566883,
+            "decode": 12.74955652479548,
+            "peak_mib": 5316.326171875
+          },
+          "packed": {
+            "prefill": 123.83315665647388,
+            "decode": 12.412143594701774,
+            "peak_mib": 5364.326171875
+          }
+        },
+        {
+          "packed": {
+            "prefill": 123.89332009479403,
+            "decode": 12.377398496028036,
+            "peak_mib": 5364.326171875
+          },
+          "base": {
+            "prefill": 120.02466805279255,
+            "decode": 13.73107531981077,
+            "peak_mib": 5316.326171875
+          }
+        },
+        {
+          "base": {
+            "prefill": 119.97968563809991,
+            "decode": 12.72539775527548,
+            "peak_mib": 5316.326171875
+          },
+          "packed": {
+            "prefill": 123.84507292881608,
+            "decode": 12.423766631400213,
+            "peak_mib": 5364.326171875
+          }
+        },
+        {
+          "packed": {
+            "prefill": 123.69468901306391,
+            "decode": 12.512435525422916,
+            "peak_mib": 5364.326171875
+          },
+          "base": {
+            "prefill": 119.89535298198462,
+            "decode": 12.854660875746049,
+            "peak_mib": 5316.326171875
+          }
+        },
+        {
+          "base": {
+            "prefill": 119.90432906895876,
+            "decode": 12.806763843400404,
+            "peak_mib": 5316.326171875
+          },
+          "packed": {
+            "prefill": 123.92639694735408,
+            "decode": 12.681890730164014,
+            "peak_mib": 5364.326171875
+          }
+        },
+        {
+          "packed": {
+            "prefill": 123.89808520674706,
+            "decode": 12.64219600125216,
+            "peak_mib": 5364.326171875
+          },
+          "base": {
+            "prefill": 119.91994408890605,
+            "decode": 12.980741666979156,
+            "peak_mib": 5316.326171875
+          }
+        }
+      ],
+      "sdpa": {
+        "different_logits": 3440288,
+        "max_abs": 0.75,
+        "different_tokens": 0
+      },
+      "math_sdpa": {
+        "different_logits": 0,
+        "max_abs": 0.0,
+        "different_tokens": 0
+      }
+    }
+  },
+  "first_layer": [
+    {
+      "stride": [
+        12582912,
+        12288,
+        1
+      ],
+      "contiguous": false,
+      "views": true,
+      "gate_equal": true,
+      "up_equal": true,
+      "base": {
+        "aten::linear": 3,
+        "aten::t": 3,
+        "aten::transpose": 3,
+        "aten::as_strided": 3,
+        "aten::matmul": 3,
+        "aten::reshape": 3,
+        "aten::view": 3,
+        "aten::mm": 3,
+        "aten::_unsafe_view": 3,
+        "aten::silu": 1,
+        "aten::mul": 1
+      },
+      "output_equal": true,
+      "packed": {
+        "aten::linear": 2,
+        "aten::t": 2,
+        "aten::transpose": 2,
+        "aten::as_strided": 4,
+        "aten::matmul": 2,
+        "aten::reshape": 2,
+        "aten::view": 2,
+        "aten::mm": 2,
+        "aten::_unsafe_view": 2,
+        "aten::chunk": 1,
+        "aten::split": 1,
+        "aten::narrow": 2,
+        "aten::slice": 2,
+        "aten::silu": 1,
+        "aten::mul": 1
+      }
+    },
+    {
+      "stride": [
+        12288,
+        12288,
+        1
+      ],
+      "contiguous": true,
+      "views": true,
+      "gate_equal": true,
+      "up_equal": true,
+      "base": {
+        "aten::linear": 3,
+        "aten::t": 3,
+        "aten::transpose": 3,
+        "aten::as_strided": 3,
+        "aten::matmul": 3,
+        "aten::reshape": 3,
+        "aten::view": 3,
+        "aten::mm": 3,
+        "aten::_unsafe_view": 3,
+        "aten::silu": 1,
+        "aten::mul": 1
+      },
+      "output_equal": true,
+      "packed": {
+        "aten::linear": 2,
+        "aten::t": 2,
+        "aten::transpose": 2,
+        "aten::as_strided": 4,
+        "aten::matmul": 2,
+        "aten::reshape": 2,
+        "aten::view": 2,
+        "aten::mm": 2,
+        "aten::_unsafe_view": 2,
+        "aten::chunk": 1,
+        "aten::split": 1,
+        "aten::narrow": 2,
+        "aten::slice": 2,
+        "aten::silu": 1,
+        "aten::mul": 1
+      }
+    }
+  ]
+}

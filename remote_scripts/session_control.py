@@ -55,6 +55,26 @@ def _validate_owner(identity, token, proc_root=Path("/proc")):
         raise ValueError("runner token mismatch")
 
 
+def _open_pidfd(pid):
+    if hasattr(os, "pidfd_open"):
+        return os.pidfd_open(pid)
+    # Some Conda builds use headers older than the running Linux kernel.
+    import ctypes
+    import sys
+    if (sys.platform != "linux" or os.uname().machine != "x86_64"
+            or ctypes.sizeof(ctypes.c_void_p) != 8):
+        raise RuntimeError("pidfd ownership cleanup unsupported")
+    if not 0 < pid <= 0x7fffffff:
+        raise ValueError("invalid PID")
+    syscall = ctypes.CDLL(None, use_errno=True).syscall
+    syscall.restype = ctypes.c_long
+    fd = syscall(ctypes.c_long(434), ctypes.c_int(pid), ctypes.c_uint(0))
+    if fd < 0:
+        code = ctypes.get_errno()
+        raise OSError(code, os.strerror(code))
+    return fd
+
+
 def cleanup_owned(identity, token, grace=3.0):
     """Only signal a verified pidfd; missing authority always fails closed."""
     evidence = {"quiescent": False, "signals": []}
@@ -65,10 +85,10 @@ def cleanup_owned(identity, token, grace=3.0):
             raise ValueError("invalid session token")
         if not math.isfinite(grace) or grace <= 0:
             raise ValueError("invalid cleanup grace")
-        if not hasattr(os, "pidfd_open") or not hasattr(signal, "pidfd_send_signal"):
+        if not hasattr(signal, "pidfd_send_signal"):
             raise RuntimeError("pidfd ownership cleanup unsupported")
         try:
-            fd = os.pidfd_open(identity["pid"])
+            fd = _open_pidfd(identity["pid"])
         except ProcessLookupError:
             return {**evidence, "quiescent": True, "reason": "owned PID absent"}
         if select.select([fd], [], [], 0)[0]:

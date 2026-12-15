@@ -29,7 +29,6 @@ FILES = {
     "gates": "benchmarks/probes/unknown_card_gates.py",
     "cli": "operator_agent/app/cli.py",
     "col": "benchmarks/probes/collect_unknown_card_probe.py",
-    "agents": "operator_agent/generate/agents.py",
     "runner": "remote_scripts/run_kernel.py",
     "floor": "benchmarks/measurement/measure_launch_floor.py",
     "peak": "benchmarks/calibration/calibrate_achievable_peak.py",
@@ -39,7 +38,6 @@ TARGETS = [
     "tests/unit/test_unknown_card_gates.py",
     "tests/unit/test_cli_ledger.py",
     "tests/unit/test_unknown_card_probe.py",
-    "tests/unit/test_smem_budget.py",
 ]
 
 ROWS = [
@@ -95,31 +93,8 @@ ROWS = [
 
     # ---- 以下八行是「补掉 ①②」那一轮加的面（2026-11-01）----
 
-    Row("M10 Designer 不再优先采用实测的共享内存", "agents",
-        '    if report.get("shared_memory_per_sm_kb"):',
-        "    if False:",
-        "存在具体输入可观察：cc 8.9 + `hardware_report.shared_memory_per_sm_kb=100` —— 原实现给 "
-        "(100, 1536, 32)，关掉后 8.9 不在回退表里 ⇒ 直接抛。后果是「runner 报了也没用」，"
-        "Ada 这类卡继续按一张不存在的池子排 tile", True),
 
-    Row("M11 探测不到时回到 128KB 兜底（病灶本体）", "agents",
-        '    raise HardwareProbeFailed(\n        "designer.tile_budget",\n        "共享内存上限既没探测到（hardware_report.shared_memory_per_sm_kb 缺失）、"\n'
-        '        "也不在已知 cc 常量表里（cc=%r）：拒绝按 128KB 猜" % (cc or "unknown",),\n'
-        '        endpoint_hint="要么升级远端 runner 让它自描述硬件，要么在契约里显式声明硬件事实")',
-        "    return 128, 2048, 32",
-        "存在具体输入可观察：`{}` 与 `LocalExecutor().get_hardware_info()`（`memory.local.size` 是 "
-        '"N/A"）—— 原实现抛，改成 128 后 CPU 回退借到一台不存在的 GPU 池子，而产物里长得像探测过。'
-        "这一行就是 4090 评估 §6 第 2 步点名的那一处", True),
 
-    Row("M12 legacy 字段解析失败时又猜一个 128", "agents",
-        '        raw = str(legacy_local["size"]).replace("KB", "").replace("/SM", "").strip()\n'
-        "        if not raw.isdigit():\n            raise HardwareProbeFailed(\n"
-        '                "designer.tile_budget",\n'
-        '                "legacy 上报的共享内存 %r 解析不出整数 KB：拒绝按 128KB 猜" % (legacy_local["size"],))',
-        '        raw = str(legacy_local["size"]).replace("KB", "").replace("/SM", "").strip()\n'
-        '        raw = raw if raw.isdigit() else "128"',
-        "存在具体输入可观察：`{'memory': {'local': {'size': 'N/A'}}}`（正是 LocalExecutor 的申报）——"
-        " 原实现抛 HardwareProbeFailed，关掉后它变成 128。兜底病灶原来就住在这个分支里", True),
 
     Row("M13 采集器不再核对实测段的 uuid 是否存在", "col",
         "        if not p_uuid:",
@@ -165,12 +140,6 @@ ROWS = [
         "同上：改名的后果不是崩，而是 G3 永远 unknown（或更糟——`assemble` 里的 `probe.get('peak_by_dtype')` "
         "取不到 ⇒ 不填 peak 段），`--from-probe` 明明读了文件却不报任何异常。拦它的是静态文本守卫", False),
 
-    Row("M20 Designer 不认「只报了每块 opt-in」这一种申报", "agents",
-        '    elif report.get("shared_memory_per_block_optin_bytes"):',
-        "    elif False:",
-        "存在具体输入可观察：`hardware_report` 只有 `shared_memory_per_block_optin_bytes=99*1024`、cc 8.9 "
-        "—— 原实现给 99（偏小、保守），关掉后落到「既没探测到也不在 cc 表里」⇒ 抛，**4070 上开不了跑**。"
-        "`shared_memory_per_multiprocessor` 不是每个 torch build 都暴露，这条是采集口径不是硬件事实", True),
 
     Row("M21 G2 在两个上限都是 None 时判 pass", "gates",
         "    if per_block is None and per_sm is None:",
@@ -179,3 +148,7 @@ ROWS = [
         "—— 原实现 unknown，关掉后判 pass：一个都没读到的池子被当成读到了，tile 预算按不存在的共享内存排。"
         "`None` 与 `0` 都不是读数，这条守的是「段在 ≠ 测过」", True),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 agents 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。
+#: 2026-12-08：目标用例已随旧内层循环退役删除：tests/unit/test_smem_budget.py

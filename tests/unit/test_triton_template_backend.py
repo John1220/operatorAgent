@@ -16,7 +16,7 @@ from operator_agent.decide.anticheat import static_audit  # noqa: E402
 from operator_agent.core.candidates import PruneResult, prune_by_smem  # noqa: E402
 from operator_agent.core.interface_contract import check_kernel_interface  # noqa: E402
 from operator_agent.decide.resource_check import MemCaps  # noqa: E402
-from operator_agent.generate.triton_matmul_template import (  # noqa: E402
+from benchmarks.templates.triton_matmul_template import (  # noqa: E402
     INSTANTIATOR_VER, TEMPLATE_ID, TritonMatmulTemplateBackend,
     TritonTemplateSSHExecutor, instantiate, param_space)
 
@@ -176,7 +176,7 @@ class TestTheComposedBackendServesBothHalves(unittest.TestCase):
         绿把地雷埋住了。证人必须是**子进程**: 类级污染跨不出本进程。
         """
         code = (
-            "from operator_agent.generate.triton_matmul_template import ("
+            "from benchmarks.templates.triton_matmul_template import ("
             "TEMPLATE_ID, TritonTemplateSSHExecutor)\n"
             "class Exec:\n"
             "    label = 'exec'\n"

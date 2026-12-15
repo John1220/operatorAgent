@@ -22,6 +22,8 @@ MANIFEST = PLUGIN / "manifest.json"
 
 from operator_agent import __version__ as package_version                  # noqa: E402
 from operator_agent.app import mcp_server                                  # noqa: E402
+from operator_agent.core.task_journal import OPERATIONS                     # noqa: E402
+import yaml
 
 REGENERATE = ("重新生成：python -m operator_agent.app.mcp_server --emit-manifest"
               "（改了任何工具 schema 都必须重跑）")
@@ -52,27 +54,35 @@ class TestTheManifestDoesNotRot:
     def test_the_manifest_describes_the_production_surface_only(self):
         """清单按**正式路径**（host 模式）枚举，legacy 三支不在里面。
 
-        它们没有消失 —— 非 host 模式的运行时工具面里仍然有它们（研究/兼容用），
-        但正式路径不暴露。这与 `_guard_host_tool` 是同一条纪律的两处表达：
-        一处是「不给清单」，一处是「给了也拒」。
+        2026-12-08 起它们**已经退役**：不只是「清单不给」，而是运行时工具面里
+        也没有了。此前那版纪律是「一处是不给清单，一处是给了也拒」；退役后这两处
+        合成了「不存在」，所以这里断言的是「工具面里也没有」。
         """
         committed = json.loads(MANIFEST.read_text(encoding="utf-8"))
         names = {row["name"] for row in committed["tools"]}
         assert names == set(mcp_server.HOST_TOOLS)
         legacy = {"operator_run", "operator_repair", "operator_bench"}
         assert names & legacy == set()
+        # 2026-12-08：旧内层循环退役，这三支**被删了而不是被藏起来** ——
+        # 运行时工具面里也不该再有它们（否则清单与实际分家）。
         research = {tool["name"] for tool in mcp_server._tool_definitions(host_mode=False)}
-        assert legacy <= research, "legacy 工具被删了而不是被藏起来 —— 那是另一件事"
+        assert legacy & research == set(), "退役的工具仍在运行时工具面里"
 
     def test_the_manifest_names_what_must_not_be_exposed(self):
         """清单要说清「哪些工具存在但不该出现在正式路径上」。
 
         否则 JS 侧只能手抄一份排除名单 —— 又一张会漂的表，而且漂了不会响：
         它只在「本该排除某工具」的那条用例上静默变成空转。
+
+        2026-12-08：旧内层循环退役后**没有**这类工具了，`legacy_tools` 因此为空 ——
+        但这张表必须留着：它仍是「哪些工具存在但不该出现在正式路径上」的唯一出处，
+        下次再加回兼容工具时，JS 侧要读它而不是手抄。
         """
         committed = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        assert committed["legacy_tools"] == ["operator_bench", "operator_repair", "operator_run"]
+        assert committed["legacy_tools"] == []
         assert set(committed["legacy_tools"]) & set(committed["host_tools"]) == set()
+        assert "operator_run" not in json.dumps(committed, ensure_ascii=False), (
+            "退役的工具不该再出现在清单的任何一处")
 
     def test_the_plugin_reads_its_versions_from_the_manifest(self):
         """doctor 的「配对版本 / 工具契约」也**不许手抄** —— 清单里两个数都有。
@@ -97,6 +107,54 @@ class TestTheManifestDoesNotRot:
         committed = json.loads(MANIFEST.read_text(encoding="utf-8"))
         assert committed["read_only_tools"] == sorted(mcp_server.READ_ONLY_TOOLS)
         assert set(committed["read_only_tools"]) <= set(committed["host_tools"])
+
+
+class TestTheJournalOperationsAgree:
+    def test_the_plugin_accepts_the_job_operations_python_writes(self):
+        source = (PLUGIN / "journal.mjs").read_text(encoding="utf-8")
+        match = re.search(r"\bOPERATIONS\s*=\s*new\s+Set\(\s*\[(.*?)\]\s*\)", source, re.S)
+        assert match is not None, "找不到 JS 账本校验的 operation 词表"
+        plugin_operations = re.findall(r"['\"]([^'\"]+)['\"]", match.group(1))
+        assert set(plugin_operations) == set(OPERATIONS)
+
+
+class TestTheToolVersionIsPairedWithTheSchema:
+    """`TOOL_VERSION` 手工改、`tools_hash` 由工具面算出来 —— 两者必须**成对**前进。
+
+    只钉 `tool_version` 不够：改了任一工具 schema 却忘了升版本号，今天没有任何东西会红
+    —— 清单会重新生成、`tools_hash` 跟着变，而版本号还是旧的。于是宿主按旧契约号以为
+    工具面没变，`/op doctor` 也照样报「配对」。`tools_hash` 本身有消费方
+    （`benchmarks/delivery/install_dsh.py` 核它与工具行一致），但没有一处把它和版本号
+    绑在一起 —— 缺的正是这一格。
+    """
+
+    #: 版本号 → 那个版本号下的工具面哈希。升 `TOOL_VERSION` 时**追加**一行，旧行留着
+    #: （历史配对可查）；改了 schema 而没升版本号 ⇒ 现算的哈希对不上该版本号那一行。
+    PAIRED = {
+        23: "53d67720df9660aa2cc1b3d5afb46a2d83fed2710075a7d83c9d7253850611ed",
+        24: "588cbe81004ede49b09a4bb713a5b406a191b7ac9766349d37c250209c93a4f2",
+        25: "9510f43e3f858c52c5b49459c09548bf3fad72c6db5bb05e6c2cb5d3feb1e882",
+        26: "c764bd6a98cf196bacc143be94886d2fc6555ff72ff6a0c44fd3e3e5975ab4b5",
+        27: "75b3c5f1e5f2aaae47b3b07d202f8a71ac80b669b0c928ce426479ea58569f45",
+        28: "55c525d07838e501a103beea6bc0b4050ad4c43a1d813714bc7e0723dab4a05b",
+        29: "ae7e8b50495cbbbbb3c54953e3d1e71d0f1a098b2ed4fe607328cb73e47a23ac",
+        30: "cffe23fc9a45b94f855b60612f6702196dd032141020fe04a1b816537fd45cc0",
+        31: "a0035b28da0f4471af9c3f7933f516e6dec3d68a2b793c98fb01c3dd3dccd3fd",
+        33: "4182497fcf8a80d1f5010c764cc3c3d2ccfefafc7963300c093cb1503a6f00d0",
+        32: "493fcbebb053c7d1362cdb1aede96c10ada9ae40c71a920dbeeae365a40f369b",
+    }
+
+    def test_the_current_version_has_its_recorded_schema_hash(self):
+        fresh = mcp_server.build_manifest()
+        version = fresh["tool_version"]
+        assert version in self.PAIRED, (
+            "TOOL_VERSION %s 没有登记它对应的 tools_hash。\n"
+            "升版本号时要在这里追加一行：%d: %r" % (version, version, fresh["tools_hash"]))
+        assert fresh["tools_hash"] == self.PAIRED[version], (
+            "工具面变了（tools_hash=%s）但 TOOL_VERSION 还是 %s。\n"
+            "改了 schema 就必须升 TOOL_VERSION（operator_agent/app/hitl_tools.py）"
+            "并在这里登记新配对 —— 否则宿主会按旧契约号以为工具面没变。"
+            % (fresh["tools_hash"], version))
 
 
 class TestTheDescriptionsOnlyNameToolsThatExist:
@@ -141,8 +199,12 @@ class TestTheDescriptionsOnlyNameToolsThatExist:
             f"工具描述里提到了不存在的工具 {dangling} —— 模型会照着调，然后失败")
 
     def test_the_instructions_point_at_the_drafter(self):
-        """`instructions` 是宿主读的第一段契约，同样会提到工具名，同样会漂。"""
-        imported = set(re.findall(r"\boperator_[a-z_]+", mcp_server.INSTRUCTIONS))
+        """`instructions` 是宿主读的第一段契约，同样会提到工具名，同样会漂。
+
+        2026-12-08：旧内层循环退役后只剩 `HOST_INSTRUCTIONS` 一份说明 ——
+        server 现在无条件发它（`legacy` 工作流模式已退役）。
+        """
+        imported = set(re.findall(r"\boperator_[a-z_]+", mcp_server.HOST_INSTRUCTIONS))
         defined = {tool["name"] for mode in (True, False)
                    for tool in mcp_server._tool_definitions(host_mode=mode)}
         dangling = sorted(imported - defined - self.NOT_TOOLS)
@@ -237,7 +299,7 @@ class TestThereIsNoSecondCopyOfTheToolList:
 
         assert find_env(patch) == "host", (
             "捆包没有把 OPERATOR_AGENT_WORKFLOW 设成 host —— "
-            "清单描述的是 host 模式工具面（七支），捆包若跑 legacy 就会暴露另一套")
+            "清单描述的是 host 模式工具面（十支），捆包若跑 legacy 就会暴露另一套")
 
     def test_a_manifest_from_another_build_is_refused_loudly(self):
         """schema 不认识就必须当场炸，不许降级成空集合（空集合 = 谁也不拦）。"""

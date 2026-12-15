@@ -20,7 +20,6 @@ sys.path.insert(0, str(ROOT))
 from benchmarks.drivers import workload_search_h20 as fixed
 from benchmarks.drivers import workload_decision_h20 as wd
 from benchmarks._bounded_proposals import BoundedModel, LIMITS, model_config, model_identity
-from operator_agent import Conductor, KernelDatabase
 from operator_agent.execute.budget import BudgetPlan
 from operator_agent.core.contract import case_key, freeze_from_task
 from operator_agent.core.kernel_db import FailureDatabase
@@ -28,6 +27,8 @@ from operator_agent.decide.reference_contract import registered_reference, valid
 from operator_agent.core.run_contract import atomic_json, audit_value, code_hash, digest, json_value, protocol_identity
 from operator_agent.core.schemas import UnifiedSketch, TilingStrategy, VerificationLevel as Level
 from operator_agent.generate.search_objective import reading, results_dict
+from operator_agent import KernelDatabase
+from operator_agent.core.contract import load_dict
 
 WARPS = (4, 8, 16)
 PROMPT = ('You propose a bounded NVIDIA H20 Triton LayerNorm launch configuration. '
@@ -254,6 +255,7 @@ def audit_input(plan, proposals):
     value.update(schema='workload-llm-search-audit-input-v1',frozen_plan_hash=plan['hash'],
         candidates=[dict(source=p['source'],hash=p['source_hash']) for p in proposals])
     return value
+from benchmarks._retired import LegacyInnerLoopRetired
 
 
 def run(args):
@@ -290,12 +292,12 @@ def run(args):
         xs=[wd.primary(s) for s in wd.LARGE]
         if [case_key(x) for x in xs]!=plan['supplied_cases']:raise ValueError('actual input drift')
         corpus=root/'corpus'/'kernel_db.jsonl'
-        c=Conductor(backend=backend,llm=model,kernel_db=KernelDatabase(str(corpus),persist_retrievals=False),
-            failure_db=FailureDatabase(str(root/'failures'/'failure_db.jsonl')),use_coder_pipeline=False,
-            max_optimize_rounds=3,heartbeat_interval=1,budget=budget,
-            cuda_ruler_profile_path=args.cuda_ruler_profile,
-            cuda_calibration_identity_hash=plan['controls']['cuda_calibration']['identity_hash'])
-        c.store.output_dir=root/'artifacts'
+        # 2026-12-08：旧内层循环退役。这里原来是一句 `Conductor(...)` —— 它的主循环
+        # （多轮生成 / 搜索 / 修复）**没有**替代实现：host 路径是产品面的替代，但它不是
+        # 这个驱动能直接复用的编排层。于是显式停下，而不是静默把「三轮」换成「一轮」。
+        # 前半段（计划冻结、准备、输入分配、claim、清理、留痕）仍然活着、仍有守卫。
+        # 见 benchmarks/_retired.py。
+        raise LegacyInnerLoopRetired('workload_llm_search_h20')
         c.designer=SimpleNamespace(run=session.design)
         c.coder=SimpleNamespace(run=session.generate)
         c.search=SimpleNamespace(run=session.search)

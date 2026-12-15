@@ -1,0 +1,1 @@
+[["        p = tl.math.exp2(qk - m_new[:, None])","        p = tl.math.exp2(qk - m_new[:, None])\n        if not EVEN_N:\n            p = tl.where((start_n + offs_n)[None, :] < N, p, 0.0)"]]

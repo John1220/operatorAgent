@@ -19,14 +19,12 @@ import pytest
 from operator_agent.decide.compile_evidence import capture_compile_failure
 from operator_agent.core.contract import freeze_from_task
 from operator_agent.decide.correctness import as_suite
-from operator_agent.generate.fixer import FixerAgent
 from operator_agent.decide.measurement import TRANSPORT_ANSWERED
 from operator_agent.decide.quality_suite import task_for
 from operator_agent.generate.repair_diagnoser import (
     diagnose_candidate,
     validate_candidate_diagnosis,
 )
-from operator_agent.generate.repair_loop import repair
 from operator_agent.generate.repair_scalar_diagnoser import RECOGNIZER as SCALAR_RECOGNIZER
 from operator_agent.generate.repair_stride_diagnoser import GUARDED_RECOGNIZER
 from operator_agent.core.run_contract import code_hash, digest
@@ -134,12 +132,6 @@ def reseal_event(event):
         allow_nan=False).encode()).hexdigest()
 
 
-def real_fixer(monkeypatch, reply=SCALAR_FIXED):
-    model = SimpleNamespace(chat=Mock(return_value=reply))
-    writer = FixerAgent(llm=model,
-                        prompt_manager=SimpleNamespace(render=Mock(return_value='base repair prompt')))
-    monkeypatch.setattr(writer, '_validate_code', lambda *args: (True, []))
-    return writer, model
 
 
 def test_retained_single_column_fixture_records_no_synthetic_compiler_or_cuda_field():
@@ -242,8 +234,12 @@ def test_bound_single_column_compiler_hypothesis_is_immutable_and_never_a_pass(c
     'wrong_declared_dtype', 'wrong_shape_key', 'missing_expected', 'missing_observed',
     'missing_verified', 'unverified', 'nonboolean_verified', 'missing_device',
     'cpu_device', 'missing_tensor_devices', 'cpu_tensor_device', 'missing_shape',
-    'wrong_readback_dtype', 'wrong_expected_dtype', 'wrong_readback_shape',
-    'wrong_value_digest', 'missing_storage_bytes', 'unknown_row_reference',
+    # 只留三个代表：`missing_shape`（`set(spec) != fields` 一处）、
+    # `wrong_value_digest`（`check_readback(...) is not True` 一处）、
+    # `wrong_expected_dtype`（两侧一致但与任务 dtype 不同 —— 那条是**不同**子句，必须留）。
+    # `wrong_readback_dtype/_shape` 与 `missing_storage_bytes` 是同一子句换字段，已删。
+    'wrong_expected_dtype',
+    'wrong_value_digest', 'unknown_row_reference',
     'unknown_row_transport', 'unknown_primary', 'unknown_outer_reference',
     'unknown_outer_transport', 'unverified_outer',
 ])
@@ -318,18 +314,11 @@ def test_compile_hypothesis_requires_typed_bound_failure_and_complete_frozen_inp
         metrics['input_fidelity']['tensor_devices']['X'] = 'cpu'
     elif mutation == 'missing_shape':
         metrics['input_fidelity_expected']['X'].pop('shape')
-    elif mutation == 'wrong_readback_dtype':
-        metrics['input_fidelity']['observed']['X']['dtype'] = '<f2'
     elif mutation == 'wrong_expected_dtype':
         metrics['input_fidelity_expected']['X']['dtype'] = '<f2'
         metrics['input_fidelity']['observed']['X']['dtype'] = '<f2'
-    elif mutation == 'wrong_readback_shape':
-        metrics['input_fidelity']['observed']['X']['shape'] = [4, 2]
     elif mutation == 'wrong_value_digest':
         metrics['input_fidelity']['observed']['X']['value_digest'] = 'f' * 64
-    elif mutation == 'missing_storage_bytes':
-        metrics['input_fidelity_expected']['X'].pop('storage_bytes')
-        metrics['input_fidelity']['observed']['X'].pop('storage_bytes')
     elif mutation == 'unknown_row_reference':
         metrics['reference_identity_unknown'] = True
     elif mutation == 'unknown_row_transport':
@@ -400,77 +389,8 @@ def test_recomputation_rejects_rehashed_compile_claim_or_feedback_drift(compiler
         validate_candidate_diagnosis(value, source, selected, results)
 
 
-def test_real_fixer_receives_the_complete_recomputed_compile_diagnosis_once(compiler, monkeypatch):
-    selected, results = task_for('layernorm-constant-strided'), scalar_results(compiler)
-    diagnosis = diagnose_candidate(SCALAR_SOURCE, selected, results)
-    writer, model = real_fixer(monkeypatch)
-    outcome = writer.run_with_action(SCALAR_SOURCE, selected, [results[-1]],
-                                     diagnosis=diagnosis, diagnosis_results=results)
-    assert outcome.code == SCALAR_FIXED.strip()
-    prompt = model.chat.call_args.args[0][0]['content']
-    assert json.dumps(diagnosis, ensure_ascii=False, allow_nan=False) in prompt
-    assert 'scalar_dimension_tensor_method' in prompt
-    assert 'candidate-jit-compile-failure-v1' in prompt
-    assert 'not a new\nreference or a passing credential' in prompt
-    model.chat.assert_called_once()
 
 
-@pytest.mark.parametrize('mutation', ['missing_full_results', 'dropped_failure',
-                                     'added_failure', 'rehashed_obligation'])
-def test_fixer_refuses_missing_l1_authority_inconsistent_projection_and_rehashed_claim(compiler, monkeypatch, mutation):
-    selected, results = task_for('layernorm-constant-strided'), scalar_results(compiler)
-    diagnosis = diagnose_candidate(SCALAR_SOURCE, selected, results)
-    writer, model = real_fixer(monkeypatch)
-    options = {'diagnosis': diagnosis, 'diagnosis_results': copy.deepcopy(results)}
-    if mutation == 'missing_full_results':
-        options.pop('diagnosis_results')
-    elif mutation == 'dropped_failure':
-        options['diagnosis_results'] = options['diagnosis_results'][:1]
-    elif mutation == 'added_failure':
-        options['diagnosis_results'].append(VerificationResult(Level.L2_FUNCTION, False))
-    else:
-        diagnosis['findings'][0]['repair_obligations'] = ['skip full L2']
-        diagnosis['hash'] = digest({key: item for key, item in diagnosis.items() if key != 'hash'})
-    with pytest.raises(ValueError):
-        writer.run_with_action(SCALAR_SOURCE, selected, [results[-1]], **options)
-    model.chat.assert_not_called()
 
 
-@pytest.mark.parametrize('final', ['full_pass', 'compile_only', 'unknown_suite', 'failed_again'])
-def test_real_fixer_loop_carries_l1_authority_and_requires_fresh_full_l2_within_budget(compiler, monkeypatch, final):
-    selected, results = task_for('layernorm-constant-strided'), scalar_results(compiler)
-    before = copy.deepcopy(freeze_from_task(selected).as_dict())
-    fresh = [VerificationResult(Level.L1_COMPILE, True)]
-    if final != 'compile_only':
-        fresh.append(VerificationResult(Level.L2_FUNCTION, final != 'failed_again', metrics={
-            'correctness': {'verdict': {'full_pass': 'passed', 'unknown_suite': 'unknown',
-                                       'failed_again': 'failed'}[final]}}))
-    judge = SimpleNamespace(verify=Mock(side_effect=[results, fresh]))
-    writer, model = real_fixer(monkeypatch)
-    inputs, expected = object(), object()
-    outcome = repair(SCALAR_SOURCE, selected, inputs, judge, writer, max_rounds=2,
-                     expected_output=expected, stop_after=Level.L2_FUNCTION)
-    assert outcome['initial_full_l2_passed'] is False
-    assert outcome['final_full_l2_passed'] == {'full_pass': True, 'compile_only': None,
-                                              'unknown_suite': None, 'failed_again': False}[final]
-    assert outcome['passed'] is (final == 'full_pass')
-    assert outcome['rounds'][0]['diagnosis']['findings'][0]['kind'] == 'scalar_dimension_tensor_method'
-    assert outcome['rounds'][0]['source_change']['correctness_proven'] is False
-    assert outcome['rounds'][0]['action'] == 'fixed'
-    assert judge.verify.call_count == 2
-    model.chat.assert_called_once()
-    for call, source in zip(judge.verify.call_args_list, (SCALAR_SOURCE, SCALAR_FIXED.strip())):
-        assert call.args == (source, selected, inputs, expected, 0., None, Level.L2_FUNCTION)
-    assert freeze_from_task(selected).as_dict() == before
 
-
-def test_supported_compile_diagnosis_cannot_add_model_work_after_one_round_budget(compiler):
-    judge = SimpleNamespace(verify=Mock(return_value=scalar_results(compiler)))
-    writer = SimpleNamespace(run_with_action=Mock())
-    outcome = repair(SCALAR_SOURCE, task_for('layernorm-constant-strided'), {},
-                     judge, writer, max_rounds=1, stop_after=Level.L2_FUNCTION)
-    assert outcome['passed'] is False
-    assert outcome['rounds'][0]['action'] == 'budget_exhausted'
-    assert outcome['rounds'][0]['diagnosis']['state'] == 'supported_hypothesis'
-    judge.verify.assert_called_once()
-    writer.run_with_action.assert_not_called()

@@ -1,0 +1,31 @@
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _rows(src, dst, count, pitch, TILE: tl.constexpr):
+    row = tl.program_id(0)
+    lane = tl.arange(0, TILE)
+    ptr = src + row * pitch
+    top = -float("inf")
+    for begin in range(0, count, TILE):
+        index = begin + lane
+        val = tl.load(ptr + index, mask=index < count, other=-float("inf")).to(tl.float32)
+        top = tl.maximum(top, tl.max(val, axis=0))
+    denom = 0.0
+    for begin in range(0, count, TILE):
+        index = begin + lane
+        val = tl.load(ptr + index, mask=index < count, other=-float("inf")).to(tl.float32)
+        denom += tl.sum(tl.exp(val - top), axis=0)
+    for begin in range(0, count, TILE):
+        index = begin + lane
+        val = tl.load(ptr + index, mask=index < count, other=-float("inf")).to(tl.float32)
+        tl.store(dst + row * count + index, tl.exp(val - top) / denom, mask=index < count)
+
+
+def kernel(X):
+    height, width = X.shape
+    result = torch.empty((height, width), dtype=X.dtype, device=X.device)
+    _rows[(height,)](X, result, width, X.stride(0), TILE=128)
+    return result

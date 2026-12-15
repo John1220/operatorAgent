@@ -236,3 +236,15 @@ def test_explicit_profile_and_verify_hosts_remain_exclusive(leases):
     assert error.value.code == 'host_gpu_busy'
     pb.ProfileBudget(profile_run).settle_owner(owner, outcome='cancelled')
     verify.reserve(code_hash(SEED), lease_host=HOST, lease_gpu_uuid=GPU_A)
+
+
+def test_uuid_survives_ssh_alias_and_prefix_change(leases):
+    _, first = task(leases, 'task-a')
+    _, second = task(leases, 'task-b')
+    reservation = first.reserve(code_hash(SEED), lease_host=HOST, lease_gpu_uuid=GPU_A)
+    alias = dict(lease_host='h20-alt', lease_gpu_uuid=GPU_A[4:].upper())
+    with pytest.raises(HostTaskBudgetError) as error:
+        second.reserve(code_hash(SEED), **alias)
+    assert error.value.code == 'host_gpu_busy'
+    first.finish(reservation['id'], outcome='failed')
+    second.reserve(code_hash(SEED), **alias)

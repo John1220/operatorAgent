@@ -14,7 +14,7 @@
 """
 import json, os, sys, time
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
-from operator_agent.app._harness_controls import enable_for_harness
+from operator_agent.core._harness_controls import enable_for_harness
 enable_for_harness()
 os.environ.setdefault("OPERATOR_AGENT_KERNEL_DB", "off")
 os.environ.setdefault("OPERATOR_AGENT_FAILURE_DB", "off")

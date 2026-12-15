@@ -26,10 +26,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from operator_agent.core.backend_caps import (
     OPTIONAL_CAP_METHODS, Backend, CapabilityMissing, Cap, concrete_backends,
 )
-from operator_agent.execute.mock_gpu import MockGPU, _has_cuda
+from operator_agent.execute.mock_gpu import MockGPU
 from operator_agent.execute.fake_backend import FakeBackend
 from operator_agent.execute.remote_executor import (
-    HTTPExecutor, LocalExecutor, RemoteExecutor, SSHExecutor,
+    LocalExecutor, RemoteExecutor, SSHExecutor,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -41,12 +41,18 @@ PRODUCTION = sorted((REPO / "operator_agent").rglob("*.py"))
 #: 根本不发生; 不声明就是不说谎。
 _SSH_CAPS = {Cap.REAL_DEVICE, Cap.REMOTE_VERIFY, Cap.SAME_DEVICE_BASELINE,
              Cap.ENV_PROVISION, Cap.DEPLOY, Cap.DEP_ANALYSIS, Cap.GPU_PINNING, Cap.REFERENCE_IDENTITY,
-             Cap.NATIVE_CUDA_CALIBRATION, Cap.READONLY_QUALITY_PREFLIGHT, Cap.NCU_PROFILE}
+             Cap.NATIVE_CUDA_CALIBRATION, Cap.READONLY_QUALITY_PREFLIGHT, Cap.NCU_PROFILE, Cap.NSYS_PROFILE}
 
 #: MockGPU 的 `get_hardware_info()` 返回写死的规格 (doc 49 §3.3 S8), 所以两种情形下
 #: 都**不该**出现「硬件信息是真探测的」这类能力 —— 词汇表里现在压根没有这一项。
-_MOCK_CAPS = ({Cap.REAL_DEVICE} if _has_cuda()
-              else {Cap.EMULATED, Cap.SIMULATED_PERF}) | {Cap.FULL_OUTPUT_TENSOR}
+#:
+#: 2026-12-08 修：这里原先是 `{Cap.REAL_DEVICE} if _has_cuda() else …`，与实现不一致 ——
+#: `mock_gpu.py` 自 2026-12-03 起**无条件**不声明 `REAL_DEVICE`（理由见那里的注释：
+#: 能力是后端级的、执行设备却按 DSL 变，用后端级布尔覆盖两种路径会出现「声明
+#: REAL_DEVICE 而载荷写 device=cpu」的自相矛盾，实测全量 63 项失败里有 22 项由此而来）。
+#: 本机无卡所以两侧碰巧一致，**在有 CUDA 的机器上这条会红**。实现是刻意决定，这里跟它对齐，
+#: 并由 `test_mock_gpu_never_declares_real_device_even_with_cuda` 把那个决定钉住。
+_MOCK_CAPS = {Cap.EMULATED, Cap.SIMULATED_PERF, Cap.FULL_OUTPUT_TENSOR}
 
 
 def _facade(inner: Backend) -> RemoteExecutor:
@@ -85,12 +91,9 @@ REGISTRY = {
     "SSHExecutor(xpu)": ("SSHExecutor",
                          lambda: SSHExecutor(host="h", user="u", platform="xpu"),
                          _SSH_CAPS - {Cap.GPU_PINNING, Cap.REFERENCE_IDENTITY, Cap.NATIVE_CUDA_CALIBRATION,
-                                      Cap.READONLY_QUALITY_PREFLIGHT, Cap.NCU_PROFILE}),
+                                      Cap.READONLY_QUALITY_PREFLIGHT, Cap.NCU_PROFILE, Cap.NSYS_PROFILE}),
     "SSHExecutor(one-shot)": ("SSHExecutor", lambda: SSHExecutor(host="h", user="u", persistent=False),
                              _SSH_CAPS - {Cap.NATIVE_CUDA_CALIBRATION}),
-    # 空集是**故意**的: `get_hardware_info()` 无条件编造一整套 A100 量级数字
-    # (doc 49 §3.3 S2), 所以连「对面是不是加速卡」都不知道。等 S2 修掉再声明。
-    "HTTPExecutor": ("HTTPExecutor", lambda: HTTPExecutor(base_url=""), frozenset()),
     "LocalExecutor": ("LocalExecutor", lambda: LocalExecutor(), frozenset()),
     "RemoteExecutor→SSH": ("RemoteExecutor", lambda: _facade(SSHExecutor(host="h", user="u", persistent=True)),
                            _SSH_CAPS),
@@ -138,6 +141,26 @@ class TestRegistryIsCompleteBothWays(unittest.TestCase):
 # ─── ②③ 声明的内容 ─────────────────────────────────────────
 
 class TestDeclaredCapabilities(unittest.TestCase):
+
+    def test_mock_gpu_never_declares_real_device_even_with_cuda(self):
+        """2026-12-03 的决定：有 CUDA 也不声明 `REAL_DEVICE`。
+
+        能力是后端级的，执行设备却按 DSL 变 —— 同一后端下 triton 走 CUDA、python 走
+        `exec`。用后端级布尔覆盖两种路径，必然出现「声明 REAL_DEVICE 而载荷写
+        device=cpu」的自相矛盾，资格层据此把整轮降为 uninformative（实测：全量 63 项
+        失败里有 22 项由此而来）。回退只需恢复 `mock_gpu.py` 那一行 —— 这条用例就是
+        为了让那次回退必须是有意识的编辑。
+        """
+        import operator_agent.execute.mock_gpu as mock_gpu
+        original = mock_gpu._has_cuda
+        mock_gpu._has_cuda = lambda: True
+        try:
+            caps = MockGPU().capabilities
+        finally:
+            mock_gpu._has_cuda = original
+        self.assertNotIn(Cap.REAL_DEVICE, caps,
+                         "MockGPU 又按 _has_cuda() 声明 REAL_DEVICE 了 —— 载荷与声明会自相矛盾")
+        self.assertEqual(frozenset(_MOCK_CAPS), frozenset(caps))
 
     def test_declarations_match_the_registry(self):
         for entry, (_, factory, expected) in REGISTRY.items():
@@ -462,7 +485,7 @@ class TestBaseStubsExistOnEveryBackend(unittest.TestCase):
             self.assertIn(name, Backend.__dict__, f"{name} 必须是 Backend 自己的方法")
             inst = LocalExecutor()
             with self.assertRaises(CapabilityMissing) as ctx:
-                getattr(inst, name)()
+                getattr(inst, name)(**({'kind': 'nsys'} if cap == Cap.NSYS_PROFILE else {}))
             self.assertEqual({cap}, ctx.exception.caps)
 
     def test_missing_required_method_makes_the_class_uninstantiable(self):

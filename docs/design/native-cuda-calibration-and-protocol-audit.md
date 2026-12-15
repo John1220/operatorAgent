@@ -1,6 +1,6 @@
 # 原生 CUDA 标定心跳与计时协议审计
 
-日期：2026-10-09。接续 [有界 workload 与入库验收](bounded-workload-and-corpus-acceptance.md)。
+日期：2026-10-09。接续 [有界 workload 与入库验收](archive/bounded-workload-and-corpus-acceptance.md)。
 
 后续实现与新版本实测见 [版本化 CUDA 量具、独立锚点与真实入库](versioned-cuda-ruler-and-admission.md)。
 下文保留本阶段 separation-only 与旧地板 degraded 的历史结论，不追认成新版本结果。

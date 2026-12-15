@@ -1,0 +1,496 @@
+{
+  "delivery": {
+    "recommended_round": 1,
+    "selection_reason": "not_comparable:clock_drift",
+    "formal_reasons": [
+      "baseline_delivered"
+    ],
+    "delivered_sha": "43ff70736df5adebdec6c1ec329891d611c89f191085af473b2599ce2ce04285"
+  },
+  "proposal": {
+    "hypothesis": "Registers/thread cap occupancy at one 8-warp block; halving BLOCK_M cuts accumulator pressure enough to permit more resident warps.",
+    "expected_metric_change": "warps_pct should rise from 12.5% if register usage drops below the two-block threshold.",
+    "metric": "warps_pct",
+    "direction": "increase",
+    "knob": "BLOCK_M",
+    "value": 64
+  },
+  "request": {
+    "model": "DeepSeek-V4.1-Flash-1017-Event",
+    "effort": "low",
+    "limit": 32768,
+    "bound": 40061
+  },
+  "usage": {
+    "charged": 9858,
+    "confirmed": true,
+    "steps": [
+      {
+        "inputTokens": 2028,
+        "outputTokens": 7830,
+        "totalTokens": 9858
+      }
+    ]
+  },
+  "comparison": {
+    "counters": {
+      "comparable": true,
+      "delta": {
+        "block_threads": {
+          "after": 256,
+          "before": 256,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "dram_read_bytes": {
+          "after": 1307549696.0,
+          "before": 1035215616.0,
+          "change": 272334080.0,
+          "relative_pct": 26.306991
+        },
+        "dram_throughput_pct": {
+          "after": 2.72,
+          "before": 2.19,
+          "change": 0.53,
+          "relative_pct": 24.200913
+        },
+        "dram_write_bytes": {
+          "after": 196990208.0,
+          "before": 195291136.0,
+          "change": 1699072.0,
+          "relative_pct": 0.87002
+        },
+        "grid_blocks": {
+          "after": 6063,
+          "before": 3055,
+          "change": 3008,
+          "relative_pct": 98.461538
+        },
+        "l2_hit_pct": {
+          "after": 85.01,
+          "before": 81.88,
+          "change": 3.13,
+          "relative_pct": 3.822667
+        },
+        "l2_read_bytes": {
+          "after": 15536241600.0,
+          "before": 9994075680.0,
+          "change": 5542165920.0,
+          "relative_pct": 55.454512
+        },
+        "l2_write_bytes": {
+          "after": 327910080.0,
+          "before": 322390400.0,
+          "change": 5519680.0,
+          "relative_pct": 1.712111
+        },
+        "local_load_sectors": {
+          "after": 0.0,
+          "before": 0.0,
+          "change": 0.0,
+          "relative_pct": null
+        },
+        "local_store_sectors": {
+          "after": 0.0,
+          "before": 0.0,
+          "change": 0.0,
+          "relative_pct": null
+        },
+        "long_scoreboard_pct": {
+          "after": 3.28,
+          "before": 5.97,
+          "change": -2.69,
+          "relative_pct": -45.058626
+        },
+        "occupancy_limit_blocks_per_sm": {
+          "after": 1,
+          "before": 1,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "registers_limit_blocks_per_sm": {
+          "after": 1,
+          "before": 1,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "registers_per_thread": {
+          "after": 172,
+          "before": 254,
+          "change": -82,
+          "relative_pct": -32.283465
+        },
+        "shared_memory_bytes_per_block": {
+          "after": 50176.0,
+          "before": 66560.0,
+          "change": -16384.0,
+          "relative_pct": -24.615385
+        },
+        "shared_memory_limit_blocks_per_sm": {
+          "after": 1,
+          "before": 3,
+          "change": -2,
+          "relative_pct": -66.666667
+        },
+        "sm_count": {
+          "after": 78,
+          "before": 78,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "sm_throughput_pct": {
+          "after": 71.01,
+          "before": 65.36,
+          "change": 5.65,
+          "relative_pct": 8.644431
+        },
+        "tensor_active_pct": {
+          "after": 0.0,
+          "before": 0.0,
+          "change": 0.0,
+          "relative_pct": null
+        },
+        "warps_pct": {
+          "after": 12.5,
+          "before": 12.5,
+          "change": 0.0,
+          "relative_pct": 0.0
+        }
+      },
+      "hypothesis": "insufficient_evidence",
+      "prediction": {
+        "direction": "increase",
+        "metric": "warps_pct"
+      },
+      "reasons": [],
+      "scope": "single_kernel",
+      "unavailable": []
+    },
+    "experiment_id": "3d7ca47a5e434aec957b8b3934b434d6",
+    "l3": {
+      "child_ms": 13.854272,
+      "latency_reduction_pct": 1.180278,
+      "outcome": "faster",
+      "parent_ms": 14.019744,
+      "throughput_band_pct": 0.1
+    },
+    "observations": [
+      {
+        "profile_id": 1,
+        "receipt_sha256": "9c4b4c5f91119d2e4505eb89967c8f12e595da531c5f75c5e7479570a3af31b7",
+        "source_hash": "43ff70736df5adebdec6c1ec329891d611c89f191085af473b2599ce2ce04285",
+        "verification_round": 1
+      },
+      {
+        "profile_id": 2,
+        "receipt_sha256": "d3b4c8de183a8ed22acc6f6107d937e3dd64f1a3602c6a95f643eb043b8bfde6",
+        "source_hash": "aa60aa37bf24c99c54c7d2b49a2e9e6198f51c13447228a4408c7c9969bd80c6",
+        "verification_round": 2
+      }
+    ],
+    "schema": "operator-profile-comparison-v1"
+  },
+  "paired": [
+    {
+      "shape": [
+        8205,
+        5921,
+        2949
+      ],
+      "medians": {
+        "parent": 14.01904010772705,
+        "child": 13.901904106140137,
+        "eager": 11.109456062316895
+      },
+      "wins": 13,
+      "ratio": 1.0092879746584384,
+      "rows": [
+        {
+          "parent": 14.141599655151367,
+          "child": 13.85251235961914,
+          "eager": 10.9618558883667
+        },
+        {
+          "eager": 11.299903869628906,
+          "child": 13.918304443359375,
+          "parent": 14.019904136657715
+        },
+        {
+          "parent": 14.01632022857666,
+          "child": 13.85478401184082,
+          "eager": 10.96230411529541
+        },
+        {
+          "eager": 11.181983947753906,
+          "child": 14.224063873291016,
+          "parent": 14.019807815551758
+        },
+        {
+          "parent": 14.04207992553711,
+          "child": 13.885503768920898,
+          "eager": 10.962143898010254
+        },
+        {
+          "eager": 11.329952239990234,
+          "child": 14.07487964630127,
+          "parent": 14.018848419189453
+        },
+        {
+          "parent": 14.018848419189453,
+          "child": 13.856351852416992,
+          "eager": 11.012127876281738
+        },
+        {
+          "eager": 11.301216125488281,
+          "child": 14.092960357666016,
+          "parent": 14.014335632324219
+        },
+        {
+          "parent": 14.018367767333984,
+          "child": 13.855392456054688,
+          "eager": 11.029600143432617
+        },
+        {
+          "eager": 11.239263534545898,
+          "child": 13.98259162902832,
+          "parent": 14.020511627197266
+        },
+        {
+          "parent": 14.018912315368652,
+          "child": 13.852992057800293,
+          "eager": 10.963680267333984
+        },
+        {
+          "eager": 11.300704002380371,
+          "child": 14.041152000427246,
+          "parent": 14.018303871154785
+        },
+        {
+          "parent": 14.020671844482422,
+          "child": 13.855008125305176,
+          "eager": 11.036928176879883
+        },
+        {
+          "eager": 11.301376342773438,
+          "child": 14.089056015014648,
+          "parent": 14.012895584106445
+        },
+        {
+          "parent": 14.01200008392334,
+          "child": 13.853983879089355,
+          "eager": 11.022527694702148
+        },
+        {
+          "eager": 11.340895652770996,
+          "child": 13.998111724853516,
+          "parent": 14.01734447479248
+        },
+        {
+          "parent": 14.01916790008545,
+          "child": 13.8538236618042,
+          "eager": 10.962592124938965
+        },
+        {
+          "eager": 11.301823616027832,
+          "child": 14.062463760375977,
+          "parent": 14.019807815551758
+        },
+        {
+          "parent": 14.024031639099121,
+          "child": 13.854399681091309,
+          "eager": 11.013792037963867
+        },
+        {
+          "eager": 11.38326358795166,
+          "child": 14.151871681213379,
+          "parent": 14.04860782623291
+        }
+      ]
+    },
+    {
+      "shape": [
+        8205,
+        5921,
+        2949
+      ],
+      "medians": {
+        "parent": 14.019263744354248,
+        "child": 13.941600322723389,
+        "eager": 11.148288249969482
+      },
+      "wins": 12,
+      "ratio": 1.0062590064774375,
+      "rows": [
+        {
+          "parent": 14.41443157196045,
+          "child": 13.854399681091309,
+          "eager": 10.963104248046875
+        },
+        {
+          "eager": 11.299103736877441,
+          "child": 14.05078411102295,
+          "parent": 14.018207550048828
+        },
+        {
+          "parent": 14.018943786621094,
+          "child": 13.853728294372559,
+          "eager": 11.021535873413086
+        },
+        {
+          "eager": 11.30128002166748,
+          "child": 14.065919876098633,
+          "parent": 14.0131196975708
+        },
+        {
+          "parent": 14.04588794708252,
+          "child": 13.850815773010254,
+          "eager": 10.96992015838623
+        },
+        {
+          "eager": 11.300064086914062,
+          "child": 14.011296272277832,
+          "parent": 14.014047622680664
+        },
+        {
+          "parent": 14.015040397644043,
+          "child": 13.853568077087402,
+          "eager": 11.048959732055664
+        },
+        {
+          "eager": 11.302111625671387,
+          "child": 14.074080467224121,
+          "parent": 14.019935607910156
+        },
+        {
+          "parent": 14.013248443603516,
+          "child": 13.852191925048828,
+          "eager": 10.99846363067627
+        },
+        {
+          "eager": 11.330016136169434,
+          "child": 14.076031684875488,
+          "parent": 14.02070426940918
+        },
+        {
+          "parent": 14.051679611206055,
+          "child": 13.871135711669922,
+          "eager": 10.962752342224121
+        },
+        {
+          "eager": 11.223456382751465,
+          "child": 14.002976417541504,
+          "parent": 14.015456199645996
+        },
+        {
+          "parent": 14.04419231414795,
+          "child": 13.878111839294434,
+          "eager": 10.962656021118164
+        },
+        {
+          "eager": 11.324640274047852,
+          "child": 14.213088035583496,
+          "parent": 14.016287803649902
+        },
+        {
+          "parent": 14.04531192779541,
+          "child": 13.880224227905273,
+          "eager": 10.96332836151123
+        },
+        {
+          "eager": 11.359647750854492,
+          "child": 14.070303916931152,
+          "parent": 14.022527694702148
+        },
+        {
+          "parent": 14.019583702087402,
+          "child": 13.854368209838867,
+          "eager": 11.0731201171875
+        },
+        {
+          "eager": 11.30675220489502,
+          "child": 14.09017562866211,
+          "parent": 14.016127586364746
+        },
+        {
+          "parent": 14.020352363586426,
+          "child": 13.853504180908203,
+          "eager": 11.033439636230469
+        },
+        {
+          "eager": 11.30031967163086,
+          "child": 14.090720176696777,
+          "parent": 14.010848045349121
+        }
+      ]
+    }
+  ],
+  "score": {
+    "kernelbench_revision": "423217d9fda91e0c2d67e4a43bf62f96f6d104f1",
+    "problem_sha256": "717f98e135d8c11b5005bd869b36843960de2c06151beb3d7dd6a760a987223c",
+    "source_hash": "aa60aa37bf24c99c54c7d2b49a2e9e6198f51c13447228a4408c7c9969bd80c6",
+    "solution_sha256": "0b16cb72d1fb85d1a617761a9ef34518abf4149c7a5489ed9b9d7f36cac22f21",
+    "gpu": {
+      "name": "NVIDIA H20",
+      "uuid": "13c6c4b4-45ce-8963-1122-df2b3d72fb76"
+    },
+    "torch": "2.14.0+cu130",
+    "triton": "3.8.0",
+    "float32_matmul_precision": "highest",
+    "correctness_trials": 5,
+    "performance_trials": 100,
+    "timing_method": "cuda_event",
+    "kernelbench": {
+      "compiled": true,
+      "correctness": true,
+      "metadata": {
+        "hardware": "NVIDIA H20",
+        "device": "cuda:0",
+        "correctness_trials": "(5 / 5)"
+      },
+      "runtime": 13.8,
+      "runtime_stats": {
+        "mean": 13.8,
+        "std": 0.0231,
+        "min": 13.7,
+        "max": 13.9,
+        "num_trials": 100,
+        "hardware": "NVIDIA H20",
+        "device": "cuda:0"
+      },
+      "ref_runtime": 11.9,
+      "ref_runtime_stats": {
+        "mean": 11.9,
+        "std": 1.14,
+        "min": 10.9,
+        "max": 14.8,
+        "num_trials": 100,
+        "hardware": "NVIDIA H20",
+        "device": "cuda:0"
+      }
+    },
+    "baselines": {
+      "eager": {
+        "mean": 11.9,
+        "std": 1.15,
+        "min": 11.1,
+        "max": 14.9,
+        "num_trials": 100,
+        "hardware": "NVIDIA H20",
+        "device": "cuda:0"
+      },
+      "torch_compile": {
+        "mean": 11.8,
+        "std": 0.897,
+        "min": 11.0,
+        "max": 14.8,
+        "num_trials": 100,
+        "hardware": "NVIDIA H20",
+        "device": "cuda:0"
+      }
+    },
+    "speedup": {
+      "eager": 0.8623188405797101,
+      "torch_compile": 0.855072463768116
+    }
+  }
+}

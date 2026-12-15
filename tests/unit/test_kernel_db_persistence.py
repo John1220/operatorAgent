@@ -18,6 +18,12 @@ from unittest import mock
 
 from operator_agent.core.kernel_db import KernelDatabase, KernelRecord, _perf_weight
 from operator_agent.decide.measurement import persist_decision
+from operator_agent.core.schemas import KernelArtifact
+from operator_agent.core.schemas import ConstraintSpec, Precision, SourceSpec, TargetSpec, TaskComplexity, TaskSchema, TaskType
+from operator_agent.core.confirm import ConfirmRecord
+from operator_agent.core.artifact_store import ArtifactStore
+from operator_agent.core.schemas import VerificationLevel, VerificationResult
+from operator_agent.core.kernel_db import FailureDatabase
 
 
 def _rec(kid="k1", algorithm="matmul", hardware="nvidia_gpu", dsl="triton",
@@ -209,154 +215,6 @@ class TestGate(unittest.TestCase):
             self.assertFalse(keep, f"speedup={sp!r} 不该入库")
 
 
-class TestGateWiring(unittest.TestCase):
-    """门本身有单测不等于循环读了它 —— 这一类断言专为「判据算出来没人用」而写。
-
-    直接调 `Conductor._save_to_db` (不走整条流水线), 因为要验的是「门的结果有没有决定
-    落盘」这一根线, 而不是流水线本身。
-    """
-
-    def _conductor(self, path):
-        from operator_agent.app.conductor import Conductor
-        from operator_agent.core.kernel_db import KernelDatabase
-        c = Conductor.__new__(Conductor)          # 绕开 LLM/后端的构造成本
-        c.kernel_db = KernelDatabase(jsonl_path=path)
-        return c
-
-    def _artifact(self, metrics):
-        from operator_agent.core.schemas import KernelArtifact
-        # all_passed 是 KernelArtifact 上的只读 property, 由 verification_results 推出来;
-        # _save_to_db 不看它 (调用方才看), 所以这里只塞 benchmark_data。
-        return KernelArtifact(kernel_id="kw", task_id="t", code="# x",
-                              language="triton", benchmark_data=metrics)
-
-    def _task(self, dsl="triton"):
-        from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec,
-                                            TargetSpec, TaskComplexity, TaskSchema,
-                                            TaskType)
-        return TaskSchema(task_type=TaskType.OPERATOR_GENERATION,
-                          source=SourceSpec(kernel_type="matmul",
-                                            complexity=TaskComplexity.MEDIUM),
-                          target=TargetSpec(hardware="nvidia_gpu", dsl=dsl),
-                          constraints=ConstraintSpec(precision=Precision.FP16))
-
-    #: 一份「除了来源形态之外一切都好」的读数 —— 用来把 §22.3 的覆盖那一条单独照亮
-    _ALL_TRUE_MASK = {"can_verdict": True, "can_tune": True, "can_persist": True,
-                      "can_report": True, "can_count_progress": True}
-
-    def _good_metrics(self, **extra):
-        m = {"gflops": 140.0, "speedup_vs_baseline": 1.35,
-             "measurement_can_gate": True, "measurement_validity": "valid",
-             "eligibility": dict(self._ALL_TRUE_MASK)}
-        m.update(extra)
-        return m
-
-    def _confirmed(self, metrics):
-        from operator_agent.core.confirm import ConfirmRecord
-        art = self._artifact(metrics)
-        art.remeasure = ConfirmRecord(ok=True, speedup=1.4, validity="valid",
-                                      independent=True)
-        return art
-
-    def test_the_implementation_decision_is_published_next_to_the_claim(self):
-        """§17.1 的裁决是交付物第 1 件的一部分 ⇒ 必须由**生产路径**写进产物
-
-        今天两条证据（`required_cases_ok` / `regression_over_limit`）都**没有生产者**
-        （契约里没有那两个字段; 逐形状证据要 §20.1）⇒ 裁决只能是 `inconclusive` ——
-        这条同时钉住「不许塞 False 假装量过」（CHECKLOG I91）。
-        """
-        metrics = self._good_metrics()
-        with tempfile.TemporaryDirectory() as d:
-            c = self._conductor(str(Path(d) / "kernel_db.jsonl"))
-            c._save_to_db(self._confirmed(metrics), self._task())
-        dec = metrics["implementation_decision"]
-        self.assertEqual("inconclusive", dec["decision"], dec["reasons"])
-        self.assertIsNone(dec["required_cases_ok"])
-        self.assertIsNone(dec["regression_over_limit"])
-        self.assertEqual(metrics["claim_level"]["level"], dec["claim_level"],
-                         "裁决记的等级必须与产物里发布的那一次读数是同一个")
-
-    def test_untrusted_measurement_is_not_written_to_disk(self):
-        with tempfile.TemporaryDirectory() as d:
-            p = str(Path(d) / "kernel_db.jsonl")
-            c = self._conductor(p)
-            kept = c._save_to_db(self._artifact({
-                "gflops": 140.0, "speedup_vs_baseline": 3.1,
-                "measurement_can_gate": False, "measurement_validity": "uninformative"}),
-                self._task())
-            self.assertFalse(kept, "门拒了却仍然入库")
-            self.assertFalse(Path(p).exists(), "不可信的测量落盘了")
-            self.assertIsNotNone(c.kernel_db.get("kw"), "内存里可以留, 否则这次运行没有示范")
-
-    def test_trusted_measurement_is_written_and_reloaded(self):
-        """可信读数 + 那条独立重测 ⇒ 落盘并可重载
-
-        ⚠️ 2026-10-03 起「可信」还包含「有过一次独立重测」: 两次确认是设计 §3.5 的
-        不变量 (CHECKLOG I79), 所以这条用例的产物必须像生产路径那样带上 `remeasure`
-        —— 生产路径由 `_produce_remeasure` 无条件补上 (`tests/unit/test_spine_wiring.py`
-        有端到端用例钉住), 这里直接给记录是为了只验「门的结果决定落盘」这一根线。
-        """
-        from operator_agent.core.confirm import ConfirmRecord
-        with tempfile.TemporaryDirectory() as d:
-            p = str(Path(d) / "kernel_db.jsonl")
-            c = self._conductor(p)
-            art = self._artifact({
-                "gflops": 140.0, "speedup_vs_baseline": 1.35,
-                "measurement_can_gate": True, "measurement_validity": "valid"})
-            art.remeasure = ConfirmRecord(ok=True, speedup=1.4, validity="valid",
-                                          independent=True)
-            self.assertTrue(c._save_to_db(art, self._task()))
-            reloaded = KernelDatabase(jsonl_path=p).get("kw")
-            self.assertIsNotNone(reloaded)
-            self.assertAlmostEqual(1.35, reloaded.score, places=6)
-            self.assertEqual("valid", reloaded.measurement_validity)
-
-
-    def test_the_claim_level_is_produced_and_published(self):
-        """§4.4/§22.3 的**生产者**: `_save_to_db` 一处写入 claim_level
-
-        判据读的那一格与产物里留下的那一格必须是同一个 dict（与 eligibility /
-        observation 同一条纪律）—— 否则「报告说它在 validated、门却按另一个上限判」
-        会在产物上读不出来。
-        """
-        with tempfile.TemporaryDirectory() as d:
-            c = self._conductor(str(Path(d) / "kernel_db.jsonl"))
-            art = self._confirmed(self._good_metrics())
-            self.assertTrue(c._save_to_db(art, self._task()))
-            self.assertEqual("persisted", art.metadata["claim_level"]["level"])
-            self.assertEqual("persisted", art.benchmark_data["claim_level"]["ceiling"])
-            self.assertEqual("ast", art.benchmark_data["claim_level"]["coverage_mode"])
-            self.assertEqual("persisted", art.benchmark_data["claim_level"]["level"],
-                             "入库之后产物理该是 persisted（§4.4 的最后一跳）")
-
-    def test_a_regex_only_source_is_refused_even_with_a_confirmation(self):
-        """§22.3 的下游那一半: 覆盖不足 ⇒ 上限 < promotable ⇒ 不许入库
-
-        它拦的是**候选的来源形态**（cuda_c 只有文本规则），不是读数质量 ——
-        所以两次确认过了也不放行，而拒因必须自己说出「§22.3」这件事。
-        """
-        with tempfile.TemporaryDirectory() as d:
-            p = str(Path(d) / "kernel_db.jsonl")
-            c = self._conductor(p)
-            art = self._confirmed(self._good_metrics())
-            kept = c._save_to_db(art, self._task(dsl="cuda_c"))
-            self.assertFalse(kept, "覆盖只有 regex_only 的源码进了长期记忆")
-            self.assertEqual("validated", art.metadata["claim_level"]["ceiling"])
-            self.assertEqual("regex_only", art.metadata["claim_level"]["coverage_mode"])
-            self.assertIn("§22.3", art.metadata["corpus_admission"]["reason"])
-            self.assertFalse(Path(p).exists())
-            self.assertIsNotNone(c.kernel_db.get("kw"), "内存里仍可留作示范")
-
-    def test_a_triton_source_with_the_same_metrics_is_kept(self):
-        """只差来源形态这一格: 同一份读数、同一次确认 ⇒ ast 那一边照常入库
-
-        这一对是**对照臂** —— 少了它, 上面那条拒因可能来自任何别的东西。
-        """
-        with tempfile.TemporaryDirectory() as d:
-            c = self._conductor(str(Path(d) / "kernel_db.jsonl"))
-            art = self._confirmed(self._good_metrics())
-            self.assertTrue(c._save_to_db(art, self._task(dsl="triton")))
-            self.assertEqual("ast", art.metadata["claim_level"]["coverage_mode"])
 
 
 class TestHermetic(unittest.TestCase):
@@ -402,63 +260,6 @@ class TestHermetic(unittest.TestCase):
             self.assertTrue((Path(saved) / "result.json").exists())
 
 
-class TestInjectedCorpusIsTheOneWritten(unittest.TestCase):
-    """注入的语料必须**就是**被写的那一个 (doc 49 §7.17, 真机探针撞出来的)
-
-    `FailureDatabase` 定义了 `__len__` ⇒ 一个刚建好、还没有记录的实例是 **falsy** 的,
-    于是 `Conductor.__init__` 里的 `failure_db or FailureDatabase()` 把调用方给的实例
-    换成一个新默认实例: 内存里两份, 落盘写到仓库的 `output/failure_db.jsonl`, 而调用方
-    读的那个临时文件永远是空的。真机上这个探针往仓库语料里写了 7 条探针记录, 而它自己的
-    所有记账判据**全绿** —— 因为它读的就是那个被换上去的实例。
-
-    ⚠️ 观察面按上面那条 hermetic 用例的教训写全: 既查身份 (`is`), 也查落点 (临时文件
-    有行 / 仓库文件字节数不变)。只查身份会漏掉「写对了实例但写到别的路径」, 只查落点会
-    漏掉「探针读的是另一个对象所以看不见」。
-    """
-
-    def _record(self, conductor, task_id="t-inject"):
-        from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec,
-                                             TargetSpec, TaskComplexity, TaskSchema,
-                                             TaskType, VerificationLevel, VerificationResult)
-        task = TaskSchema(
-            task_type=TaskType.OPERATOR_GENERATION,
-            source=SourceSpec(kernel_type="matmul", complexity=TaskComplexity.LOW),
-            target=TargetSpec(hardware="mock_gpu", dsl="triton"),
-            constraints=ConstraintSpec(precision=Precision.FP32))
-        failed = VerificationResult(level=VerificationLevel.L1_COMPILE, passed=False,
-                                    message="编译失败: NameError: name 'x' is not defined",
-                                    error_log="NameError: name 'x' is not defined")
-        conductor._record_failure(task, [failed], "用例: 只测落点", fixed=False)
-        return task_id
-
-    def test_empty_injected_failure_db_survives_conductor(self):
-        from operator_agent.app.conductor import Conductor
-        from operator_agent.core.kernel_db import FailureDatabase
-        repo_db = Path(__file__).resolve().parents[2] / "output" / "failure_db.jsonl"
-        repo_before = repo_db.stat().st_size if repo_db.exists() else None
-        with tempfile.TemporaryDirectory() as d:
-            fpath = str(Path(d) / "f.jsonl")
-            db = FailureDatabase(jsonl_path=fpath)
-            self.assertEqual(0, len(db))
-            self.assertFalse(bool(db), "前提: 空语料因为 __len__ 而是 falsy 的")
-            conductor = Conductor(kernel_db=KernelDatabase(jsonl_path=str(Path(d) / "k.jsonl")),
-                                  failure_db=db, llm=None)
-            self.assertIs(db, conductor.failure_db, "注入的实例被 `or` 换成默认实例了")
-            self._record(conductor)
-            self.assertEqual(1, len(db), "写进了另一个对象 —— 注入的语料一条都没收到")
-            self.assertTrue(Path(fpath).exists(), "落点不在调用方给的路径上")
-            self.assertEqual(1, len(Path(fpath).read_text(encoding="utf-8").splitlines()))
-        repo_after = repo_db.stat().st_size if repo_db.exists() else None
-        self.assertEqual(repo_before, repo_after, "仓库里的 output/failure_db.jsonl 被写动了")
-
-    def test_passing_none_still_gets_a_working_default(self):
-        """对照: 不注入时仍然要有一个可用的默认实例, 否则这条修复改坏了默认分支"""
-        from operator_agent.app.conductor import Conductor
-        with mock.patch.dict(os.environ, {"OPERATOR_AGENT_FAILURE_DB": "off"}):
-            conductor = Conductor(kernel_db=KernelDatabase(jsonl_path="none"), llm=None)
-            self._record(conductor)
-            self.assertEqual(1, len(conductor.failure_db))
-            self.assertIn("持久化关闭", conductor.failure_db.summary())
 
 
 if __name__ == "__main__":

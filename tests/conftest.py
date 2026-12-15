@@ -24,7 +24,8 @@ import tempfile
 
 import pytest
 
-from operator_agent.app._harness_controls import enable_for_harness
+from operator_agent.core import kernel_db
+from operator_agent.core._harness_controls import enable_for_harness
 
 # Side-effect suppression and oversized heartbeat values are harness-only controls;
 # they are enabled by this process-local hook, never by an environment variable.
@@ -57,21 +58,28 @@ def pytest_configure(config):
                      output=os.environ["OPERATOR_AGENT_OUTPUT_DIR"])
 
 
-@pytest.fixture
-def legacy_workflow(monkeypatch):
-    """显式进入 **legacy 内层工作流**：无界 verify、repair、bench、Conductor 生成。
+@pytest.fixture(autouse=True)
+def _failure_corpus_starts_empty():
+    """负样本库是**进程级单例** (`core/kernel_db.failure_db`): 不重置的话, 一个用例
+    记下的失败会漏进后面用例的**读侧** —— 而读侧 (教训面 / 近失资产面) 会把它们
+    **发布出去** (进工具回包、进宿主上下文)。
 
-    自 v0.9 起 `OPERATOR_AGENT_WORKFLOW` 默认是 `host`，所以测旧路径的用例必须自己
-    说出来。蹭默认值是危险的：默认值一改，那些用例会**静默地**变成在测另一条路径，
-    而且多数断言仍然通过 —— 只有在语义真的分岔的地方才红。
+    「每个用例从空语料开始」是 `core/kernel_db.reset_failure_db` 自己的说法, 这里把它
+    变成真的: 语料跨用例串味会让读侧的结果**取决于测试顺序**, 而那正是「静默失效」
+    那一族 (断言照样绿, 但结论已经换了)。
     """
-    monkeypatch.setenv("OPERATOR_AGENT_WORKFLOW", "legacy")
+    kernel_db.reset_failure_db()
     yield
+    kernel_db.reset_failure_db()
 
 
 @pytest.fixture
 def host_workflow(monkeypatch):
-    """显式进入 **host 工作流**：宿主生成、插件只冻结与判定。"""
+    """显式进入 **host 工作流**：宿主生成、插件只冻结与判定。
+
+    2026-12-08：旧内层循环退役，`legacy` 工作流模式随之退役，所以**只剩这一条路**
+    —— 这个 fixture 现在只是把「默认就是 host」写成显式声明，防止以后默认值又漂。
+    """
     monkeypatch.setenv("OPERATOR_AGENT_WORKFLOW", "host")
     yield
 

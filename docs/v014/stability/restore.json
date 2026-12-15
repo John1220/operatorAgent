@@ -1,0 +1,48 @@
+{
+  "approved": {
+    "128": false,
+    "1024": true,
+    "4096": true
+  },
+  "phases": [
+    {
+      "n": 1024,
+      "calls": 84,
+      "fusion": 28,
+      "projection": 56
+    },
+    {
+      "n": 1023,
+      "calls": 0,
+      "fusion": 0,
+      "projection": 0
+    },
+    {
+      "n": 128,
+      "calls": 0,
+      "fusion": 0,
+      "projection": 0
+    },
+    {
+      "n": 4096,
+      "calls": 84,
+      "fusion": 28,
+      "projection": 56
+    },
+    {
+      "n": 1025,
+      "calls": 0,
+      "fusion": 0,
+      "projection": 0
+    },
+    {
+      "n": 1024,
+      "calls": 84,
+      "fusion": 28,
+      "projection": 56
+    }
+  ],
+  "partial": true,
+  "restored": true,
+  "reference": "c0c891e471ac0066810cd110a54d646003cd6bd429faa90d9e4fa60a95946454"
+}

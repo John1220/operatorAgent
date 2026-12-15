@@ -8,8 +8,8 @@
       没修它的异常分支。唯一的读者是 Designer 的 tiling 约束 (`agents.py` 读
       `memory.local.size`), 所以后果是**朝保守方向收缩而不报错**: 编造的 128KB/SM 比
       真实的 228KB/SM 小, 核会一直不快, 没人知道为什么。
-  S2  `HTTPExecutor.get_hardware_info()` **无条件**返回同一套数字 —— 比 S1 更彻底,
-      因为它连探测都没试 (这个协议只有 /health 与三个 /api 端点, 没有硬件端点)。
+  S2  ~~`HTTPExecutor.get_hardware_info()`~~ —— 该传输 2026-12-07 已退役（无产品调用方），
+      `TestHttpHardwareInfoRefuses` 一并移除。
   第 4 处  S1 修完之后才发现的: nvidia happy path 的 `memory.local.bandwidth` 写死
       "19TB/s", 而且**就在**「取不到就标 unknown, 不再编造数字」那行注释的下面两行。
       L1/共享内存带宽在两个真源里都没有字段 (runner 不报, HardwareCaps 只有 bank_count)。
@@ -30,7 +30,6 @@ from unittest import mock
 from operator_agent.core.backend_caps import Cap, CapabilityMissing
 from operator_agent.execute.remote_executor import (
     HardwareProbeFailed,
-    HTTPExecutor,
     SSHExecutor,
 )
 
@@ -194,39 +193,6 @@ class TestSshHappyPathsAreProbed(unittest.TestCase):
         blob = json.dumps(info, ensure_ascii=False)
         for token in FABRICATED:
             self.assertNotIn(token, blob)
-
-
-class TestHttpHardwareInfoRefuses(unittest.TestCase):
-    """S2: 这个协议问不到对面是谁, 所以只能抛"""
-
-    def test_get_hardware_info_raises(self):
-        ex = HTTPExecutor(base_url="http://probe.invalid:1")
-        with self.assertRaises(HardwareProbeFailed) as ctx:
-            ex.get_hardware_info()
-        self.assertIn("gpu_info", str(ctx.exception), "要说清缺的是哪个端点")
-        for token in FABRICATED:
-            self.assertNotIn(token, str(ctx.exception))
-
-    def test_message_lists_the_endpoints_that_do_exist(self):
-        """处方式消息: 拿到这条的人要知道下一步能做什么"""
-        ex = HTTPExecutor(base_url="http://probe.invalid:1")
-        with self.assertRaises(HardwareProbeFailed) as ctx:
-            ex.get_hardware_info()
-        msg = str(ctx.exception)
-        for endpoint in ("/health", "/api/compile", "/api/execute", "/api/benchmark"):
-            self.assertIn(endpoint, msg)
-        self.assertIn('mode="ssh"', msg, "要给出可执行的替代路径")
-
-    def test_fixing_s2_does_not_buy_a_real_device_claim(self):
-        """⚠️ 这条钉的是**决定**而不是代码: 能力要跟着凭据走。
-
-        旧文档写「等 S2 修掉再声明 REAL_DEVICE」—— 那个条件现在满足了, 但满足了不等于该声明:
-        这里唯一的凭据是「编译/执行都成功」, 它既可能来自 GPU 也可能来自 CPU。
-        """
-        ex = HTTPExecutor(base_url="http://probe.invalid:1")
-        self.assertEqual(frozenset(), ex.capabilities)
-        with self.assertRaises(CapabilityMissing):
-            ex.require(Cap.REAL_DEVICE)
 
 
 class TestEnvironmentSetupReportsFailures(unittest.TestCase):

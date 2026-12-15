@@ -7,7 +7,6 @@ import pytest
 
 from operator_agent.decide import cuda_calibration as cc, cuda_ruler_profile as rp
 from operator_agent.core.backend_caps import Cap
-from operator_agent.app.conductor import Conductor
 from operator_agent.decide.verifier import Verifier
 from operator_agent.decide.measurement import assess, Validity
 from operator_agent.core.run_contract import atomic_json, protocol_identity
@@ -181,19 +180,6 @@ def test_verifier_uses_attested_profile_and_fail_closed_errors_reach_oracle():
     assert "launch_floor_us" not in m  # never silently fall back to legacy hardware table
 
 
-def test_conductor_requires_every_window_heartbeat_and_freezes_ruler_choice(tmp_path):
-    p = profile(); path = tmp_path / "ruler.json"; atomic_json(path, p)
-    b = NativeBackend(calibration_probe=Mock(return_value=receipt()))
-    with pytest.raises(ValueError, match="interval"): Conductor(backend=b, cuda_ruler_profile_path=str(path))
-    with pytest.raises(ValueError, match="mismatch"):
-        Conductor(backend=b, heartbeat_interval=1, cuda_ruler_profile_path=str(path), cuda_calibration_identity_hash="0" * 64)
-    c = Conductor(backend=b, heartbeat_interval=1, cuda_ruler_profile_path=str(path))
-    hb, due = c._heartbeat_for_next_measurement()
-    assert due and hb.ok and hb.absolute_anchor_checked
-    assert c._heartbeat_for_next_measurement() == (hb, True)
-    assert c.cuda_calibration_identity_hash == p["identity_hash"]
-    assert c.verifier._cuda_ruler_profile == p
-    assert "operator_agent/decide/cuda_ruler_profile.py" in protocol_identity()
 
 
 def test_invalid_profile_is_rejected_before_h20_deployment_or_allocation(tmp_path, monkeypatch):
@@ -216,15 +202,3 @@ def test_oracle_identity_failure_revokes_even_an_otherwise_valid_reading():
     assert any("production source drift" in r for r in obs.reasons)
 
 
-def test_changing_only_ruler_choice_cannot_resume_an_old_snapshot(tmp_path):
-    from tests.unit.test_run_contract import completed, hold
-    from tests.unit.test_resume_integrity import _conductor, _inputs
-    task, _, folder = completed(tmp_path / "old")
-    c = _conductor(str(tmp_path / "new"))
-    # Change only this frozen control. This is an offline HOLD test, not a
-    # declaration that MockGPU can measure with a CUDA ruler.
-    c.cuda_ruler_profile = profile()
-    art = hold(c, task, _inputs(), folder)
-    assert c._run_controls["cuda_ruler_profile_hash"] == profile()["hash"]
-    assert art.resume_status["status"] == "identity_mismatch"
-    assert c.llm.calls == 0

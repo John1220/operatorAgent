@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from operator_agent.generate.agents import CoderAgent
 from operator_agent.generate.generation_context import (
     build_generation_context, candidate_summary, generation_request,
     input_metadata, make_candidate_record, validate_candidate_record,
@@ -18,6 +17,7 @@ from operator_agent.decide.quality_suite import task_for
 from operator_agent.core.run_contract import code_hash
 from operator_agent.core.schemas import UnifiedSketch
 from operator_agent.generate import single_candidate_coder as bounded
+from operator_agent.core.run_contract import digest
 
 
 CODE = 'def kernel(X):\n    return X\n'
@@ -147,21 +147,3 @@ def test_mechanical_transforms_keep_a_separate_parent_and_author():
     assert derived['static_precheck'] == 'not_checked'
 
 
-def test_real_coder_entry_preserves_retry_count_and_source_return_and_records_rejected_attempts():
-    class LLM:
-        def __init__(self): self.messages = []
-        def chat(self, messages, **kwargs):
-            self.messages.append(copy.deepcopy(messages))
-            assert kwargs == dict(temperature=.1, max_tokens=40960, caller_tag='Coder')
-            return 'def kernel(' if len(self.messages) == 1 else CODE
-    llm = LLM()
-    coder = CoderAgent(SimpleNamespace(search=lambda **kwargs: []), llm=llm)
-    task = task_for('layernorm-tail', dsl='python')
-    source = coder.run(UnifiedSketch(target_dsl='python'), task, test_inputs={'X': None})
-    assert source == CODE.strip()
-    assert len(llm.messages) == 2
-    assert [r['status'] for r in coder.candidate_records] == ['precheck_failed', 'prechecked']
-    assert coder.last_candidate_record['source'] == source
-    assert coder.last_candidate_record['context']['interface']['broadcast'] == broadcast_calling_convention({'X': None})
-    assert all(r['correctness_proven'] is False for r in coder.candidate_records)
-    assert llm.messages[0][0]['content'] != llm.messages[1][0]['content']

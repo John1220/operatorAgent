@@ -1,0 +1,451 @@
+[
+  {
+    "session": "matmul-ctx1",
+    "arm": null,
+    "model": "GLM-5.3-Flash",
+    "wall_s": 535.94,
+    "model_steps": 20,
+    "tool_calls": 19,
+    "failed_calls": 1,
+    "optimize_contexts": 8,
+    "checked_pairs": 1,
+    "captures": [
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.142930030822754
+      },
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.14810609817505
+      }
+    ],
+    "seed": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.032512,
+      "speedup": 1.0046,
+      "validity": "valid"
+    },
+    "final": {
+      "source_hash": "299f7204e823d95037188259b344ec2981545600049696d814d32dbc9cb55cc6",
+      "median_ms": 0.986272,
+      "speedup": 1.0522,
+      "validity": "valid"
+    },
+    "final_levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "seed_retained": false,
+    "trials": [
+      {
+        "parent": 1,
+        "child": 2,
+        "counter_check": "supported",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.032064,
+        "parent_delta_pct": 0.043389,
+        "outcome": "same",
+        "counters": {
+          "warps_pct": {
+            "before": 12.19,
+            "after": 24.25,
+            "change": 12.06,
+            "relative_pct": 98.933552
+          },
+          "l2_hit_pct": {
+            "before": 62.44,
+            "after": 65.69,
+            "change": 3.25,
+            "relative_pct": 5.204997
+          }
+        }
+      },
+      {
+        "parent": 2,
+        "child": 3,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "tensor_active_pct"
+        },
+        "child_ms": 1.000688,
+        "parent_delta_pct": 3.040122
+      },
+      {
+        "parent": 3,
+        "child": 4,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "tensor_active_pct"
+        },
+        "child_ms": 0.993072,
+        "parent_delta_pct": 0.761076
+      },
+      {
+        "parent": 4,
+        "child": 5,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "decrease",
+          "metric": "long_scoreboard_pct"
+        },
+        "child_ms": 0.986416,
+        "parent_delta_pct": 0.670243
+      }
+    ],
+    "opportunities": 1,
+    "followed": 1,
+    "records": [
+      {
+        "experiment_id": "c131399375db4572b77bee367eb1197b",
+        "captures_needed": 1,
+        "followed": true
+      }
+    ]
+  },
+  {
+    "session": "matmul-4",
+    "arm": null,
+    "model": "GLM-5.3-Flash",
+    "wall_s": 310.94,
+    "model_steps": 12,
+    "tool_calls": 11,
+    "failed_calls": 0,
+    "optimize_contexts": 3,
+    "checked_pairs": 1,
+    "captures": [
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.38575315475464
+      },
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.441302061080933
+      }
+    ],
+    "seed": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.03152,
+      "speedup": 1.0033,
+      "validity": "valid"
+    },
+    "final": {
+      "source_hash": "247b6cc720690abb5f7ffcac78b6dec8897b914a323cf17d422595195998f138",
+      "median_ms": 1.00064,
+      "speedup": 1.0371,
+      "validity": "valid"
+    },
+    "final_levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "seed_retained": false,
+    "trials": [
+      {
+        "parent": 1,
+        "child": 2,
+        "counter_check": "supported",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.002048,
+        "parent_delta_pct": 2.857143,
+        "outcome": "faster",
+        "counters": {
+          "warps_pct": {
+            "before": 12.19,
+            "after": 18.37,
+            "change": 6.18,
+            "relative_pct": 50.697293
+          },
+          "l2_hit_pct": {
+            "before": 62.3,
+            "after": 79.0,
+            "change": 16.7,
+            "relative_pct": 26.805778
+          }
+        }
+      },
+      {
+        "parent": 2,
+        "child": 3,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.000592,
+        "parent_delta_pct": 0.145302
+      }
+    ],
+    "opportunities": 0,
+    "followed": 0,
+    "records": []
+  },
+  {
+    "session": "matmul-1",
+    "arm": null,
+    "model": "GLM-5.3-Flash",
+    "wall_s": 458.21,
+    "model_steps": 10,
+    "tool_calls": 9,
+    "failed_calls": 0,
+    "optimize_contexts": 3,
+    "checked_pairs": 0,
+    "captures": [
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.493252754211426
+      }
+    ],
+    "seed": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.030368,
+      "speedup": 1.0041,
+      "validity": "valid"
+    },
+    "final": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.0312,
+      "speedup": 1.0044,
+      "validity": "valid"
+    },
+    "final_levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "seed_retained": true,
+    "trials": [
+      {
+        "parent": 1,
+        "child": 2,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.03216,
+        "parent_delta_pct": -0.173918
+      },
+      {
+        "parent": 1,
+        "child": 3,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.043904,
+        "parent_delta_pct": -1.313705
+      }
+    ],
+    "opportunities": 0,
+    "followed": 0,
+    "records": []
+  },
+  {
+    "session": "attention-1",
+    "arm": null,
+    "model": "GLM-5.3-Flash",
+    "wall_s": 553.58,
+    "model_steps": 12,
+    "tool_calls": 11,
+    "failed_calls": 0,
+    "optimize_contexts": 4,
+    "checked_pairs": 0,
+    "captures": [
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.27864694595337
+      }
+    ],
+    "seed": {
+      "source_hash": "a2ac2d5b24779799e3951ef705fc65b6229970bf3c98c1778e06699fdbbde9ad",
+      "median_ms": 1.209312,
+      "speedup": 0.8614,
+      "validity": "valid"
+    },
+    "final": {
+      "source_hash": "24ea24b86671f52c0b3cb9c7109a04df9b95b709ea900b7de722886545d5c21a",
+      "median_ms": 1.108608,
+      "speedup": 0.9394,
+      "validity": "valid"
+    },
+    "final_levels": {
+      "L1": true,
+      "L2": true,
+      "L3": false
+    },
+    "seed_retained": false,
+    "trials": [
+      {
+        "parent": 1,
+        "child": 2,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.107776,
+        "parent_delta_pct": 8.396179
+      },
+      {
+        "parent": 2,
+        "child": 3,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.164768,
+        "parent_delta_pct": -5.144722
+      },
+      {
+        "parent": 2,
+        "child": 4,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.773264,
+        "parent_delta_pct": -60.074239
+      }
+    ],
+    "opportunities": 0,
+    "followed": 0,
+    "records": []
+  },
+  {
+    "session": "off",
+    "arm": "off",
+    "model": "GLM-5.3-Flash",
+    "wall_s": 250.69,
+    "model_steps": 11,
+    "tool_calls": 10,
+    "failed_calls": 3,
+    "optimize_contexts": 3,
+    "checked_pairs": 0,
+    "captures": [],
+    "seed": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.032128,
+      "speedup": 1.0043,
+      "validity": "valid"
+    },
+    "final": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.031168,
+      "speedup": 1.0032,
+      "validity": "valid"
+    },
+    "final_levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "seed_retained": true,
+    "trials": [
+      {
+        "parent": 1,
+        "child": 2,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "warps_pct"
+        },
+        "child_ms": 1.03344,
+        "parent_delta_pct": -0.127116
+      }
+    ],
+    "opportunities": 0,
+    "followed": 0,
+    "records": []
+  },
+  {
+    "session": "on",
+    "arm": "on",
+    "model": "GLM-5.3-Flash",
+    "wall_s": 233.6,
+    "model_steps": 12,
+    "tool_calls": 11,
+    "failed_calls": 0,
+    "optimize_contexts": 3,
+    "checked_pairs": 1,
+    "captures": [
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.734246253967285
+      },
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.2502920627594
+      }
+    ],
+    "seed": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.030848,
+      "speedup": 1.0036,
+      "validity": "valid"
+    },
+    "final": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.031488,
+      "speedup": 1.0032,
+      "validity": "valid"
+    },
+    "final_levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "seed_retained": true,
+    "trials": [
+      {
+        "parent": 1,
+        "child": 2,
+        "counter_check": "supported",
+        "prediction": {
+          "direction": "decrease",
+          "metric": "dram_read_bytes"
+        },
+        "child_ms": 1.030944,
+        "parent_delta_pct": -0.009313,
+        "outcome": "same",
+        "counters": {
+          "dram_read_bytes": {
+            "before": 333633536.0,
+            "after": 171707392.0,
+            "change": -161926144.0,
+            "relative_pct": -48.534133
+          },
+          "l2_hit_pct": {
+            "before": 63.77,
+            "after": 80.66,
+            "change": 16.89,
+            "relative_pct": 26.485808
+          }
+        }
+      }
+    ],
+    "opportunities": 0,
+    "followed": 0,
+    "records": []
+  }
+]

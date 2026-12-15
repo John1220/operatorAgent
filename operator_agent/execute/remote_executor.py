@@ -2,8 +2,12 @@
 远程代码执行器
 支持两种连接模式:
   1. SSH 模式 (推荐): 通过 SSH 连接远程 GPU 服务器，自动部署并执行脚本
-  2. HTTP 模式: 通过 HTTP API 调用 (如果远程有接口服务)
-  3. 本地模式: fallback 到本地 CPU 执行
+  2. 本地模式: fallback 到本地 CPU 执行
+
+HTTP 传输已退役（2026-12-07）：`HTTPExecutor` 没有产品调用方 —— `hitl_tools._backend`
+只构造 `mode="local"` 与 `mode="ssh"`，且显式拒绝 auto 降级。它的能力集恒为空、
+`get_hardware_info()` 抛 `HardwareProbeFailed`、服务端也没有硬件端点。`mode="http"`
+现在会抛 `BackendUnavailable`。
 
 环境变量 (platform="nvidia"):
   REMOTE_SSH_HOST     - SSH 主机或 ~/.ssh/config 里的 Host 别名 (默认 algorithm-h20)
@@ -12,7 +16,6 @@
   REMOTE_SSH_KEY      - SSH 私钥路径 (默认不设, 交由 ssh config 的 IdentityFile 解析)
   REMOTE_WORK_DIR     - 远程工作目录 (默认 ~/operator_agent)
   REMOTE_RUNNER_PATH  - 远程脚本路径 (默认 {work_dir}/run_kernel.py)
-  REMOTE_HTTP_URL     - HTTP 接口地址 (默认不设)
   LLM_BASE_URL        - LLM 端点 (必填, 见 llm_client.py)
 
   真实地址/端口/用户名/密钥一律不写进仓库, 统一放在 ~/.ssh/config 与环境变量里。
@@ -41,12 +44,11 @@ import secrets
 import selectors
 import time
 import math
-import urllib.request
-import urllib.error
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Optional
 
+from ..core import tolerance
 from ..core.environment import EnvironmentChecker, DependencyAnalyzer, EnvironmentReport, CheckItem
 from ..core.backend_caps import Backend, Cap
 from ..execute.exec_guard import (MODE_COMPILE, STATUS_CRASHED, Limits, candidate_error,
@@ -175,13 +177,13 @@ class Resolution:
 class BackendUnavailable(RuntimeError):
     """请求的执行侧连不上。**不降级**
 
-    `mode="ssh"` 以前只是**偏好**: 连不上就试 HTTP, 再连不上就无条件落到 LocalExecutor,
+    `mode="ssh"` 以前只是**偏好**: 连不上就试别的传输, 再连不上就无条件落到 LocalExecutor,
     唯一的信号是一行 `print("回退到本地 CPU 模式")` —— 不抛异常、不存标志、没有 strict
     模式 (doc 49 §3.3 S3)。加上 `LocalExecutor.check_connection()` 恒 True (S4),
     这个梯子**永远以「成功」结束**。于是驱动只能靠 `"LocalExecutor" in remote.name`
     这种显示名子串去猜到底连上没有 (A3), 猜错时**凭空造一台 SM 数是真的假 H20**。
 
-    现在: `"ssh"`/`"http"` 是承诺, 兑现不了就在**第一次访问执行侧时**抛这个异常;
+    现在: `"ssh"` 是承诺, 兑现不了就在**第一次访问执行侧时**抛这个异常;
     `"auto"` 仍是偏好, 可以一路降到 CPU, 但降级写进 `Resolution.degraded` 并由
     `capabilities` 变成空集暴露出来。DSH `2026-08-19` 笔记的三条要求正好对上:
     "configuration errors must fail explicitly"、"explicit first-access failure …
@@ -702,7 +704,7 @@ class SSHExecutor(Backend):
         ⚠️ 词汇表里刻意**没有**「硬件信息是真探测的」这一项, 而且 S1 修好之后仍然不加。
         doc 49 §3.3 原本写的是「等 S1 改成『要么真探测、要么抛』再加」—— 那个条件
         现在满足了, 但满足了不等于该加: 加一项能力必须有**读者**按它分支, 而这里没有
-        任何调用方会写 `if Cap.HARDWARE_PROBED in capabilities` —— `conductor` 无论
+        任何调用方会写 `if Cap.HARDWARE_PROBED in capabilities` —— 旧内层循环无论
         如何都必须拿到硬件信息, 拿不到就该抛。一个没有读者的 Cap 就是「算了没人读」
         的又一个副本, 而 `raise` 已经让坏状态**不可表达**, 不需要再多一层声明。
         """
@@ -713,7 +715,7 @@ class SSHExecutor(Backend):
             # 于是「跨轮固定同一张卡」在那个平台上根本不发生 —— 不声明就是不说谎
             caps.add(Cap.GPU_PINNING)
             caps.add(Cap.REFERENCE_IDENTITY)
-            caps.add(Cap.NCU_PROFILE)
+            caps.update((Cap.NCU_PROFILE, Cap.NSYS_PROFILE))
             caps.add(Cap.READONLY_QUALITY_PREFLIGHT)
             if self._persistent:
                 caps.add(Cap.NATIVE_CUDA_CALIBRATION)
@@ -721,7 +723,7 @@ class SSHExecutor(Backend):
 
     def quality_preflight(self) -> dict:
         self.require(Cap.READONLY_QUALITY_PREFLIGHT)
-        from ..decide.quality_preflight import _preflight_ssh
+        from .ssh.preflight import _preflight_ssh
         return _preflight_ssh(self)
 
     def _ssh_target(self) -> str:
@@ -968,7 +970,7 @@ class SSHExecutor(Backend):
         if not path.startswith('~'):
             self._absolute_work_dir = path
             return path
-        from ..decide.quality_preflight import _remote_path
+        from .ssh.paths import _remote_path
         output = self._ssh_exec('cd ' + _remote_path(path) + ' && pwd')
         resolved = output.strip().splitlines()[-1] if output.strip() else ''
         if not resolved.startswith('/'):
@@ -977,7 +979,7 @@ class SSHExecutor(Backend):
         return resolved
 
     def _cleanup_profile(self, remote_dir: str, grace: Optional[float] = None) -> str:
-        """Terminate the remote NCU process group with a cleanup-only grace period."""
+        """Terminate the remote profiler process group with a cleanup-only grace period."""
         budget = CLEANUP_GRACE_S if grace is None else max(0.0, float(grace))
         if budget <= 0:
             return 'skipped:no_grace'
@@ -997,15 +999,16 @@ class SSHExecutor(Backend):
 
     def profile(self, kernel_code: str, input_spec: dict, *, artifact_dir: Path,
                 timeout: int = 300, ncu_path: Optional[str] = None,
-                range_name: str = "candidate",
+                range_name: str = "candidate", metric_group: str = "basic", kind: str = "ncu",
                 deadline: Optional[float] = None) -> dict:
-        """Capture one NCU report under a single absolute deadline."""
-        from .profiling.ncu_profile import METRICS
+        """Capture one NCU or NSYS report under a single absolute deadline."""
+        from .profiling.ncu_profile import METRIC_GROUPS
         if self.platform != "nvidia":
             return dict(ok=False, error='profile_unsupported',
                         detail='NCU profile currently requires the NVIDIA runner',
                         started_at=time.time(), finished_at=time.time())
-        self.require(Cap.NCU_PROFILE)
+        timeline = kind == 'nsys'
+        self.require(Cap.NSYS_PROFILE if timeline else Cap.NCU_PROFILE)
         artifact_dir = Path(artifact_dir)
         artifact_dir.mkdir(parents=True, exist_ok=True)
         started = time.time()
@@ -1027,7 +1030,16 @@ class SSHExecutor(Backend):
                 return dict(ok=False, error='profile_timeout',
                             detail='deadline exhausted during deployment',
                             started_at=started, finished_at=time.time())
-            ncu = ncu_path or os.environ.get('REMOTE_NCU_PATH', '/usr/local/cuda/bin/ncu')
+            ncu = (os.environ.get('REMOTE_NSYS_PATH', '/usr/local/cuda/bin/nsys')
+                   if timeline else ncu_path or os.environ.get('REMOTE_NCU_PATH'))
+            if not ncu:
+                ncu = self._ssh_exec(
+                    'if test -x /usr/local/cuda/bin/ncu; then echo /usr/local/cuda/bin/ncu; '
+                    'else command -v ncu || echo MISSING; fi').strip()
+                ncu = ncu.splitlines()[0] if ncu else ''
+                if ncu == 'MISSING':
+                    return dict(ok=False, error='ncu_missing', detail='NCU unavailable on target')
+                ncu = ncu or '/usr/local/cuda/bin/ncu'
             work_dir = self._resolved_work_dir()
             token = secrets.token_hex(8)
             remote_dir = f'{work_dir}/profile-{artifact_dir.name}-{token}'
@@ -1043,11 +1055,30 @@ class SSHExecutor(Backend):
                     encoding='utf-8')
             except OSError:
                 pass
+            if input_spec.get('protocol') == 'qwen-bf16-capture-v1':
+                from ..decide.bench_cases import QWEN_TIMING, SWIGLU_SAMPLES
+                shape = tuple(input_spec['shape'])
+                if shape in QWEN_TIMING:
+                    stem = f'{shape[0]}x{shape[1]}'
+                elif shape in SWIGLU_SAMPLES.values() and shape[1] != 1:
+                    stem = f'swiglu-{shape[1]}-prefill'
+                else:
+                    raise ValueError('Unknown captured shape')
+                local = Path(os.environ['OPERATOR_AGENT_QWEN_CASES']) / (stem+'.bf16')
+                self._scp(local, remote_dir + '/inputs.bf16', timeout=max(1, int(deadline-time.monotonic())))
             payload = {"action": "profile", "code": kernel_code,
                        "inputs_spec": input_spec,
                        "result_path": f'{remote_dir}/result.json',
                        "range_name": range_name, "warmup": 3, "decoy": True}
             gpu = self._pinned_gpu()
+            capture_identity = {}
+            if type(gpu) is int:
+                details = self._ssh_exec(
+                    'id -u; nvidia-smi -i ' + str(gpu) +
+                    ' --query-gpu=uuid,driver_version --format=csv,noheader').splitlines()
+                if len(details) >= 2 and details[0].isdigit() and ',' in details[1]:
+                    observed, driver = map(str.strip, details[1].split(',', 1))
+                    capture_identity = dict(uid=details[0], driver=driver, uuid=observed)
             exports = []
             if type(gpu) is int:
                 exports.append(f'CUDA_VISIBLE_DEVICES={gpu}')
@@ -1056,7 +1087,7 @@ class SSHExecutor(Backend):
             python_cmd = ('.venv/bin/python'
                           if getattr(self, '_verified_python', None) == '.venv/bin/python'
                           else '~/.local/bin/uv run python')
-            metrics = ','.join(METRICS)
+            metrics = ','.join(METRIC_GROUPS[metric_group])
             report = f'{remote_dir}/report'
             tmp_dir = shlex.quote(remote_dir + '/tmp')
             inner = (
@@ -1066,8 +1097,15 @@ class SSHExecutor(Backend):
                 f'exec {shlex.quote(ncu)} --target-processes all --nvtx '
                 f'--nvtx-include {shlex.quote(range_name + "/")} --metrics {metrics} '
                 f'--cache-control none --clock-control none -o {shlex.quote(report)} '
-                f'--csv --page raw {python_cmd} {shlex.quote(self.remote_runner_path)}'
+                f'--csv --page raw --print-units base {python_cmd} {shlex.quote(self.remote_runner_path)}'
             )
+            if timeline:
+                args = [ncu, 'profile', '--sample=none', '--cpuctxsw=none',
+                        '--trace=cuda,nvtx', '--output=' + report]
+                inner = (f'echo $$ > {shlex.quote(remote_dir + "/pid")}; '
+                         f'cd {shlex.quote(work_dir)} || exit 1; {export_cmd}'
+                         f'mkdir -p {tmp_dir}; export TMPDIR={tmp_dir}; '
+                         f'exec {shlex.join(args)} {python_cmd} {shlex.quote(self.remote_runner_path)}')
             command = (f'setsid bash -c {shlex.quote(inner)} '
                        f'> {shlex.quote(remote_dir + "/raw.csv")} '
                        f'2> {shlex.quote(remote_dir + "/ncu.log")}; '
@@ -1080,7 +1118,7 @@ class SSHExecutor(Backend):
                 cleanup = self._cleanup_profile(remote_dir)
                 cleanup_s = time.monotonic() - cleanup_started
                 return dict(ok=False, error='profile_timeout',
-                            detail='NCU capture exceeded the task deadline',
+                            detail='Profiler capture exceeded the task deadline',
                             cleanup=cleanup, cleanup_s=cleanup_s,
                             cleanup_grace_s=CLEANUP_GRACE_S,
                             started_at=started, finished_at=time.time())
@@ -1088,8 +1126,13 @@ class SSHExecutor(Backend):
             post = (f'{shlex.quote(ncu)} --version > '
                     f'{shlex.quote(remote_dir + "/ncu-version.txt")} 2>&1; '
                     f'{shlex.quote(ncu)} --import {shlex.quote(report + ".ncu-rep")} '
-                    f'--csv --page raw > {shlex.quote(remote_dir + "/reexport.csv")} '
+                    f'--csv --page raw --print-units base > {shlex.quote(remote_dir + "/reexport.csv")} '
                     f'2>> {shlex.quote(remote_dir + "/ncu.log")}')
+            if timeline:
+                post = (f'cd {shlex.quote(remote_dir)} && '
+                        f'{shlex.quote(ncu)} --version > version.txt && '
+                        f'{shlex.quote(ncu)} export --type=sqlite --output=report.sqlite '
+                        'report.nsys-rep >>raw.csv 2>>ncu.log; echo $? > export.rc')
             try:
                 self._ssh_exec(post, timeout=int(min(60, remaining)))
             except subprocess.TimeoutExpired:
@@ -1103,6 +1146,14 @@ class SSHExecutor(Backend):
                             started_at=started, finished_at=time.time())
             required = ('raw.csv', 'report.ncu-rep', 'reexport.csv', 'result.json', 'rc')
             optional = ('ncu.log', 'ncu-version.txt')
+            if timeline:
+                required = ('rc', 'export.rc', 'version.txt', 'result.json',
+                            'report.nsys-rep', 'report.sqlite')
+                optional = ('ncu.log', 'raw.csv')
+                sizes = self._ssh_exec(f'cd {shlex.quote(remote_dir)} && stat -c %s * 2>/dev/null',
+                                       timeout=max(1, int(deadline - time.monotonic())))
+                if not sizes.strip() or sum(map(int, sizes.split())) > 64 << 20:
+                    return dict(ok=False, error='nsys_size', detail='Invalid or oversized NSYS output')
             fetch_failed = []
             for name in required + optional:
                 left = deadline - time.monotonic()
@@ -1115,6 +1166,15 @@ class SSHExecutor(Backend):
                     if name in required:
                         fetch_failed.append(f'{name}:{type(error).__name__}')
             missing = [name for name in required if not (artifact_dir / name).is_file()]
+            if timeline:
+                def read(name):
+                    path = artifact_dir / name
+                    return path.read_text(errors='replace').strip() if path.is_file() else ''
+                log = (read('ncu.log') + read('raw.csv')).lower()
+                return dict(ok=not missing and read('rc') == read('export.rc') == '0',
+                            error='nsys_permission' if 'permission' in log else 'nsys_capture',
+                            detail=log[-400:], capture_identity=capture_identity,
+                            version=read('version.txt'), command=args, missing=missing)
             if fetch_failed:
                 return dict(ok=False, error='profile_fetch_failed',
                             detail='required artifact fetch failed: ' + ', '.join(fetch_failed),
@@ -1131,12 +1191,12 @@ class SSHExecutor(Backend):
                         missing=missing, remote_dir=remote_dir,
                         cleanup=cleanup, cleanup_s=cleanup_s,
                         cleanup_grace_s=CLEANUP_GRACE_S if cleanup is not None else None,
-                        ncu=ncu, ncu_version=version, gpu=gpu,
+                        ncu=ncu, ncu_version=version, gpu=gpu, capture_identity=capture_identity,
                         command=['ncu', '--target-processes', 'all', '--nvtx',
                                  '--nvtx-include', range_name + '/',
                                  '--metrics', metrics, '--cache-control', 'none',
                                  '--clock-control', 'none', '-o', 'report',
-                                 '--csv', '--page', 'raw'],
+                                 '--csv', '--page', 'raw', '--print-units', 'base'],
                         started_at=started, finished_at=time.time(),
                         artifact_dir=str(artifact_dir))
         except subprocess.TimeoutExpired:
@@ -1156,6 +1216,13 @@ class SSHExecutor(Backend):
                         detail=f'{type(error).__name__}: {error}', cleanup=cleanup,
                         cleanup_s=cleanup_s, started_at=started, finished_at=time.time())
         finally:
+            if remote_dir and input_spec.get('protocol') == 'qwen-bf16-capture-v1':
+                try:
+                    self._ssh_exec('rm -f -- ' + shlex.quote(remote_dir + '/inputs.bf16'),
+                                   timeout=5, beyond_business_deadline=True)
+                except Exception as error:
+                    import warnings
+                    warnings.warn(f'Profile input cleanup failed: {error}', RuntimeWarning)
             self._profile_deadline = previous_deadline
 
     # ── 常驻会话 (可选路径, 默认关闭) ──────────────────────────────
@@ -1195,7 +1262,7 @@ class SSHExecutor(Backend):
         env += f"OPERATOR_AGENT_GPU={gpu} " if gpu is not None else ""
         # `-u` 不是可选项: 行协议上任何缓冲都会表现成「第一次调用就超时」。
         if getattr(self, '_verified_python', None) == '.venv/bin/python':
-            from ..decide.quality_preflight import _remote_path
+            from .ssh.paths import _remote_path
             remote_cmd = (f"cd {_remote_path(self.work_dir)} && {env}.venv/bin/python -u "
                           f"{_remote_path(self._session_server_path())}")
         else:
@@ -1241,7 +1308,7 @@ class SSHExecutor(Backend):
             return {"quiescent": False, "reason": "runner identity unavailable; no remote signal sent"}
         control = str(PurePosixPath(self.remote_runner_path).parent / "session_control.py")
         if getattr(self, '_verified_python', None) == '.venv/bin/python':
-            from ..decide.quality_preflight import _remote_path
+            from .ssh.paths import _remote_path
             prefix = f"cd {_remote_path(self.work_dir)} && .venv/bin/python {_remote_path(control)} "
         else:
             prefix = f"cd {self.work_dir} && ~/.local/bin/uv run --no-sync python {control} "
@@ -1317,6 +1384,19 @@ class SSHExecutor(Backend):
                 # `fix_cmd` 以 `; true` 收尾, 它自己不会失败; 走到这里就是传输层坏了。
                 print(f"  [SSHExecutor] {self.platform} 环境配置失败, 不报成功: {e}")
                 return False
+
+        if os.environ.get("OPERATOR_AGENT_INSTALLED_PY312") == "1":
+            from ..core.runtime_pin import matches
+            from .ssh.paths import _remote_path
+            observed = self._ssh_exec(
+                f"cd {_remote_path(self.work_dir)} && .venv/bin/python -I -c "
+                "'import sys,torch; print(sys.version_info[:2] == (3,12), torch.__version__)'"
+            ).strip().splitlines()[-1].split()
+            if len(observed) != 2 or observed[0] != 'True' or not matches(observed[1]):
+                raise RuntimeError('Installed Python 3.12 or pinned torch mismatch')
+            self._verified_python = '.venv/bin/python'
+            self._uv_setup = True
+            return True
 
         print(f"  [SSHExecutor] 开始配置远程 uv 环境: {self.work_dir}")
 
@@ -1493,21 +1573,21 @@ class SSHExecutor(Backend):
                 hashes[parts[0]] = parts[1]
         return hashes
 
-    def _scp(self, local: Path, remote_path: str) -> None:
+    def _scp(self, local: Path, remote_path: str, *, timeout=60) -> None:
         scp_cmd = ["scp", "-o", "StrictHostKeyChecking=no"]
         if self.port:
             scp_cmd.extend(["-P", str(self.port)])
         if self.key_path:
             scp_cmd.extend(["-i", os.path.expanduser(self.key_path)])
         scp_cmd.extend([str(local), f"{self._ssh_target()}:{remote_path}"])
-        subprocess.run(scp_cmd, capture_output=True, text=True, timeout=60, check=True)
+        subprocess.run(scp_cmd, capture_output=True, text=True, timeout=timeout, check=True)
 
     def deploy(self) -> bool:
         """部署 runner 及其同级依赖到远程服务器 (逐文件按内容 hash 判断是否需要更新)"""
         if os.environ.get('OPERATOR_AGENT_EXISTING_REMOTE_ONLY') == '1':
             # Frozen S4 admission: inspect the existing environment, never mkdir,
             # install, sync or overwrite remote files. A mismatch is a hard stop.
-            from ..decide.quality_preflight import _remote_path
+            from .ssh.paths import _remote_path
             if self.platform != 'nvidia' or self._pinned_gpu() is None:
                 raise HardwareProbeFailed(self.name, 'existing remote requires a pinned NVIDIA GPU')
             self._ssh_exec(f'test -x {_remote_path(self.work_dir)}/.venv/bin/python')
@@ -1808,7 +1888,7 @@ class SSHExecutor(Backend):
     def verify_function(self, kernel_code: str, inputs: dict, kernel_type: str,
                         max_error: float, precision: str = "",
                         reference_source: str = "", reference_contract=None,
-                        input_seed=None) -> dict:
+                        input_seed=None, frozen_tolerance=None) -> dict:
         """Compare candidate/reference on the remote GPU and return a compact summary.
 
         `reference_source` 非空时, 远端用它做参考 (新架构算子), 不再按 kernel_type
@@ -1817,8 +1897,13 @@ class SSHExecutor(Backend):
         `input_seed`（2026-10-20）是**可选**的「这组输入可以从 seed 复算」凭据：
         给了就只传描述 + digest，远端物化后核 digest；**核不过**就自动退回传字节，
         并在回包里留 `input_seed_fallback=True`。所以它是纯优化，不改判定语义。
+
+        `frozen_tolerance` 要求 NVIDIA 普通 L2 的数值回执确认 prepare 时的三项容差。
         """
         try:
+            expected_ruler = None
+            if self.platform == "nvidia" and reference_contract is None and frozen_tolerance is not None:
+                expected_ruler = tolerance.l2_ruler(frozen_tolerance, precision, max_error)
             if not self._deployed:
                 self.deploy()
             base = {
@@ -1826,18 +1911,32 @@ class SSHExecutor(Backend):
                 "max_error": max_error, "precision": precision,
                 "reference_source": reference_source or "",
                 **({"reference_contract": reference_contract} if reference_contract is not None else {}),
+                **({"frozen_tolerance": frozen_tolerance} if expected_ruler is not None else {}),
             }
-            if input_seed is not None:
+            out = None
+            # v2 契约**只走精确字节**（2026-12-08 修）：runner 在 `run_action` 里对
+            # `reference_contract is not None` 要求 `protocol == JSON_PROTOCOL` 且明写
+            # `fallback forbidden`。seed 路在 v2 下拿到的不是 `input_seed_mismatch` 而是
+            # `ReferenceIdentityError`，旧写法只在 mismatch 时回退，于是那条拒绝被直接
+            # 返回、L2 再也走不到精确字节。`verifier._remote_inputs_identity` 对 v2 也
+            # 恒返回 `INPUTS_BYTES` —— 设计意图本来就是「v2 不走 seed」。
+            seed_attempted = input_seed is not None and reference_contract is None
+            if seed_attempted:
                 # 只传描述：正常情况比传字节少几个数量级（90 MB → 几百字节）。
-                seeded = self._ssh_exec_json({**base, "inputs_spec": input_seed})
-                if not (isinstance(seeded, dict) and seeded.get("input_seed_mismatch")):
-                    return seeded
-            # 退回老路：L2 must verify these values/layouts, not generated lookalikes.
-            wire_inputs = (self._exact_inputs(inputs) if self.platform == "nvidia"
-                           else self._serialize_inputs(inputs))
-            out = self._ssh_exec_json({**base, "inputs": wire_inputs})
-            if isinstance(out, dict) and input_seed is not None:
-                out = {**out, "input_seed_fallback": True}
+                out = self._ssh_exec_json({**base, "inputs_spec": input_seed})
+            if not seed_attempted or (isinstance(out, dict) and out.get("input_seed_mismatch")):
+                wire_inputs = (self._exact_inputs(inputs) if self.platform == "nvidia"
+                               else self._serialize_inputs(inputs))
+                out = self._ssh_exec_json({**base, "inputs": wire_inputs})
+                if isinstance(out, dict) and seed_attempted:
+                    out = {**out, "input_seed_fallback": True}
+            if (expected_ruler is not None and isinstance(out, dict)
+                    and (out.get("success") or "max_error" in out)):
+                applied = tuple(out.get(key) for key in ("atol", "rtol", "required_matched_ratio"))
+                if ("max_error" not in out or applied != expected_ruler
+                        or any(type(value) not in (int, float) for value in applied)):
+                    reason = "远端 L2 回执未能确认准备时冻结的容差"
+                    return {"success": False, "error": reason, "correctness_execution_error": reason}
             return out
         except InputFidelityError as e:
             return {"success": False, "error": str(e), "input_fidelity_error": str(e)}
@@ -1897,16 +1996,27 @@ class SSHExecutor(Backend):
                 "reference_source": reference_source or "",
                 **({"reference_contract": reference_contract} if reference_contract is not None else {}),
             }
-            if input_seed is not None:
+            # v2 契约**只走精确字节**（2026-12-08 修）：runner 在
+            # `run_benchmark_with_baselines` 里对 `reference_contract is not None` 要求
+            # `protocol == JSON_PROTOCOL` 且明写 `fallback forbidden`。seed 路在 v2 下拿到的
+            # 不是 `input_seed_mismatch` 而是 `ReferenceIdentityError`，旧写法只在 mismatch
+            # 时回退，于是那条拒绝被直接返回、L3 再也走不到精确字节 —— 计时直接失败。
+            seed_attempted = input_seed is not None and reference_contract is None
+            if seed_attempted:
                 seeded = self._ssh_exec_json({**base, "inputs_spec": input_seed})
                 if not (isinstance(seeded, dict) and seeded.get("input_seed_mismatch")):
-                    return seeded
+                    # 正面凭据：请求**确实**走了 `inputs_spec`，且远端没有报 digest 不匹配
+                    # （runner 在 `run_action` 里核过 `seed_input_digest`）。没有这一格，
+                    # 「没有回退标记」会被读成「走过 seed」—— 2026-12-08 那个假 seed_verified
+                    # 就是这么来的。
+                    return {**seeded, "input_seed_used": True} if isinstance(seeded, dict) else seeded
             out = self._ssh_exec_json({
                 **base,
                 "inputs": (self._exact_inputs(inputs) if reference_contract is not None
+                           or (kernel_type in ('rmsnorm', 'swiglu') and precision == 'bf16')
                            else self._serialize_inputs(inputs)),
             })
-            if isinstance(out, dict) and input_seed is not None:
+            if isinstance(out, dict) and seed_attempted:
                 out = {**out, "input_seed_fallback": True}
             return out
         except Exception as e:
@@ -1945,118 +2055,6 @@ class SSHExecutor(Backend):
                 "seed": zlib.crc32(ident) % (2 ** 31 - 1),
             }
         return {"_generate": True, "specs": specs, "scalars": scalars}
-
-
-class HTTPExecutor(Backend):
-    """
-    通过 HTTP API 调用远程服务 (如果远程有接口服务)
-    """
-
-    def __init__(self, base_url: Optional[str] = None, timeout: int = 120):
-        # 默认留空: 新环境没有本项目的 HTTP 服务, 8091 属于其他租户。
-        # 空串会让 probe_connection 直接失败, auto 模式据此降级, 不会误连别人的服务。
-        self.base_url = (base_url or os.environ.get("REMOTE_HTTP_URL", "")).rstrip("/")
-        self.timeout = timeout
-        self.name = f"HTTPExecutor@{self.base_url}"
-
-    @property
-    def label(self) -> str:
-        return self.name
-
-    @property
-    def capabilities(self) -> frozenset:
-        """**空集**, 而且是故意的
-
-        它确实能在远端执行代码, 但: ① 问不到对面是谁 —— `get_hardware_info()` 抛
-        `HardwareProbeFailed` (S2 已改成「要么真探测、要么抛」里的「抛」, 因为服务端没有
-        硬件端点), 所以连「对面是不是加速卡」都没有凭据;
-        ② 没有 `verify_function` / `benchmark_with_baselines` / `ensure_environment` /
-        `deploy`, 基类那几个存根会把调用**抛出来**而不是返回 None。
-        空集意味着任何 `require(Cap.REAL_DEVICE, …)` 的消费方都会在构造时就拒绝它 ——
-        这正是想要的方向: 宁可响, 不要静默降级。
-
-        ⚠️ 修掉 S2 **不等于**可以声明 `REAL_DEVICE`: 能力要跟着凭据走, 而现在唯一的
-        凭据是「编译/执行都成功」, 它既可能来自 GPU 也可能来自 CPU。要加这一项,
-        先加服务端的 `gpu_info` 端点。
-        """
-        return frozenset()
-
-    def probe_connection(self) -> tuple:
-        """探一次连通性, 返回 `(ok, reason)`。同 `SSHExecutor.probe_connection` 的理由"""
-        if not self.base_url:
-            return False, "未配置 base_url (REMOTE_HTTP_URL 为空)"
-        try:
-            req = urllib.request.Request(f"{self.base_url}/health", method="GET")
-            with urllib.request.urlopen(req, timeout=5) as resp:
-                if resp.status == 200:
-                    return True, ""
-                return False, f"/health 返回 HTTP {resp.status}"
-        except Exception as e:
-            return False, safe_error_text(e, with_class=True)
-
-    def lock_identity(self) -> str:
-        return f"http:{self.base_url}"
-
-    def get_hardware_info(self) -> dict:
-        """**抛** `HardwareProbeFailed` —— 这个协议上问不到对面是谁 (doc 49 §3.3 S2)。
-
-        旧写法无条件返回一整套 A100 量级的虚构字典。它比 S1 更彻底: S1 至少先试了探测,
-        这里连探测都没有, 所以任何读到它的地方 (Designer 的 tiling 约束、环境指纹)
-        拿到的都是凭据为零的数。
-
-        这一版**不**改成真探测, 因为服务端根本没有硬件端点 —— 这个类只讲得出
-        `/health`、`/api/compile`、`/api/execute`、`/api/benchmark` 四件事,
-        「对面是什么卡」不在其中。真探测需要先在服务端加一个 `gpu_info` 端点,
-        那是协议改动, 不在本片的范围里。宁可抛, 不给一个能当分母用的假数。
-        """
-        raise HardwareProbeFailed(
-            self.label,
-            "HTTP 协议没有硬件端点 (只有 /health, /api/compile, /api/execute, /api/benchmark)",
-            endpoint_hint="要在这个传输上拿到硬件信息, 先在远端服务加一个 gpu_info 端点;"
-                          " 只是要跑真机请改用 mode=\"ssh\"。")
-
-    def compile(self, kernel_code: str) -> bool:
-        try:
-            result = self._remote_call("/api/compile", {"code": kernel_code})
-            if not result.get("success", False):
-                raise SyntaxError(result.get("error", "Remote compile failed"))
-            return True
-        except urllib.error.URLError as e:
-            raise SyntaxError(f"HTTP compile error: {e.reason}")
-
-    def execute(self, kernel_code: str, inputs: dict) -> RemoteExecutionResult:
-        payload = {"code": kernel_code, "inputs": self._serialize_inputs(inputs)}
-        result = self._remote_call("/api/execute", payload)
-        return RemoteExecutionResult(
-            success=result.get("success", False),
-            output_shape=result.get("output_shape"),
-            output_sample=result.get("output_sample"),
-            execution_time_ms=result.get("execution_time_ms", 0),
-            gflops=result.get("gflops", 0),
-            memory_bandwidth_gbs=result.get("memory_bandwidth_gbs", 0),
-            error=result.get("error", ""),
-        )
-
-    def benchmark(self, kernel_code: str, inputs: dict, warmup: int = 3, repeat: int = 10) -> dict:
-        payload = {"code": kernel_code, "inputs": self._serialize_inputs(inputs),
-                  "warmup": warmup, "repeat": repeat}
-        return self._remote_call("/api/benchmark", payload)
-
-    def _remote_call(self, endpoint: str, payload: dict) -> dict:
-        url = f"{self.base_url}{endpoint}"
-        data = json.dumps(payload).encode("utf-8")
-        req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-
-    @staticmethod
-    def _serialize_inputs(inputs: dict) -> dict:
-        import numpy as np
-        out = {}
-        for k, v in inputs.items():
-            arr = np.asarray(v)
-            out[k] = {"shape": list(arr.shape), "dtype": str(arr.dtype), "data": arr.flatten().tolist()}
-        return out
 
 
 class LocalExecutor(Backend):
@@ -2207,12 +2205,58 @@ class LocalExecutor(Backend):
         }
 
 
+#: 已接线的后端名。后端工厂的词表 —— `hitl_tools._backend` 与 `run_autonomous` 都读它，
+#: 不再各自存一份。
+BACKENDS = ("mock", "local", "ssh", "fake")
+
+
+class BackendNotWired(ValueError):
+    """后端名不在 `BACKENDS` 里。`hitl_tools._backend` 把它映射成 `ToolError('backend_not_wired')`。
+
+    工具面的错误码是给宿主读的稳定 token，不该由执行层决定 —— 所以这里只给异常类型，
+    由工具面负责映射（2026-12-08 下沉）。
+    """
+
+
+class HostRequired(ValueError):
+    """`backend="ssh"` 缺 host。`hitl_tools._backend` 映射成 `ToolError('host_required')`。"""
+
+
+def make_backend(name: str, *, host=None, port=None, user=None, key_path=None,
+                 work_dir=None, timeout: int = 300, persistent: bool = False):
+    """按名字造后端。**显式失败，不静默降级**（doc 49 §3.3 S3 的三态语义）。
+
+    2026-12-08 从 `app/hitl_tools.py` 下沉：后端构造属于执行层。原来 `decide/quality_evaluation`
+    为了造后端要向上导入 `app`，那条 `decide → app` 依赖由此消失。
+    """
+    if name not in BACKENDS:
+        raise BackendNotWired(f"backend={name!r} 未接线（已接线：{list(BACKENDS)}）")
+    if name == "fake":
+        from .fake_backend import FakeBackend
+        return FakeBackend()
+    if name == "mock":
+        from .mock_gpu import MockGPU
+        return MockGPU()
+    if name == "local":
+        return RemoteExecutor(mode="local")
+    if not host:
+        # `mode="auto"` 会一路降到 CPU —— 那正是「以为在真机上、其实在控制机」的形状。
+        raise HostRequired("backend=ssh 需要 host（~/.ssh/config 的别名即可）；"
+                           "本层不提供 auto 降级")
+    from .backend_ownership import register_backend
+    return register_backend(RemoteExecutor(mode="ssh", host=host, port=port, user=user,
+                          key_path=key_path, work_dir=work_dir,
+                          timeout=int(timeout), persistent=bool(persistent)),
+                          persistent=bool(persistent))
+
+
 class RemoteExecutor(Backend):
     """
     统一远程执行入口 —— `mode` 决定「连不上」意味着什么
 
-    * `mode="ssh"` / `"http"`：**承诺**。探测失败就抛 `BackendUnavailable`, 不降级。
-    * `mode="auto"`（默认）：**偏好**。SSH → HTTP → 本地 CPU 一路降, 但降级会记进
+    * `mode="ssh"`：**承诺**。探测失败就抛 `BackendUnavailable`, 不降级。
+    * `mode="http"`：已退役（HTTP 传输没有产品调用方），抛 `BackendUnavailable`。
+    * `mode="auto"`（默认）：**偏好**。SSH → 本地 CPU 一路降, 但降级会记进
       `resolution.degraded`, 并由 `capabilities` 变成空集暴露出来。
     * `mode="local"`：显式选择本机 CPU。
 
@@ -2225,7 +2269,7 @@ class RemoteExecutor(Backend):
         executor = RemoteExecutor(mode="ssh")
 
         # 自动检测模式
-        executor = RemoteExecutor()  # 尝试 SSH -> HTTP -> Local, 降级留痕
+        executor = RemoteExecutor()  # 尝试 SSH -> Local, 降级留痕
     """
 
     def __init__(
@@ -2235,12 +2279,22 @@ class RemoteExecutor(Backend):
         port: Optional[int] = None,
         user: Optional[str] = None,
         key_path: Optional[str] = None,
-        http_url: Optional[str] = None,
+        http_url: Optional[str] = None,  # 已退役（2026-12-07）；**只为占住旧参数位**而留着
         work_dir: Optional[str] = None,
         timeout: int = 300,
         platform: str = "nvidia",  # 接入其他 GPU 平台时透传给 SSHExecutor
         persistent: bool = False,  # 常驻会话 (doc 62); 只对 SSH 生效
     ):
+        # HTTP 传输退役后，`http_url` 这个形参**必须留在原位**（2026-12-08 修）：
+        # 删掉它会让后面 4 个形参整体前移，于是旧的位置参数调用
+        # `RemoteExecutor("ssh", h, p, u, k, None, "/work", 300, "nvidia")`
+        # 静默错位成 `work_dir=None, timeout="/work", platform=300, persistent="nvidia"`
+        # —— 构造照样成功，没有任何东西会响。宁可显式报错，不要静默错配。
+        if http_url is not None:
+            raise ValueError(
+                "HTTP 传输已退役（2026-12-07）：`http_url` 不再被接受。"
+                "请改用 mode=\"ssh\"（或 mode=\"local\"）；"
+                "旧调用若只是用 None 占位，把那个 None 删掉即可 —— 形参位置没有变。")
         self._mode = mode
         self._backend = None
         self._resolution: Optional[Resolution] = None
@@ -2249,7 +2303,6 @@ class RemoteExecutor(Backend):
         self._port = port
         self._user = user
         self._key_path = key_path
-        self._http_url = http_url
         self._work_dir = work_dir
         self._timeout = timeout
         self._persistent = persistent
@@ -2257,7 +2310,7 @@ class RemoteExecutor(Backend):
     def _init_backend(self):
         """延迟解析执行侧, 并把解析结果记成 `Resolution` 数据
 
-        `mode` 的三种语义 (doc 49 §3.3 S3): `"ssh"`/`"http"` 是**承诺** —— 探测失败就抛
+        `mode` 的语义 (doc 49 §3.3 S3): `"ssh"` 是**承诺** —— 探测失败就抛
         `BackendUnavailable`, 不试别的传输、不落到 CPU; `"auto"` 是**偏好** —— 可以一路
         降到 LocalExecutor, 但降级会写进 `Resolution.degraded`; `"local"` 是显式选择本机 CPU。
         """
@@ -2290,17 +2343,6 @@ class RemoteExecutor(Backend):
                 return
             attempts.append((ssh.label, reason))
             print(f"  [RemoteExecutor] SSH 不可用 ({ssh.host}): {reason}")
-
-        if self._mode in ("http", "auto"):
-            http = HTTPExecutor(base_url=self._http_url, timeout=self._timeout)
-            ok, reason = http.probe_connection()
-            if ok:
-                self._backend = http
-                self._resolution = Resolution(self._mode, http.label, attempts=attempts)
-                print(f"  [RemoteExecutor] HTTP 连接成功: {http.name}")
-                return
-            attempts.append((http.label, reason))
-            print(f"  [RemoteExecutor] HTTP 不可用: {reason}")
 
         if self._mode != "auto":
             # 承诺没兑现。这里**不**给 self._backend 赋值, 于是下一次访问会再抛一次 ——
@@ -2376,8 +2418,8 @@ class RemoteExecutor(Backend):
         """前置环境自检 + 自动配置。**只转发**
 
         旧写法在内层没有这个方法时返回 `(True, "")`, 理由是「没有要 provision 的东西
-        就是就绪的诚实答案」。对 LocalExecutor 诚实, 对 HTTPExecutor 不诚实 ——
-        它把「这个后端没法准备自己的环境」上报成了「环境已就绪」(doc 49 §3.2 B1)。
+        就是就绪的诚实答案」。对 LocalExecutor 诚实, 对一个没有 provision 能力的后端
+        不诚实 —— 它把「这个后端没法准备自己的环境」上报成了「环境已就绪」(doc 49 §3.2 B1)。
         现在: 内层没有 ⇒ 基类存根抛 `CapabilityMissing`; 要不要调用由消费方按
         `Cap.ENV_PROVISION in backend.capabilities` 决定。
 
@@ -2391,12 +2433,12 @@ class RemoteExecutor(Backend):
         return self.backend.deploy()
 
     def profile(self, kernel_code: str, input_spec: dict, *, artifact_dir,
-                timeout: int = 300, ncu_path=None, range_name: str = "candidate",
+                timeout: int = 300, ncu_path=None, range_name: str = "candidate", metric_group: str = "basic", kind: str = "ncu",
                 deadline=None) -> dict:
         with _get_exec_lock(self._lock_key()):
             return self.backend.profile(kernel_code, input_spec, artifact_dir=artifact_dir,
                                         timeout=timeout, ncu_path=ncu_path,
-                                        range_name=range_name, deadline=deadline)
+                                        range_name=range_name, metric_group=metric_group, kind=kind, deadline=deadline)
 
     def cleanup_profile(self, artifact_dir) -> str:
         with _get_exec_lock(self._lock_key()):
@@ -2428,7 +2470,7 @@ class RemoteExecutor(Backend):
     def verify_function(self, kernel_code: str, inputs: dict, kernel_type: str,
                         max_error: float, precision: str = "",
                         reference_source: str = "", reference_contract=None,
-                        input_seed=None) -> Optional[dict]:
+                        input_seed=None, frozen_tolerance=None) -> Optional[dict]:
         """远端紧凑比对协议。**只转发, 不判断内层有没有这个方法**
 
         旧写法是 `fn = getattr(self.backend, "verify_function", None); return fn(...) if fn else None`,
@@ -2437,10 +2479,12 @@ class RemoteExecutor(Backend):
         基类存根会抛 `CapabilityMissing`, 异常里带着**内层**的身份。
         """
         with _get_exec_lock(self._lock_key()):
-            return self.backend.verify_function(kernel_code, inputs, kernel_type, max_error,
-                                                precision=precision, input_seed=input_seed,
-                                                reference_source=reference_source,
-                                                **({"reference_contract": reference_contract} if reference_contract is not None else {}))
+            return self.backend.verify_function(
+                kernel_code, inputs, kernel_type, max_error,
+                precision=precision, input_seed=input_seed, reference_source=reference_source,
+                **({"reference_contract": reference_contract} if reference_contract is not None else {}),
+                **({"frozen_tolerance": frozen_tolerance} if frozen_tolerance is not None else {}),
+            )
 
     def reference_identity(self, reference_contract):
         with _get_exec_lock(self._lock_key()):
@@ -2456,18 +2500,27 @@ class RemoteExecutor(Backend):
                                  baseline_priority=None,
                                  reference_source: str = "", reference_contract=None,
                                  input_seed=None) -> Optional[dict]:
-        """同机同卡基准协议。同上: 只转发"""
+        """同机同卡基准协议。同上: 只转发
+
+        `input_seed` **必须转发**（2026-12-08 修）：旧写法收下这个形参却没往下传，于是
+        内层 `SSHExecutor` 收不到 seed、请求改走传字节，又因为 `input_seed is None` 而
+        不盖 `input_seed_fallback` —— 回执于是既没有回退标记、控制端又还握着 `seed_spec`，
+        `verifier._remote_inputs_identity` 就把「传了字节」标成 `seed_verified`。
+        现有的 `test_seeded_ssh_l3_records_the_runner_protocol` 抓不到它：那条用例把
+        `ht._backend` 换成内层 `SSHExecutor`，绕过了这个门面。
+        """
         with _get_exec_lock(self._lock_key()):
             return self.backend.benchmark_with_baselines(
                 kernel_code, inputs, kernel_type, warmup, repeat,
                 precision=precision, baseline_priority=baseline_priority,
                 reference_source=reference_source,
-                **({"reference_contract": reference_contract} if reference_contract is not None else {}))
+                **({"reference_contract": reference_contract} if reference_contract is not None else {}),
+                **({"input_seed": input_seed} if input_seed is not None else {}))
 
     def analyze_dependencies(self, kernel_code: str) -> list:
         """解析源码里缺失的 import (L1 编译失败后的按需补装要用)
 
-        **门面此前根本没有这个方法**, 而 conductor 的守卫是
+        **门面此前根本没有这个方法**, 而旧内层循环的守卫是
         `hasattr(self.backend, "analyze_dependencies")` ⇒ 那条恢复路径在生产里从来没跑过
         (doc 49 §3.2 B6, 与已修好的 B5 完全同型)。基类存根 + 转发一起装上之后,
         `hasattr` 恒为真, 能力判断改由 `Cap.DEP_ANALYSIS in backend.capabilities` 承担。

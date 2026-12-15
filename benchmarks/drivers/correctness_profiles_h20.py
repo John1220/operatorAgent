@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 import numpy as np  # noqa: E402
 from benchmarks.drivers.input_fidelity_h20 import AcceptanceSSH, dumps, gpu_evidence  # noqa: E402
-from operator_agent import Conductor, IntentParser, KernelDatabase  # noqa: E402
 from operator_agent.core.artifact_store import ArtifactStore  # noqa: E402
 from operator_agent.core.backend_caps import Cap  # noqa: E402
 from operator_agent.decide.correctness import as_suite  # noqa: E402
@@ -194,6 +193,7 @@ def assess(artifact, expected, suite, trace, persisted):
     elif not any(r.get("verdict") == "failed" and gpu_evidence(r.get("metrics",{})) for r in rows):
         errors.append("mutation not killed numerically on actual CUDA")
     return errors
+from benchmarks._retired import LegacyInnerLoopRetired
 
 
 def run(args):
@@ -224,9 +224,11 @@ def run(args):
             before = describe_inputs(inputs)
             out = root / "artifacts" / name
             db = out / "kernel_db.jsonl"
-            c = Conductor(backend=backend, kernel_db=KernelDatabase(str(db), persist_retrievals=False),
-                failure_db=FailureDatabase(str(out / "failure_db.jsonl")), max_optimize_rounds=1, use_coder_pipeline=False)
-            c.store = ArtifactStore(str(out))
+            # 2026-12-08：旧内层循环退役。这里原来是一句 `Conductor(...)` —— 它的主循环
+            # （生成 / 搜索 / 修复）**没有**替代实现：host 路径是产品面的替代，但它不是
+            # 这个驱动能直接复用的编排层。于是显式停下，而不是静默换一条路。
+            # 准备、清理、失败留痕这段仍然活着、仍有守卫。见 benchmarks/_retired.py。
+            raise LegacyInnerLoopRetired("correctness_profiles_h20")
             # Only candidate production is stubbed, not verification or promotion.
             c.designer.run = lambda *a: UnifiedSketch(algorithm=op, target_dsl="triton")
             code = candidate(op, variant) if variant != "unknown" else RELU

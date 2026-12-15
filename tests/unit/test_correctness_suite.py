@@ -9,11 +9,17 @@ from operator_agent import (CorrectnessCase, CorrectnessSuite, ConstraintSpec,
                             MockGPU, SourceSpec, TargetSpec, TaskSchema, Verifier)
 from operator_agent.decide.bench_cases import BenchmarkCase, TensorSpec, BenchCaseError
 from operator_agent.core.contract import ContractError, freeze_from_task, load_dict
-from operator_agent.app.conductor import Conductor, _correctness_credential
 from operator_agent.decide.correctness import as_suite, verdict_of
 from operator_agent.decide.failure_route import classify, ROUTE_HOLD
 from operator_agent.core.report import build_report, collect_unable
 from operator_agent.core.schemas import KernelArtifact, VerificationLevel, VerificationResult
+from operator_agent.core.contract import freeze
+from operator_agent.execute.remote_executor import SSHExecutor
+import json
+from pathlib import Path
+from tests.golden_regression import _FixedCodeMockLLM
+from operator_agent.core.artifact_store import ArtifactStore
+from operator_agent.decide.measurement import TRANSPORT_KEY, TRANSPORT_UNKNOWN
 
 GOOD = "import numpy as np\ndef kernel(A, B):\n    return A @ B\n"
 
@@ -175,68 +181,11 @@ def test_pattern_and_layout_transform_tensors_but_never_scalars(pattern, layout)
         assert np.unique(x).size > 1
 
 
-def test_correct_candidate_passes_all_values_shapes_and_dtypes():
-    suite = CorrectnessSuite((
-        case("tiny", m=1, n=1, k=1), case("tail"),
-        case("fp16", dtype="fp16"), case("zeros", pattern="zeros"),
-        case("constant", pattern="constant"), case("large", pattern="large"),
-        case("small", pattern="small")))
-    results, verifier = verify(suite=suite)
-    c = results[1].metrics["correctness"]
-    assert c["verdict"] == "passed"
-    assert len(c["cases"]) == 7
-    assert all(row["determinism"] == "passed" for row in c["cases"])
-    assert _correctness_credential(results) is True
-    verifier._verify_performance.assert_called_once()
-    # Correctness inputs must not leak into the performance workload.
-    perf_inputs = verifier._verify_performance.call_args.args[1]
-    assert isinstance(perf_inputs, dict) and perf_inputs["A"].shape == (8, 8)
 
 
-@pytest.mark.parametrize("body,suite_case", [
-    ("return A @ B if A.shape[0] == 8 else np.zeros((A.shape[0], B.shape[1]))", case("tail")),
-    ("out = A @ B\n    out[-1] = 0 if A.shape[0] % 8 else out[-1]\n    return out", case("tail")),
-    ("return A @ B if A.dtype == np.float32 else np.zeros((A.shape[0], B.shape[1]))", case("dtype", dtype="fp16")),
-    ("return A @ B if np.any(A) else np.ones((A.shape[0], B.shape[1]))", case("zeros", pattern="zeros")),
-])
-def test_shape_tail_dtype_value_specialization_cannot_reach_l3(body, suite_case):
-    code = "import numpy as np\ndef kernel(A, B):\n    " + body + "\n"
-    results, verifier = verify(code, CorrectnessSuite((suite_case,)))
-    assert results[0].passed
-    c = results[-1].metrics["correctness"]
-    assert c["verdict"] == "failed"
-    assert c["cases"][0]["case_id"] == suite_case.case_id
-    assert "first_bad_index" in c["cases"][0]["metrics"]
-    verifier._verify_performance.assert_not_called()
-    assert _correctness_credential(results) is False
 
 
-@pytest.mark.parametrize("layout", ["strided", "broadcast"])
-def test_layout_fidelity_gap_is_unknown_not_success(layout, monkeypatch):
-    # A provider declaration is not proof. Strip the runtime receipt to emulate
-    # an old/unsupported transport, even though it returned correct numbers.
-    original = MockGPU.execute
-    def no_receipt(self, code, inputs):
-        result = original(self, code, inputs)
-        result.metrics.pop("input_fidelity", None)
-        return result
-    monkeypatch.setattr(MockGPU, "execute", no_receipt)
-    results, verifier = verify(suite=CorrectnessSuite((case(layout=layout),)))
-    assert not results[-1].passed
-    assert results[-1].metrics["correctness"]["verdict"] == "unknown"
-    assert "回读证据" in results[-1].metrics["correctness"]["reason"]
-    assert _correctness_credential(results) is None
-    assert Conductor._l2_verdict(KernelArtifact(verification_results=results)) is None
-    assert classify(results).route == ROUTE_HOLD
-    verifier._verify_performance.assert_not_called()
 
-
-def test_missing_reference_is_unknown_not_execution_success(monkeypatch):
-    monkeypatch.setattr(Verifier, "_generate_reference", lambda *args, **kwargs: None)
-    results, verifier = verify(suite=CorrectnessSuite((case(),)))
-    assert results[-1].metrics["correctness"]["verdict"] == "unknown"
-    assert _correctness_credential(results) is None
-    verifier._verify_performance.assert_not_called()
 
 
 def test_partial_nonfinite_reference_is_unknown(monkeypatch):
@@ -304,69 +253,7 @@ def test_empty_and_partial_comparisons_are_unknown():
         assert verdict_of(result)[0] == "unknown"
 
 
-@pytest.mark.parametrize("broken", [False, True])
-def test_conductor_candidate_selection_and_saved_report_use_suite(broken, tmp_path):
-    import json
-    from pathlib import Path
-    from tests.golden_regression import _FixedCodeMockLLM
-    from operator_agent.core.artifact_store import ArtifactStore
 
-    code = ("import numpy as np\ndef kernel(A, B):\n"
-            "    return A @ B if A.shape[0] == 8 else np.zeros((A.shape[0], B.shape[1]))\n"
-            if broken else GOOD)
-    suite = CorrectnessSuite((case("tail"),))
-    t = task(suite)
-    conductor = Conductor(backend=MockGPU(), llm=_FixedCodeMockLLM(code=code),
-                          max_optimize_rounds=1)
-    conductor.store = ArtifactStore(str(tmp_path))
-    perf = Mock(return_value=VerificationResult(
-        VerificationLevel.L3_PERFORMANCE, True,
-        metrics={"gflops": 1.0, "speedup_vs_baseline": 1.0, "measurement_validity": "valid"}))
-    conductor.verifier._verify_performance = perf
-    artifact = conductor.execute(t, test_inputs=case(m=8, n=8, k=8).materialize())
-    if broken:
-        assert not artifact.all_passed
-        perf.assert_not_called()
-    else:
-        assert artifact.all_passed
-        assert perf.called
-    l2 = next(r for r in artifact.verification_results if r.level == VerificationLevel.L2_FUNCTION)
-    assert l2.metrics["correctness"]["verdict"] == ("failed" if broken else "passed")
-    saved = Path(artifact.saved_dir)
-    rows = json.loads((saved / "verification.json").read_text())
-    assert next(r for r in rows if r["level"] == "L2")["metrics"]["correctness"]["suite_hash"] == suite.digest()
-    assert "CorrectnessSuite (§20)" in (saved / "report.md").read_text()
-    payload = json.loads((saved / "result.json").read_text())
-    assert payload["task"]["constraints"]["correctness_suite"] == suite.content_dict()
-
-
-def test_single_case_transport_unknown_is_resent_once(monkeypatch):
-    """一个 case 的传输未知要补发一次，而不是整份套件直接 unknown。
-
-    2026-11-04 真机 matmul-4096-B：15 个 case 里 1 个 `auto-k4-m32-n32-fp16-constant-
-    contiguous` 传输未知 ⇒ 套件 unknown ⇒ `ROUTE_HOLD` ⇒ 整格作废（957 s / 17 次调用）。
-    「不重试在飞请求」管的是**在飞**那个；结果是**已确认未知**之后补发，是一条新请求。
-    """
-    from operator_agent.decide.measurement import TRANSPORT_KEY, TRANSPORT_UNKNOWN
-    calls = {"n": 0}
-    original = Verifier._verify_single_set
-
-    def flaky(self, kernel_code, inputs, expected, task_):
-        calls["n"] += 1
-        result = original(self, kernel_code, inputs, expected, task_)
-        # 第 1 次是 primary（L1/L2 主输入）；套件从第 2 次开始
-        if calls["n"] == 2:
-            result.metrics[TRANSPORT_KEY] = TRANSPORT_UNKNOWN
-            result.metrics.pop("input_fidelity", None)
-            result.passed = False
-        return result
-
-    monkeypatch.setattr(Verifier, "_verify_single_set", flaky)
-    results, verifier = verify(suite=CorrectnessSuite((case(),)))
-    # primary + 套件首发 + 补发 + 通过后的确定性重复
-    assert calls["n"] == 4, "未知之后必须恰好补发一次"
-    assert results[-1].passed, "补发通过后整套件应当通过"
-    assert _correctness_credential(results) is True
 
 
 def test_transport_unknown_is_bounded(monkeypatch):
@@ -387,3 +274,13 @@ def test_transport_unknown_is_bounded(monkeypatch):
     results, verifier = verify(suite=CorrectnessSuite((case(),)))
     assert calls["n"] == 3, "上限必须生效（primary + 首发 + 一次补发）"
     assert results[-1].metrics["correctness"]["verdict"] == "unknown"
+
+
+@pytest.mark.parametrize('layout,expected', [('contiguous', False), ('strided', True)])
+def test_stride_hint_requires_a_noncontiguous_failure(layout, expected):
+    primary = VerificationResult(level=VerificationLevel.L2_FUNCTION, passed=True, message='primary')
+    suite = CorrectnessSuite((case('one'), case('two', layout=layout)))
+    rows = [dict(case_id='one', layout='contiguous', verdict='passed'),
+            dict(case_id='two', layout=layout, verdict='failed', reason='mismatch')]
+    result = Verifier._suite_result(primary, suite, rows, 'failed')
+    assert ('stride' in result.message) == expected

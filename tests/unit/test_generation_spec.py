@@ -44,7 +44,10 @@ def test_all_generation_templates_get_the_same_rules_without_role_or_skill_opt_i
 def test_prompt_family_inventory_covers_every_production_template_except_intent_parsing():
     manager = PromptManager()
     assert set(manager.list_prompts()) - set(TEMPLATES) == {"intent_parse"}
-    assert "fixer_repair" in TEMPLATES and "coder_repair" in TEMPLATES
+    # 2026-12-08：`coder_repair` 随旧内层循环退役（它是 CoderAgent 的修复变体，
+    # 而 CoderAgent 已删）。现役模板里 `fixer_repair` 还在 —— host 路径的 `repair`
+    # 相位发布它作为**外层模型**的参考模板（`generate/host_context.py`）。
+    assert "fixer_repair" in TEMPLATES and "coder_repair" not in TEMPLATES
     assert spec.GENERATION_SPEC not in manager.render("intent_parse")
 
 
@@ -63,8 +66,11 @@ def test_bounded_generation_uses_the_identical_spec_without_an_implementation_te
     assert "strict JSON object" in bounded.PROMPT.replace("\n", " ")
 
 
+# 2026-12-08：`coder_from_plan` 随旧内层循环退役（它是 CoderPipeline 的「按计划生成」
+# 变体，而 CoderPipeline 已删）。现役的 coder 模板是 `coder_generate` /
+# `coder_generate_triton` / `coder_generate_cuda_c`。
 @pytest.mark.parametrize("name", ("coder_generate", "coder_generate_triton",
-                                  "coder_generate_cuda_c", "coder_from_plan"))
+                                  "coder_generate_cuda_c"))
 @pytest.mark.parametrize("inputs", ({"X": np.zeros((1, 3), dtype=np.float32)},
                                     {"A": np.zeros((2, 3), dtype=np.float16),
                                      "B": np.zeros((3, 2), dtype=np.float16)}))
@@ -77,8 +83,9 @@ def test_the_actual_caller_convention_is_preserved_once_in_every_coder_path(name
     assert "{{calling_convention}}" not in rendered
 
 
+# 2026-12-08：`coder_from_plan` / `coder_repair` 随旧内层循环退役（见上）。
 @pytest.mark.parametrize("name", ("designer_sketch", "coder_generate_triton", "coder_generate_cuda_c",
-                                  "coder_from_plan", "coder_repair", "fixer_repair"))
+                                  "fixer_repair"))
 def test_rendered_prompts_do_not_restore_the_known_conflicting_rules(name):
     role = "designer" if name.startswith("designer_") else "coder"
     rendered = PromptManager().render(name, _agent_role=role, _skill_name="triton_skill")
@@ -103,7 +110,8 @@ def test_shared_guidance_is_not_a_verification_or_tolerance_switch():
     assert "no universal 256-element tile" in text
 
 
-@pytest.mark.parametrize("name", ("coder_generate_triton", "coder_repair", "fixer_repair"))
+# 2026-12-08：`coder_repair` 随旧内层循环退役（见上）。
+@pytest.mark.parametrize("name", ("coder_generate_triton", "fixer_repair"))
 def test_large_offset_guidance_reaches_generation_and_repair_without_changing_the_contract(name):
     rendered = PromptManager().render(name, _agent_role="coder")
     # A centered-square variance alone does not protect the earlier mean from

@@ -24,7 +24,7 @@ class RuleTemplateCoder:
 
         if "matmul" in kt or "gemm" in kt:
             return _MATMUL_TRITON if is_triton else _MATMUL_NUMPY
-        if "softmax" in kt:
+        if kt == "softmax":
             return _SOFTMAX_TRITON if is_triton else _SOFTMAX_NUMPY
         # 无覆盖算子: 返回空, 上层决定后续行为
         return ""

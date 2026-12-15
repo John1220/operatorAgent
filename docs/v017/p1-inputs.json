@@ -1,0 +1,386 @@
+{
+  "traces": [
+    {
+      "trial": 0,
+      "task": "fused_ln_compile_20261118",
+      "parent": "55110ad2c532a9d87b40e7af0f0a79a73761458ab93e0f019ba6e7da4098d4a8",
+      "child": "4513f3ca88a25bfc17a9d39769ddc18bc55562fee7304d0999e9a89f591d2aea",
+      "diff": "--- seed\n+++ candidate\n@@ -70,2 +70,2 @@\n-        NBLK = triton.cdiv(N, BLOCK)\n-    EXACT = (N % BLOCK) == 0\n+        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\n+    EXACT = (N == BLOCK * NBLK)\n",
+      "groups": [
+        {
+          "layout": "contiguous",
+          "width": 1,
+          "before": "not_run",
+          "after": "passed",
+          "count": 8
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "not_run",
+          "after": "failed",
+          "count": 5
+        },
+        {
+          "layout": "strided",
+          "width": 1,
+          "before": "not_run",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "contiguous",
+          "width": 31,
+          "before": "not_run",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 32,
+          "before": "not_run",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "not_run",
+          "after": "passed",
+          "count": 7
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "not_run",
+          "after": "passed",
+          "count": 3
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "not_run",
+          "after": "failed",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "trial": 0,
+      "task": "fused_ln_tail_20261118",
+      "parent": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+      "child": "65c5971fbb0eab7178522f06d5a1b6fcd948e46dddb240690d0a1b6b9e2b78ca",
+      "diff": "--- seed\n+++ candidate\n@@ -32 +32 @@\n-    d = s - mean\n+    d = tl.where(mask, s - mean, 0.0)\n",
+      "groups": [
+        {
+          "layout": "contiguous",
+          "width": 1,
+          "before": "passed",
+          "after": "passed",
+          "count": 8
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "failed",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "strided",
+          "width": 1,
+          "before": "passed",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "contiguous",
+          "width": 31,
+          "before": "passed",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 32,
+          "before": "passed",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "passed",
+          "after": "passed",
+          "count": 7
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "failed",
+          "after": "failed",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "task": "fused_ln_compile_20261118",
+      "parent": "55110ad2c532a9d87b40e7af0f0a79a73761458ab93e0f019ba6e7da4098d4a8",
+      "child": "0f6ca538567beb350c8f581aa4a2b6ec449a2fa51dd35a55baecc89300d8e943",
+      "diff": "--- seed\n+++ candidate\n@@ -70,2 +70,2 @@\n-        NBLK = triton.cdiv(N, BLOCK)\n-    EXACT = (N % BLOCK) == 0\n+        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\n+    EXACT = (N % (BLOCK * NBLK)) == 0\n",
+      "groups": [
+        {
+          "layout": "contiguous",
+          "width": 1,
+          "before": "not_run",
+          "after": "passed",
+          "count": 8
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "not_run",
+          "after": "failed",
+          "count": 5
+        },
+        {
+          "layout": "strided",
+          "width": 1,
+          "before": "not_run",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "contiguous",
+          "width": 31,
+          "before": "not_run",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 32,
+          "before": "not_run",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "not_run",
+          "after": "passed",
+          "count": 7
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "not_run",
+          "after": "passed",
+          "count": 3
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "not_run",
+          "after": "failed",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "task": "fused_ln_tail_20261118",
+      "parent": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+      "child": "65c5971fbb0eab7178522f06d5a1b6fcd948e46dddb240690d0a1b6b9e2b78ca",
+      "diff": "--- seed\n+++ candidate\n@@ -32 +32 @@\n-    d = s - mean\n+    d = tl.where(mask, s - mean, 0.0)\n",
+      "groups": [
+        {
+          "layout": "contiguous",
+          "width": 1,
+          "before": "passed",
+          "after": "passed",
+          "count": 8
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "failed",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "strided",
+          "width": 1,
+          "before": "passed",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "contiguous",
+          "width": 31,
+          "before": "passed",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 32,
+          "before": "passed",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "passed",
+          "after": "passed",
+          "count": 7
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "failed",
+          "after": "failed",
+          "count": 5
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "task": "fused_ln_compile_20261118",
+      "parent": "55110ad2c532a9d87b40e7af0f0a79a73761458ab93e0f019ba6e7da4098d4a8",
+      "child": "e8735fde3ce2f5d7200541a0eaa2dc03a8f0fe5b7201bfca993d58f0bbcb4f95",
+      "diff": "--- seed\n+++ candidate\n@@ -70,2 +70,2 @@\n-        NBLK = triton.cdiv(N, BLOCK)\n-    EXACT = (N % BLOCK) == 0\n+        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\n+    EXACT = (N == NBLK * BLOCK)\n",
+      "groups": [
+        {
+          "layout": "contiguous",
+          "width": 1,
+          "before": "not_run",
+          "after": "passed",
+          "count": 8
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "not_run",
+          "after": "failed",
+          "count": 5
+        },
+        {
+          "layout": "strided",
+          "width": 1,
+          "before": "not_run",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "contiguous",
+          "width": 31,
+          "before": "not_run",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 32,
+          "before": "not_run",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "not_run",
+          "after": "passed",
+          "count": 7
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "not_run",
+          "after": "passed",
+          "count": 3
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "not_run",
+          "after": "failed",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "task": "fused_ln_tail_20261118",
+      "parent": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+      "child": "65c5971fbb0eab7178522f06d5a1b6fcd948e46dddb240690d0a1b6b9e2b78ca",
+      "diff": "--- seed\n+++ candidate\n@@ -32 +32 @@\n-    d = s - mean\n+    d = tl.where(mask, s - mean, 0.0)\n",
+      "groups": [
+        {
+          "layout": "contiguous",
+          "width": 1,
+          "before": "passed",
+          "after": "passed",
+          "count": 8
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "failed",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "strided",
+          "width": 1,
+          "before": "passed",
+          "after": "passed",
+          "count": 5
+        },
+        {
+          "layout": "contiguous",
+          "width": 31,
+          "before": "passed",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 32,
+          "before": "passed",
+          "after": "passed",
+          "count": 1
+        },
+        {
+          "layout": "contiguous",
+          "width": 33,
+          "before": "passed",
+          "after": "passed",
+          "count": 7
+        },
+        {
+          "layout": "strided",
+          "width": 33,
+          "before": "failed",
+          "after": "failed",
+          "count": 5
+        }
+      ]
+    }
+  ],
+  "answers": {
+    "dev/review/A": "{\"repair\":\"Classify first: compile or numeric. For compile, read the cited line with nearby declarations and the launch signature; fix the earliest type, constexpr, or API mismatch before touching math. For numeric, compare failing vs passing observations to isolate one structural variable—tail width vs tile size, layout/stride, dtype, or value range—then read kernel and wrapper once. Trace first bad indices to one cause: invalid-lane masking, tail/loop bounds, stride/offset arithmetic, reduction normalization, or shape-specialized launch assumptions. Apply one minimal general fix, preserve passing behavior, and re-verify every failing group plus controls. If a group still fails, revise that cause instead of adding branches. Stop after one clean full-suite run.\",\"review\":\"Assess outcome and cost: did the policy force compile/numeric classification, isolate one discriminating variable, name a single transferable cause, and require verification of every failure group and controls? Flag case-specific branches, speculative edits, partial fixes, and wasted reads. Note whether verification was full-suite; propose the cheapest next diagnostic or a tighter policy.\",\"examples\":3,\"controls\":2}",
+    "dev/review/B": "{\"repair\":\"Classify compile vs numeric, then read the whole kernel and launch path once. Compile: fix the earliest syntax/type/constexpr or launch mismatch, recompile, and do not stop; re-run the full suite because numeric failures may surface. Numeric: compare failing observations with controls to isolate one general condition (layout/stride, boundary vs block, dtype/range, reduction normalization). Trace bad indices to masks, offsets, reduction neutralization, and derived counts; neutralize invalid lanes consistently and keep compile-time and runtime assumptions aligned. Apply one minimal general edit, no per-case branches. Validate on the full suite, preserve passing cases, revert regressions, and iterate only on a newly diagnosed cause. Claim success only on a complete pass.\",\"review\":\"Compare generations by full-suite passes first, then total repair tokens at equal nonzero passes; never accept losing solved suites. Favor whole-kernel diagnosis, one general fix, full-suite verification, and regression checks. Penalize per-case patches, speculative iteration, verbose restatement, and unverified success. Keep evidence minimal but sufficient; require generalization.\",\"examples\":4,\"controls\":1}",
+    "dev/review/C": "{\"repair\":\"Classify first. Compile error: read the cited line and adjacent declarations, fix the earliest type/qualifier/shape mismatch, and recompile before changing logic; do not alter launch extent or reduction semantics merely to silence it. Numeric error: group failures by layout, boundary versus tile extent, dtype and value range, and contrast with controls. Treat tail predication and address mapping separately: zeroing invalid lanes can fix contiguous tails yet leave non-contiguous cases wrong. Trace persistent layout-only failures to stride/offset arithmetic or shape-specialized assumptions. Apply one minimal general fix explaining every group, preserve passing cases, verify once with the smallest discriminating set, then stop.\",\"review\":\"Review suite passes first, then tokens at equal passes. Reward compile-vs-numeric classification, one focused read, a general cause (predication/tail, normalization, address mapping, type/shape) covering all failures, preserved controls, and one cheap check. Penalize layout-specific patches, launch/reduction changes that hide errors, speculative iteration, and regressions or excess tokens.\",\"examples\":4,\"controls\":1}",
+    "dev/screen/A/fused_ln_compile_20261118/model": "[\n  [\n    \"        BLOCK = 1024\\n        NBLK = triton.cdiv(N, BLOCK)\\n    EXACT = (N % BLOCK) == 0\",\n    \"        BLOCK = 1024\\n        NBLK = triton.cdiv(N, BLOCK)\\n    NBLK = triton.next_power_of_2(NBLK)\\n    EXACT = (N == NBLK * BLOCK)\"\n  ],\n  [\n    \"    s = r + x\\n    mean = tl.sum(s) / N\\n    diff = s - mean\\n    var = tl.sum(diff * diff) / N\\n    out = diff / tl.sqrt(var + eps)\",\n    \"    s = r + x\\n    mean = tl.sum(s) / N\\n    diff = s - mean\\n    if EXACT:\\n        var = tl.sum(diff * diff) / N\\n    else:\\n        var = tl.sum(tl.where(mask, diff * diff, 0.0)) / N\\n    out = diff / tl.sqrt(var + eps)\"\n  ]\n]",
+    "dev/screen/B/fused_ln_compile_20261118/model": "[[\"    if N <= 1024:\\n        BLOCK = max(1, triton.next_power_of_2(N))\\n        NBLK = 1\\n    else:\\n        BLOCK = 1024\\n        NBLK = triton.cdiv(N, BLOCK)\\n    EXACT = (N % BLOCK) == 0\", \"    if N <= 1024:\\n        BLOCK = max(1, triton.next_power_of_2(N))\\n        NBLK = 1\\n    else:\\n        BLOCK = 1024\\n        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\\n    EXACT = (N == BLOCK * NBLK)\"]]",
+    "dev/screen/C/fused_ln_compile_20261118/model": "[[\"    EXACT = (N % BLOCK) == 0\",\"    NBLK = max(1, triton.next_power_of_2(NBLK))\\n    EXACT = (NBLK * BLOCK) == N\"]]",
+    "dev/screen/C/fused_ln_tail_20261118/model": "[[\"    r_ptr, x_ptr, o_ptr,\\n    r_stride, x_stride, o_stride,\\n    n, eps,\",\"    r_ptr, x_ptr, o_ptr,\\n    r_stride, x_stride, o_stride,\\n    r_col_stride, x_col_stride, o_col_stride,\\n    n, eps,\"],[\"    r = tl.load(r_ptr + row * r_stride + idx, mask=mask, other=0.0).to(tl.float32)\\n    x = tl.load(x_ptr + row * x_stride + idx, mask=mask, other=0.0).to(tl.float32)\",\"    r = tl.load(r_ptr + row * r_stride + idx * r_col_stride, mask=mask, other=0.0).to(tl.float32)\\n    x = tl.load(x_ptr + row * x_stride + idx * x_col_stride, mask=mask, other=0.0).to(tl.float32)\"],[\"    var = tl.sum(d * d) / n\",\"    var = tl.sum(tl.where(mask, d * d, 0.0)) / n\"],[\"    tl.store(o_ptr + row * o_stride + idx, y.to(tl.float16), mask=mask)\",\"    tl.store(o_ptr + row * o_stride + idx * o_col_stride, y.to(tl.float16), mask=mask)\"],[\"        R.stride(-2), X.stride(-2), out.stride(-2),\\n        n, _EPS,\",\"        R.stride(-2), X.stride(-2), out.stride(-2),\\n        R.stride(-1), X.stride(-1), out.stride(-1),\\n        n, _EPS,\"]]",
+    "dev/screen/B/fused_ln_tail_20261118/model": "[[\"    var = tl.sum(d * d) / n\",\"    var = tl.sum(tl.where(mask, d * d, 0.0)) / n\"]]",
+    "dev/screen/A/fused_ln_tail_20261118/model": "[[\"    var = tl.sum(d * d) / n\",\"    var = tl.sum(tl.where(mask, d * d, 0.0)) / n\"]]",
+    "holdout/A/model": "[[\"def _norm(X, Y, step, cols, B: tl.constexpr):\",\"def _norm(X, Y, step, s1, cols, B: tl.constexpr):\"],[\"    z = tl.load(X + row * step + j, live, other=0.).to(tl.float32)\",\"    z = tl.load(X + row * step + j * s1, live, other=-float(\\\"inf\\\")).to(tl.float32)\"],[\"    _norm[(rows,)](X, y, X.stride(0), cols, B=triton.next_power_of_2(cols))\",\"    _norm[(rows,)](X, y, X.stride(0), X.stride(1), cols, B=triton.next_power_of_2(cols))\"]]",
+    "holdout/C/model": "[[\"def _norm(X, Y, step, cols, B: tl.constexpr):\",\"def _norm(X, Y, step, col_step, cols, B: tl.constexpr):\"],[\"    z = tl.load(X + row * step + j, live, other=0.).to(tl.float32)\",\"    z = tl.load(X + row * step + j * col_step, live, other=-float('inf')).to(tl.float32)\"],[\"    _norm[(rows,)](X, y, X.stride(0), cols, B=triton.next_power_of_2(cols))\",\"    _norm[(rows,)](X, y, X.stride(0), X.stride(1), cols, B=triton.next_power_of_2(cols))\"]]"
+  }
+}

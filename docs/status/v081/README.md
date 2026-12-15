@@ -1,5 +1,9 @@
 # v0.8.1 优化分支进度入口
 
+> **2026-12-08 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/app/conductor.py`、`operator_agent/generate/` 下的模块等
+> 路径已随旧内层循环退役**物理删除**（这是第二批的事，见[退役记录](../../architecture/legacy-loop-retirement-20261208.md)）。
+> 本文作为**历史记录**保留，不按新形态改写。
+
 更新于 2026-11-18 · 分支 `codex/v0.8.1-optimize`（11 月 14 日由 `codex/v0.9-optimize` 改名）。
 
 > **为什么是 v0.8.1 而不是 v0.9**：产品路线里的 **v0.9 是「业务接入版」**（把已验证核接进真实
@@ -18,7 +22,7 @@
 - [编译失败包](../../../benchmarks/repro/fused_ln_compile_20261118/README.md)：`tl.arange` bound 非 2 的幂；
 - [尾块数值包](../../../benchmarks/repro/fused_ln_tail_20261118/README.md)：`1×33` 超差 9.96e-02（补齐 lane 计入方差 + 内层 stride 被忽略）；
 - [MatMul 非连续布局包](../../../benchmarks/repro/matmul_strided_20261107/README.md)：`4096³` 全过、只有 strided 用例差 9.69140625（写死连续寻址）；
-- [Attention 因果掩码包](../../../benchmarks/repro/attention_causal_20261109/README.md)：五条 causal 用例差 1.95e-03，匹配率仍 0.9999（掩码在 softmax 之后）。
+- [Attention 因果掩码包](../../../benchmarks/repro/attention_causal_20261109/README.md)：五条 causal 用例差 1.95e-03，匹配率仍 0.9999（Q 预缩放后舍入到 FP16）。
 
 **修复闭环已验收一例**：同一份坏核、同一预算下两臂都修好并过独立终评
 （插件臂 3 次提交 / 1960.5 s，裸臂 1 次提交 / 621.4 s），人工接管 0 次。
@@ -71,7 +75,7 @@
 | [编译期](<../../../benchmarks/repro/fused_ln_compile_20261118/README.md>) | `tl.arange` bound 非 2 的幂 | 编译失败 | `CompilationError` L30C11 → L2 32/32 |
 | [尾块数值](<../../../benchmarks/repro/fused_ln_tail_20261118/README.md>) | 补齐 lane 计入方差 + 内层 stride | 32 条 case | `1x33` 9.96e-02 → L2 32/32 |
 | [非连续布局](<../../../benchmarks/repro/matmul_strided_20261107/README.md>) | 写死连续寻址 | 15 条 case | strided 9.69140625 → L2 15/15 |
-| [因果掩码](<../../../benchmarks/repro/attention_causal_20261109/README.md>) | 掩码在 softmax 之后 | 8 条 case | 5 条 causal 1.95e-03 → L2 8/8 |
+| [因果掩码](<../../../benchmarks/repro/attention_causal_20261109/README.md>) | Q 预缩放后舍入到 FP16 | 8 条 case | 5 条 causal 1.95e-03 → L2 8/8 |
 
 回放判据含**契约哈希、修前源码哈希、级别、具名用例与误差**四项，任一项不符即判不成立。
 

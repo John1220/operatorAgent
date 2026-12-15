@@ -1,0 +1,1793 @@
+{
+  "selected": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+  "trials": [
+    {
+      "code": "import torch\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _swiglu_kernel(gate_ptr, up_ptr, out_ptr, n_elements, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n_elements\n    g = tl.load(gate_ptr + offs, mask=mask).to(tl.float32)\n    u = tl.load(up_ptr + offs, mask=mask).to(tl.float32)\n    # SiLU in fp32, round to BF16 first, then multiply\n    s = g * tl.sigmoid(g)\n    s = s.to(tl.bfloat16).to(tl.float32)\n    y = (s * u).to(tl.bfloat16)\n    tl.store(out_ptr + offs, y, mask=mask)\n\n\ndef kernel(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:\n    assert gate.shape == up.shape\n    out = torch.empty_like(gate)\n    n_elements = gate.numel()\n    grid = lambda meta: (triton.cdiv(n_elements, meta['BLOCK']),)\n    _swiglu_kernel[grid](gate, up, out, n_elements, BLOCK=1024)\n    return out\n",
+      "verification": {
+        "source_hash": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+        "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+        "cases": {
+          "128-prefill.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 786432,
+            "median_us": {
+              "ref": 10.971200093626976,
+              "fused": 15.109600126743317
+            }
+          },
+          "128-decode.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 6144
+          },
+          "1024-prefill.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 6291456,
+            "median_us": {
+              "ref": 22.777599841356277,
+              "fused": 14.503199607133865
+            }
+          },
+          "1024-decode.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 6144,
+            "median_us": {
+              "ref": 10.528799891471863,
+              "fused": 14.311199635267258
+            }
+          },
+          "4096-prefill.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 25165824,
+            "median_us": {
+              "ref": 89.24480080604553,
+              "fused": 44.50880140066147
+            }
+          },
+          "4096-decode.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 6144
+          }
+        },
+        "ok": true
+      }
+    },
+    {
+      "code": "import torch\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _swiglu_kernel(gate_ptr, up_ptr, out_ptr, n_elements, BLOCK: tl.constexpr):\n    pid = tl.program_id(0)\n    offs = pid * BLOCK + tl.arange(0, BLOCK)\n    mask = offs < n_elements\n    g = tl.load(gate_ptr + offs, mask=mask).to(tl.float32)\n    u = tl.load(up_ptr + offs, mask=mask).to(tl.float32)\n    # SiLU in fp32, round to BF16 first, then multiply\n    s = g * tl.sigmoid(g)\n    s = s.to(tl.bfloat16).to(tl.float32)\n    y = (s * u).to(tl.bfloat16)\n    tl.store(out_ptr + offs, y, mask=mask)\n\n\ndef kernel(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:\n    assert gate.shape == up.shape\n    out = torch.empty_like(gate)\n    n_elements = gate.numel()\n    BLOCK = 4096 if n_elements >= 65536 else 1024\n    num_warps = 8 if n_elements >= 65536 else 4\n    grid = (triton.cdiv(n_elements, BLOCK),)\n    _swiglu_kernel[grid](gate, up, out, n_elements, BLOCK=BLOCK, num_warps=num_warps)\n    return out\n",
+      "verification": {
+        "source_hash": "720218d285df756878aebd504d00d14959621b29db1b2fa95d6e43971771e3dc",
+        "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+        "cases": {
+          "128-prefill.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 786432,
+            "median_us": {
+              "ref": 10.899199917912483,
+              "fused": 14.922399818897247
+            }
+          },
+          "128-decode.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 6144
+          },
+          "1024-prefill.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 6291456,
+            "median_us": {
+              "ref": 22.500000149011612,
+              "fused": 14.744800329208374
+            }
+          },
+          "1024-decode.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 6144,
+            "median_us": {
+              "ref": 10.72239987552166,
+              "fused": 14.588000625371933
+            }
+          },
+          "4096-prefill.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 25165824,
+            "median_us": {
+              "ref": 88.57440054416656,
+              "fused": 44.69520002603531
+            }
+          },
+          "4096-decode.pt": {
+            "bad_elements": 0,
+            "mismatches": 0,
+            "max_abs": 0.0,
+            "elements": 6144
+          }
+        },
+        "ok": true
+      }
+    }
+  ],
+  "captures": {
+    "128-prefill.pt": {
+      "layer": 0,
+      "shape": [
+        1,
+        128,
+        6144
+      ],
+      "digest": "0125724e44606216170b827d328470d6cdb089095e19137951405ead4ceb5d81"
+    },
+    "128-decode.pt": {
+      "layer": 0,
+      "shape": [
+        1,
+        1,
+        6144
+      ],
+      "digest": "f9649cf8a8b38977519db9812f998ab7ce41d8afe15dd34a0ea1877b0ec1c054"
+    },
+    "1024-prefill.pt": {
+      "layer": 0,
+      "shape": [
+        1,
+        1024,
+        6144
+      ],
+      "digest": "cbef822fb8d9a79aa98a111e929f40ca661bfc225b6826f06aba1dce7d052820"
+    },
+    "1024-decode.pt": {
+      "layer": 0,
+      "shape": [
+        1,
+        1,
+        6144
+      ],
+      "digest": "adf61145ef5449c69df4ce87b60e07b4e80b53322682a228b84cdd6ff498581e"
+    },
+    "4096-prefill.pt": {
+      "layer": 0,
+      "shape": [
+        1,
+        4096,
+        6144
+      ],
+      "digest": "0f4a61bc6a7a9561d3b9a1e60e9e9f002a59c730b168834bd4b0f0e2722f9bdf"
+    },
+    "4096-decode.pt": {
+      "layer": 0,
+      "shape": [
+        1,
+        1,
+        6144
+      ],
+      "digest": "cdffa8858269292ebfd17bb31da49359d50aa9a3463778537e2b5fbfc3219461"
+    },
+    "1792-prefill.pt": {
+      "layer": 19,
+      "shape": [
+        1,
+        1792,
+        6144
+      ],
+      "digest": "eed7cba8cf308d034e872de005ac9cfee819da659cec2d657d9bff08670bf47b"
+    },
+    "1792-decode.pt": {
+      "layer": 19,
+      "shape": [
+        1,
+        1,
+        6144
+      ],
+      "digest": "363e50efb0823051b810138f105ea176510fce0c6eba4a39e4f13fd8c9c06fe4"
+    }
+  },
+  "final": {
+    "source_hash": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+    "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+    "cases": {
+      "128-prefill.pt": {
+        "bad_elements": 0,
+        "mismatches": 0,
+        "max_abs": 0.0,
+        "elements": 786432,
+        "median_us": {
+          "ref": 10.991999879479408,
+          "fused": 14.788800477981567
+        },
+        "samples_us": {
+          "ref": [
+            11.708799749612808,
+            11.190400272607803,
+            10.979200154542923,
+            11.113599687814713,
+            10.983999818563461,
+            11.020799726247787,
+            10.740800201892853,
+            10.766399651765823,
+            10.740800201892853,
+            10.999999940395355
+          ],
+          "fused": [
+            16.313600540161133,
+            15.164799988269806,
+            15.012800693511963,
+            14.689600467681885,
+            14.763200283050537,
+            14.838400483131409,
+            14.814400672912598,
+            14.54080045223236,
+            14.574399590492249,
+            14.268800616264343
+          ]
+        }
+      },
+      "128-decode.pt": {
+        "bad_elements": 0,
+        "mismatches": 0,
+        "max_abs": 0.0,
+        "elements": 6144
+      },
+      "1024-prefill.pt": {
+        "bad_elements": 0,
+        "mismatches": 0,
+        "max_abs": 0.0,
+        "elements": 6291456,
+        "median_us": {
+          "ref": 22.784799337387085,
+          "fused": 14.292000234127045
+        },
+        "samples_us": {
+          "ref": [
+            22.832000255584717,
+            22.809599339962006,
+            22.915199398994446,
+            22.766399383544922,
+            22.884799540042877,
+            22.753599286079407,
+            22.763200104236603,
+            22.68799990415573,
+            22.803199291229248,
+            22.74399995803833
+          ],
+          "fused": [
+            15.15199989080429,
+            14.67519998550415,
+            14.860799908638,
+            14.271999895572662,
+            14.260800182819366,
+            14.2752006649971,
+            14.556799829006195,
+            14.27839994430542,
+            14.30560052394867,
+            14.158399403095245
+          ]
+        }
+      },
+      "1024-decode.pt": {
+        "bad_elements": 0,
+        "mismatches": 0,
+        "max_abs": 0.0,
+        "elements": 6144,
+        "median_us": {
+          "ref": 10.575200244784355,
+          "fused": 14.127999544143677
+        },
+        "samples_us": {
+          "ref": [
+            10.791999846696854,
+            10.604800283908844,
+            10.444799810647964,
+            10.95840036869049,
+            10.48320010304451,
+            10.53439974784851,
+            10.449600219726562,
+            10.744000226259232,
+            10.969600081443787,
+            10.545600205659866
+          ],
+          "fused": [
+            14.72799926996231,
+            14.032000303268433,
+            14.239999651908875,
+            13.950400054454803,
+            14.692799746990204,
+            14.051200449466705,
+            14.134399592876434,
+            13.9055997133255,
+            14.460800588130951,
+            14.12159949541092
+          ]
+        }
+      },
+      "4096-prefill.pt": {
+        "bad_elements": 0,
+        "mismatches": 0,
+        "max_abs": 0.0,
+        "elements": 25165824,
+        "median_us": {
+          "ref": 88.80080282688141,
+          "fused": 44.51200067996979
+        },
+        "samples_us": {
+          "ref": [
+            88.78399729728699,
+            88.86560201644897,
+            88.72320055961609,
+            88.80640268325806,
+            88.64799737930298,
+            88.83200287818909,
+            88.81760239601135,
+            88.84320259094238,
+            88.75839710235596,
+            88.79520297050476
+          ],
+          "fused": [
+            44.648000597953796,
+            44.38239932060242,
+            44.53279972076416,
+            44.521600008010864,
+            44.60479915142059,
+            44.414401054382324,
+            44.50240135192871,
+            44.45599913597107,
+            44.53119933605194,
+            44.3807989358902
+          ]
+        }
+      },
+      "4096-decode.pt": {
+        "bad_elements": 0,
+        "mismatches": 0,
+        "max_abs": 0.0,
+        "elements": 6144
+      },
+      "1792-prefill.pt": {
+        "bad_elements": 0,
+        "mismatches": 0,
+        "max_abs": 0.0,
+        "elements": 11010048,
+        "median_us": {
+          "ref": 41.34320020675659,
+          "fused": 21.199199557304382
+        },
+        "samples_us": {
+          "ref": [
+            41.2447988986969,
+            42.70879924297333,
+            41.257598996162415,
+            41.26720130443573,
+            41.32480025291443,
+            41.42720103263855,
+            41.31839871406555,
+            41.361600160598755,
+            41.361600160598755,
+            41.37920141220093
+          ],
+          "fused": [
+            21.689599752426147,
+            21.7056006193161,
+            21.191999316215515,
+            20.98879963159561,
+            21.161599457263947,
+            21.20639979839325,
+            21.09439969062805,
+            21.027199923992157,
+            63.755202293395996,
+            24.214400351047516
+          ]
+        }
+      },
+      "1792-decode.pt": {
+        "bad_elements": 0,
+        "mismatches": 0,
+        "max_abs": 0.0,
+        "elements": 6144
+      }
+    },
+    "ok": true
+  },
+  "model": {
+    "source_hash": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+    "rms_sha": "96e99258a920f666799ef66791bf581153f5a9c966df1bd8032d226272d1b668",
+    "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+    "torch": "2.11.0+cu130",
+    "lengths": {
+      "128": {
+        "pairs": [
+          {
+            "base": {
+              "prefill": 13.941301964223385,
+              "decode": 12.519553885795176,
+              "peak_mib": 3334.8583984375
+            },
+            "projection": {
+              "prefill": 15.507901087403297,
+              "decode": 12.260943782166578,
+              "peak_mib": 3334.8583984375
+            },
+            "fusion": {
+              "prefill": 14.46897117421031,
+              "decode": 12.757653064909391,
+              "peak_mib": 3335.3583984375
+            },
+            "both": {
+              "prefill": 14.453879091888666,
+              "decode": 12.560339091578498,
+              "peak_mib": 3335.3583984375
+            },
+            "selective": {
+              "prefill": 14.227630570530891,
+              "decode": 12.278026275453158,
+              "peak_mib": 3334.8583984375
+            }
+          },
+          {
+            "selective": {
+              "prefill": 13.970808126032352,
+              "decode": 12.326293435762636,
+              "peak_mib": 3334.8583984375
+            },
+            "both": {
+              "prefill": 14.638070948421955,
+              "decode": 12.507794657722116,
+              "peak_mib": 3335.3583984375
+            },
+            "fusion": {
+              "prefill": 14.41723806783557,
+              "decode": 12.821773620089516,
+              "peak_mib": 3335.3583984375
+            },
+            "projection": {
+              "prefill": 14.172783121466637,
+              "decode": 12.246446756762452,
+              "peak_mib": 3334.8583984375
+            },
+            "base": {
+              "prefill": 13.93914595246315,
+              "decode": 12.388170769554563,
+              "peak_mib": 3334.8583984375
+            }
+          },
+          {
+            "projection": {
+              "prefill": 13.83877219632268,
+              "decode": 12.235441012308002,
+              "peak_mib": 3334.8583984375
+            },
+            "fusion": {
+              "prefill": 14.362138230353594,
+              "decode": 12.77885536546819,
+              "peak_mib": 3335.3583984375
+            },
+            "both": {
+              "prefill": 14.106945134699345,
+              "decode": 12.366874405415729,
+              "peak_mib": 3335.3583984375
+            },
+            "selective": {
+              "prefill": 13.845935929566622,
+              "decode": 12.3231489706086,
+              "peak_mib": 3334.8583984375
+            },
+            "base": {
+              "prefill": 13.848291244357824,
+              "decode": 12.455855961889029,
+              "peak_mib": 3334.8583984375
+            }
+          },
+          {
+            "base": {
+              "prefill": 14.018008019775152,
+              "decode": 12.398526960168965,
+              "peak_mib": 3334.8583984375
+            },
+            "selective": {
+              "prefill": 13.917229603976011,
+              "decode": 12.37647733069025,
+              "peak_mib": 3334.8583984375
+            },
+            "both": {
+              "prefill": 14.147968962788582,
+              "decode": 12.514464193372987,
+              "peak_mib": 3335.3583984375
+            },
+            "fusion": {
+              "prefill": 14.489355962723494,
+              "decode": 12.837804242735729,
+              "peak_mib": 3335.3583984375
+            },
+            "projection": {
+              "prefill": 14.260830823332071,
+              "decode": 12.253719862201251,
+              "peak_mib": 3334.8583984375
+            }
+          },
+          {
+            "fusion": {
+              "prefill": 14.5654221996665,
+              "decode": 12.68042137962766,
+              "peak_mib": 3335.3583984375
+            },
+            "both": {
+              "prefill": 16.364707611501217,
+              "decode": 12.615192186785862,
+              "peak_mib": 3335.3583984375
+            },
+            "selective": {
+              "prefill": 14.082510955631733,
+              "decode": 12.327163582085632,
+              "peak_mib": 3334.8583984375
+            },
+            "base": {
+              "prefill": 14.093959704041481,
+              "decode": 12.668849842157215,
+              "peak_mib": 3334.8583984375
+            },
+            "projection": {
+              "prefill": 14.071048237383366,
+              "decode": 12.35089878900908,
+              "peak_mib": 3334.8583984375
+            }
+          },
+          {
+            "projection": {
+              "prefill": 14.082985930144787,
+              "decode": 12.61218884610571,
+              "peak_mib": 3334.8583984375
+            },
+            "base": {
+              "prefill": 14.371220953762531,
+              "decode": 12.531153406598605,
+              "peak_mib": 3334.8583984375
+            },
+            "selective": {
+              "prefill": 14.090067707002163,
+              "decode": 12.197293224744499,
+              "peak_mib": 3334.8583984375
+            },
+            "both": {
+              "prefill": 14.34113783761859,
+              "decode": 12.590439335326664,
+              "peak_mib": 3335.3583984375
+            },
+            "fusion": {
+              "prefill": 14.363512862473726,
+              "decode": 12.88040037616156,
+              "peak_mib": 3335.3583984375
+            }
+          },
+          {
+            "both": {
+              "prefill": 14.524875674396753,
+              "decode": 12.61016001808457,
+              "peak_mib": 3335.3583984375
+            },
+            "selective": {
+              "prefill": 14.08330025151372,
+              "decode": 12.20873415877577,
+              "peak_mib": 3334.8583984375
+            },
+            "base": {
+              "prefill": 14.080286957323551,
+              "decode": 12.420842162100598,
+              "peak_mib": 3334.8583984375
+            },
+            "projection": {
+              "prefill": 13.773486018180847,
+              "decode": 12.261782554560341,
+              "peak_mib": 3334.8583984375
+            },
+            "fusion": {
+              "prefill": 14.127738773822784,
+              "decode": 12.758505719830282,
+              "peak_mib": 3335.3583984375
+            }
+          },
+          {
+            "fusion": {
+              "prefill": 14.07941896468401,
+              "decode": 12.791830842616037,
+              "peak_mib": 3335.3583984375
+            },
+            "projection": {
+              "prefill": 13.923842925578356,
+              "decode": 12.204770260723308,
+              "peak_mib": 3334.8583984375
+            },
+            "base": {
+              "prefill": 13.71431490406394,
+              "decode": 12.420625673257746,
+              "peak_mib": 3334.8583984375
+            },
+            "selective": {
+              "prefill": 13.826186303049326,
+              "decode": 12.423241554643027,
+              "peak_mib": 3334.8583984375
+            },
+            "both": {
+              "prefill": 14.132653828710318,
+              "decode": 12.502447993028909,
+              "peak_mib": 3335.3583984375
+            }
+          },
+          {
+            "selective": {
+              "prefill": 14.210078865289688,
+              "decode": 12.4571710039163,
+              "peak_mib": 3334.8583984375
+            },
+            "base": {
+              "prefill": 13.951628003269434,
+              "decode": 12.47160321509,
+              "peak_mib": 3334.8583984375
+            },
+            "projection": {
+              "prefill": 14.349613338708878,
+              "decode": 12.238371215062216,
+              "peak_mib": 3334.8583984375
+            },
+            "fusion": {
+              "prefill": 17.041821964085102,
+              "decode": 12.869432408479042,
+              "peak_mib": 3335.3583984375
+            },
+            "both": {
+              "prefill": 14.226746745407581,
+              "decode": 12.593782099429518,
+              "peak_mib": 3335.3583984375
+            }
+          },
+          {
+            "both": {
+              "prefill": 14.383730012923479,
+              "decode": 12.501223376602866,
+              "peak_mib": 3335.3583984375
+            },
+            "fusion": {
+              "prefill": 14.171728864312172,
+              "decode": 12.700805556960404,
+              "peak_mib": 3335.3583984375
+            },
+            "projection": {
+              "prefill": 13.788561336696148,
+              "decode": 12.292330196942203,
+              "peak_mib": 3334.8583984375
+            },
+            "base": {
+              "prefill": 13.852169271558523,
+              "decode": 12.450876354705542,
+              "peak_mib": 3334.8583984375
+            },
+            "selective": {
+              "prefill": 14.367934782058,
+              "decode": 12.410306502715684,
+              "peak_mib": 3334.8583984375
+            }
+          }
+        ],
+        "sdpa": {
+          "projection": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "fusion": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "both": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "selective": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          }
+        },
+        "math": {
+          "projection": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "fusion": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "both": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "selective": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          }
+        }
+      },
+      "1024": {
+        "pairs": [
+          {
+            "base": {
+              "prefill": 30.370477121323347,
+              "decode": 12.749030225677416,
+              "peak_mib": 3478.802734375
+            },
+            "projection": {
+              "prefill": 30.39511013776064,
+              "decode": 12.58668553782627,
+              "peak_mib": 3478.802734375
+            },
+            "fusion": {
+              "prefill": 30.01743508502841,
+              "decode": 12.896656306111254,
+              "peak_mib": 3482.802734375
+            },
+            "both": {
+              "prefill": 29.979236889630556,
+              "decode": 13.08456072001718,
+              "peak_mib": 3482.802734375
+            },
+            "selective": {
+              "prefill": 29.968299437314272,
+              "decode": 12.596483618835919,
+              "peak_mib": 3482.802734375
+            }
+          },
+          {
+            "selective": {
+              "prefill": 30.00839427113533,
+              "decode": 12.637359570362605,
+              "peak_mib": 3482.802734375
+            },
+            "both": {
+              "prefill": 30.10012488812208,
+              "decode": 13.03778012515977,
+              "peak_mib": 3482.802734375
+            },
+            "fusion": {
+              "prefill": 30.057908967137337,
+              "decode": 13.222019944805652,
+              "peak_mib": 3482.802734375
+            },
+            "projection": {
+              "prefill": 30.774727929383516,
+              "decode": 12.341452820692211,
+              "peak_mib": 3478.802734375
+            },
+            "base": {
+              "prefill": 30.287055764347315,
+              "decode": 12.567306752316654,
+              "peak_mib": 3478.802734375
+            }
+          },
+          {
+            "projection": {
+              "prefill": 30.32894805073738,
+              "decode": 12.576399429235607,
+              "peak_mib": 3478.802734375
+            },
+            "fusion": {
+              "prefill": 30.01885488629341,
+              "decode": 13.226375900558196,
+              "peak_mib": 3482.802734375
+            },
+            "both": {
+              "prefill": 30.01477289944887,
+              "decode": 12.609037818037905,
+              "peak_mib": 3482.802734375
+            },
+            "selective": {
+              "prefill": 29.966671019792557,
+              "decode": 12.400085790432058,
+              "peak_mib": 3482.802734375
+            },
+            "base": {
+              "prefill": 30.324460938572884,
+              "decode": 12.648873322177678,
+              "peak_mib": 3478.802734375
+            }
+          },
+          {
+            "base": {
+              "prefill": 30.288035050034523,
+              "decode": 12.875460466602817,
+              "peak_mib": 3478.802734375
+            },
+            "selective": {
+              "prefill": 30.001738108694553,
+              "decode": 12.731810711557046,
+              "peak_mib": 3482.802734375
+            },
+            "both": {
+              "prefill": 29.99689197167754,
+              "decode": 12.67888315487653,
+              "peak_mib": 3482.802734375
+            },
+            "fusion": {
+              "prefill": 29.95643299072981,
+              "decode": 12.867058438132517,
+              "peak_mib": 3482.802734375
+            },
+            "projection": {
+              "prefill": 30.289705842733383,
+              "decode": 12.697756465058774,
+              "peak_mib": 3478.802734375
+            }
+          },
+          {
+            "fusion": {
+              "prefill": 30.491596087813377,
+              "decode": 13.180963898776099,
+              "peak_mib": 3482.802734375
+            },
+            "both": {
+              "prefill": 30.01917479559779,
+              "decode": 12.762698941514827,
+              "peak_mib": 3482.802734375
+            },
+            "selective": {
+              "prefill": 30.00279190018773,
+              "decode": 12.400702878949232,
+              "peak_mib": 3482.802734375
+            },
+            "base": {
+              "prefill": 30.37433885037899,
+              "decode": 12.630216384422965,
+              "peak_mib": 3478.802734375
+            },
+            "projection": {
+              "prefill": 30.298256315290928,
+              "decode": 12.711312825558707,
+              "peak_mib": 3478.802734375
+            }
+          },
+          {
+            "projection": {
+              "prefill": 30.64662916585803,
+              "decode": 12.546818819828331,
+              "peak_mib": 3478.802734375
+            },
+            "base": {
+              "prefill": 30.368742998689413,
+              "decode": 12.700864142971113,
+              "peak_mib": 3478.802734375
+            },
+            "selective": {
+              "prefill": 29.993495903909206,
+              "decode": 12.771368594258092,
+              "peak_mib": 3482.802734375
+            },
+            "both": {
+              "prefill": 30.604539904743433,
+              "decode": 12.813889494282193,
+              "peak_mib": 3482.802734375
+            },
+            "fusion": {
+              "prefill": 29.993489384651184,
+              "decode": 13.306962748174556,
+              "peak_mib": 3482.802734375
+            }
+          },
+          {
+            "both": {
+              "prefill": 29.966840986162424,
+              "decode": 12.783723315806128,
+              "peak_mib": 3482.802734375
+            },
+            "selective": {
+              "prefill": 29.99659487977624,
+              "decode": 12.30738140293397,
+              "peak_mib": 3482.802734375
+            },
+            "base": {
+              "prefill": 30.382050201296806,
+              "decode": 12.600476868101396,
+              "peak_mib": 3478.802734375
+            },
+            "projection": {
+              "prefill": 30.37532279267907,
+              "decode": 12.640191591344774,
+              "peak_mib": 3478.802734375
+            },
+            "fusion": {
+              "prefill": 29.99247470870614,
+              "decode": 13.328118904610164,
+              "peak_mib": 3482.802734375
+            }
+          },
+          {
+            "fusion": {
+              "prefill": 29.96838977560401,
+              "decode": 13.020766666159034,
+              "peak_mib": 3482.802734375
+            },
+            "projection": {
+              "prefill": 30.332400929182768,
+              "decode": 12.429279056959786,
+              "peak_mib": 3478.802734375
+            },
+            "base": {
+              "prefill": 30.389132909476757,
+              "decode": 12.723633437417448,
+              "peak_mib": 3478.802734375
+            },
+            "selective": {
+              "prefill": 30.019717756658792,
+              "decode": 12.53593793080654,
+              "peak_mib": 3482.802734375
+            },
+            "both": {
+              "prefill": 29.98371422290802,
+              "decode": 12.714800715912133,
+              "peak_mib": 3482.802734375
+            }
+          },
+          {
+            "selective": {
+              "prefill": 29.9359280616045,
+              "decode": 12.466925720218569,
+              "peak_mib": 3482.802734375
+            },
+            "base": {
+              "prefill": 30.31120914965868,
+              "decode": 12.668051218497567,
+              "peak_mib": 3478.802734375
+            },
+            "projection": {
+              "prefill": 30.381309799849987,
+              "decode": 12.57348524814006,
+              "peak_mib": 3478.802734375
+            },
+            "fusion": {
+              "prefill": 30.02418391406536,
+              "decode": 13.049110028077848,
+              "peak_mib": 3482.802734375
+            },
+            "both": {
+              "prefill": 30.030773021280766,
+              "decode": 12.653404686716385,
+              "peak_mib": 3482.802734375
+            }
+          },
+          {
+            "both": {
+              "prefill": 29.972898308187723,
+              "decode": 12.673928998992778,
+              "peak_mib": 3482.802734375
+            },
+            "fusion": {
+              "prefill": 29.96234968304634,
+              "decode": 13.118981500156224,
+              "peak_mib": 3482.802734375
+            },
+            "projection": {
+              "prefill": 30.348954256623983,
+              "decode": 12.77059743006248,
+              "peak_mib": 3478.802734375
+            },
+            "base": {
+              "prefill": 30.409769155085087,
+              "decode": 12.71829812321812,
+              "peak_mib": 3478.802734375
+            },
+            "selective": {
+              "prefill": 29.99978419393301,
+              "decode": 12.366920243948698,
+              "peak_mib": 3482.802734375
+            }
+          }
+        ],
+        "sdpa": {
+          "projection": {
+            "different_tokens": 0,
+            "different_logits": 3666419,
+            "max_abs": 0.75
+          },
+          "fusion": {
+            "different_tokens": 0,
+            "different_logits": 3648591,
+            "max_abs": 0.75
+          },
+          "both": {
+            "different_tokens": 0,
+            "different_logits": 1311332,
+            "max_abs": 0.125
+          },
+          "selective": {
+            "different_tokens": 0,
+            "different_logits": 1311332,
+            "max_abs": 0.125
+          }
+        },
+        "math": {
+          "projection": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "fusion": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "both": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "selective": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          }
+        }
+      },
+      "4096": {
+        "pairs": [
+          {
+            "base": {
+              "prefill": 119.91963488981128,
+              "decode": 12.733577750623226,
+              "peak_mib": 3972.326171875
+            },
+            "projection": {
+              "prefill": 120.2258919365704,
+              "decode": 12.621174348169006,
+              "peak_mib": 3972.326171875
+            },
+            "fusion": {
+              "prefill": 118.75181086361408,
+              "decode": 13.071210123598576,
+              "peak_mib": 3988.326171875
+            },
+            "both": {
+              "prefill": 118.86715795844793,
+              "decode": 12.808734289137647,
+              "peak_mib": 3988.326171875
+            },
+            "selective": {
+              "prefill": 118.92361473292112,
+              "decode": 12.463372593629174,
+              "peak_mib": 3988.326171875
+            }
+          },
+          {
+            "selective": {
+              "prefill": 118.71847230941057,
+              "decode": 12.42414562148042,
+              "peak_mib": 3988.326171875
+            },
+            "both": {
+              "prefill": 118.93078358843923,
+              "decode": 12.767428721417673,
+              "peak_mib": 3988.326171875
+            },
+            "fusion": {
+              "prefill": 118.83507994934916,
+              "decode": 12.931673467392102,
+              "peak_mib": 3988.326171875
+            },
+            "projection": {
+              "prefill": 119.88190282136202,
+              "decode": 12.534813096863218,
+              "peak_mib": 3972.326171875
+            },
+            "base": {
+              "prefill": 120.0502491556108,
+              "decode": 12.780829245457426,
+              "peak_mib": 3972.326171875
+            }
+          },
+          {
+            "projection": {
+              "prefill": 119.9145708233118,
+              "decode": 12.59460361325182,
+              "peak_mib": 3972.326171875
+            },
+            "fusion": {
+              "prefill": 118.88106213882565,
+              "decode": 13.144860058673657,
+              "peak_mib": 3988.326171875
+            },
+            "both": {
+              "prefill": 118.9853772521019,
+              "decode": 12.896437401650473,
+              "peak_mib": 3988.326171875
+            },
+            "selective": {
+              "prefill": 118.77344362437725,
+              "decode": 12.595473905093968,
+              "peak_mib": 3988.326171875
+            },
+            "base": {
+              "prefill": 119.98498672619462,
+              "decode": 12.72915925073903,
+              "peak_mib": 3972.326171875
+            }
+          },
+          {
+            "base": {
+              "prefill": 119.97574614360929,
+              "decode": 12.734989810269326,
+              "peak_mib": 3972.326171875
+            },
+            "selective": {
+              "prefill": 118.75184113159776,
+              "decode": 12.5156916474225,
+              "peak_mib": 3988.326171875
+            },
+            "both": {
+              "prefill": 118.95313998684287,
+              "decode": 12.713584132143296,
+              "peak_mib": 3988.326171875
+            },
+            "fusion": {
+              "prefill": 119.30924002081156,
+              "decode": 12.941068343934603,
+              "peak_mib": 3988.326171875
+            },
+            "projection": {
+              "prefill": 119.90479798987508,
+              "decode": 12.675175807089545,
+              "peak_mib": 3972.326171875
+            }
+          },
+          {
+            "fusion": {
+              "prefill": 119.01538306847215,
+              "decode": 13.137212255969644,
+              "peak_mib": 3988.326171875
+            },
+            "both": {
+              "prefill": 118.80763480439782,
+              "decode": 12.838682843721472,
+              "peak_mib": 3988.326171875
+            },
+            "selective": {
+              "prefill": 118.7896216288209,
+              "decode": 12.647670184378512,
+              "peak_mib": 3988.326171875
+            },
+            "base": {
+              "prefill": 120.05948601290584,
+              "decode": 12.692788572167046,
+              "peak_mib": 3972.326171875
+            },
+            "projection": {
+              "prefill": 119.91142109036446,
+              "decode": 12.516370028606616,
+              "peak_mib": 3972.326171875
+            }
+          },
+          {
+            "projection": {
+              "prefill": 119.9705651961267,
+              "decode": 12.466265718103386,
+              "peak_mib": 3972.326171875
+            },
+            "base": {
+              "prefill": 119.98753435909748,
+              "decode": 12.645993381738663,
+              "peak_mib": 3972.326171875
+            },
+            "selective": {
+              "prefill": 118.73534601181746,
+              "decode": 12.495025468524545,
+              "peak_mib": 3988.326171875
+            },
+            "both": {
+              "prefill": 118.99917107075453,
+              "decode": 12.727319466648623,
+              "peak_mib": 3988.326171875
+            },
+            "fusion": {
+              "prefill": 118.86135209351778,
+              "decode": 12.950044198078103,
+              "peak_mib": 3988.326171875
+            }
+          },
+          {
+            "both": {
+              "prefill": 118.82996698841453,
+              "decode": 12.66630963073112,
+              "peak_mib": 3988.326171875
+            },
+            "selective": {
+              "prefill": 118.96238476037979,
+              "decode": 12.514228408690542,
+              "peak_mib": 3988.326171875
+            },
+            "base": {
+              "prefill": 119.83633181080222,
+              "decode": 12.71696452749893,
+              "peak_mib": 3972.326171875
+            },
+            "projection": {
+              "prefill": 119.97188301756978,
+              "decode": 12.452304901671596,
+              "peak_mib": 3972.326171875
+            },
+            "fusion": {
+              "prefill": 118.90906002372503,
+              "decode": 12.955811238498427,
+              "peak_mib": 3988.326171875
+            }
+          },
+          {
+            "fusion": {
+              "prefill": 118.73569386079907,
+              "decode": 13.03424646903295,
+              "peak_mib": 3988.326171875
+            },
+            "projection": {
+              "prefill": 120.05219282582402,
+              "decode": 12.57746122428216,
+              "peak_mib": 3972.326171875
+            },
+            "base": {
+              "prefill": 119.94860507547855,
+              "decode": 12.66434180433862,
+              "peak_mib": 3972.326171875
+            },
+            "selective": {
+              "prefill": 118.8091803342104,
+              "decode": 12.46448686288204,
+              "peak_mib": 3988.326171875
+            },
+            "both": {
+              "prefill": 118.9818768762052,
+              "decode": 12.770949062542059,
+              "peak_mib": 3988.326171875
+            }
+          },
+          {
+            "selective": {
+              "prefill": 118.79143584519625,
+              "decode": 12.546415193355642,
+              "peak_mib": 3988.326171875
+            },
+            "base": {
+              "prefill": 119.95318299159408,
+              "decode": 12.673119665123522,
+              "peak_mib": 3972.326171875
+            },
+            "projection": {
+              "prefill": 120.01183209940791,
+              "decode": 12.489566375734285,
+              "peak_mib": 3972.326171875
+            },
+            "fusion": {
+              "prefill": 118.77161730080843,
+              "decode": 12.95715177548118,
+              "peak_mib": 3988.326171875
+            },
+            "both": {
+              "prefill": 118.96296730265021,
+              "decode": 13.779451430309564,
+              "peak_mib": 3988.326171875
+            }
+          },
+          {
+            "both": {
+              "prefill": 118.92851209267974,
+              "decode": 12.638043408514932,
+              "peak_mib": 3988.326171875
+            },
+            "fusion": {
+              "prefill": 118.78064600750804,
+              "decode": 13.012279436225072,
+              "peak_mib": 3988.326171875
+            },
+            "projection": {
+              "prefill": 120.08555792272091,
+              "decode": 12.613338782102801,
+              "peak_mib": 3972.326171875
+            },
+            "base": {
+              "prefill": 120.00580178573728,
+              "decode": 12.785930433892645,
+              "peak_mib": 3972.326171875
+            },
+            "selective": {
+              "prefill": 118.80790954455733,
+              "decode": 12.75698897370603,
+              "peak_mib": 3988.326171875
+            }
+          }
+        ],
+        "sdpa": {
+          "projection": {
+            "different_tokens": 0,
+            "different_logits": 3406213,
+            "max_abs": 0.765625
+          },
+          "fusion": {
+            "different_tokens": 0,
+            "different_logits": 3430350,
+            "max_abs": 0.765625
+          },
+          "both": {
+            "different_tokens": 0,
+            "different_logits": 2469560,
+            "max_abs": 1.125
+          },
+          "selective": {
+            "different_tokens": 0,
+            "different_logits": 4010079,
+            "max_abs": 0.515625
+          }
+        },
+        "math": {
+          "projection": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "fusion": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "both": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          },
+          "selective": {
+            "different_tokens": 0,
+            "different_logits": 0,
+            "max_abs": 0.0
+          }
+        }
+      }
+    }
+  },
+  "counters": {
+    "base": {
+      "csv_sha256": "057240467b288863fff468c4139d1261f21ee3d728067e1db398f28c88be8ccf",
+      "kernels": [
+        {
+          "Kernel Name": "void vectorized_elementwise_kernel<8, unnamed>::silu_kernel(TensorIteratorBase &)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 6)]::operator ()() const::[lambda(BFloat16) (instance 1)], array<char *, 2>>(int, T2, T3)",
+          "dram__bytes_read.sum": "50349312",
+          "dram__bytes_write.sum": "28968192",
+          "lts__t_bytes.sum": "151487776"
+        },
+        {
+          "Kernel Name": "void vectorized_elementwise_kernel<8, BinaryFunctor<BFloat16, BFloat16, BFloat16, binary_internal::MulFunctor<float>>, array<char *, 3>>(int, T2, T3)",
+          "dram__bytes_read.sum": "100673536",
+          "dram__bytes_write.sum": "36481792",
+          "lts__t_bytes.sum": "226742816"
+        }
+      ],
+      "totals": {
+        "dram__bytes_read.sum": 151022848,
+        "dram__bytes_write.sum": 65449984,
+        "lts__t_bytes.sum": 378230592
+      }
+    },
+    "fusion": {
+      "csv_sha256": "f1a26d7fe00b75edda3a644b99cc62f187dec58000e5c4be08209f76deeedf64",
+      "kernels": [
+        {
+          "Kernel Name": "_swiglu_kernel",
+          "dram__bytes_read.sum": "100671744",
+          "dram__bytes_write.sum": "35288832",
+          "lts__t_bytes.sum": "227135936"
+        }
+      ],
+      "totals": {
+        "dram__bytes_read.sum": 100671744,
+        "dram__bytes_write.sum": 35288832,
+        "lts__t_bytes.sum": 227135936
+      }
+    }
+  },
+  "summary": {
+    "128": {
+      "base": {
+        "peak_mib": 3334.8583984375,
+        "prefill": {
+          "ms": 13.94646498374641,
+          "base": {
+            "pct": 0.0,
+            "wins": 0
+          },
+          "projection": {
+            "pct": 0.71801462551766,
+            "wins": 5
+          }
+        },
+        "decode": {
+          "ms": 12.453366158297285,
+          "base": {
+            "pct": 0.0,
+            "wins": 0
+          },
+          "projection": {
+            "pct": -1.5329066000503433,
+            "wins": 1
+          }
+        }
+      },
+      "projection": {
+        "peak_mib": 3334.8583984375,
+        "prefill": {
+          "ms": 14.077017083764076,
+          "base": {
+            "pct": -0.7295335845381445,
+            "wins": 5
+          },
+          "projection": {
+            "pct": 0.0,
+            "wins": 0
+          }
+        },
+        "decode": {
+          "ms": 12.257331822183914,
+          "base": {
+            "pct": 1.50923253630999,
+            "wins": 9
+          },
+          "projection": {
+            "pct": 0.0,
+            "wins": 0
+          }
+        }
+      },
+      "fusion": {
+        "peak_mib": 3335.3583984375,
+        "prefill": {
+          "ms": 14.390375465154648,
+          "base": {
+            "pct": -3.3537923080407817,
+            "wins": 1
+          },
+          "projection": {
+            "pct": -2.2819734379349366,
+            "wins": 1
+          }
+        },
+        "decode": {
+          "ms": 12.785343104042113,
+          "base": {
+            "pct": -2.7527767892090327,
+            "wins": 0
+          },
+          "projection": {
+            "pct": -4.246232233372305,
+            "wins": 0
+          }
+        }
+      },
+      "both": {
+        "peak_mib": 3335.3583984375,
+        "prefill": {
+          "ms": 14.362433925271034,
+          "base": {
+            "pct": -3.103953733953213,
+            "wins": 1
+          },
+          "projection": {
+            "pct": -1.8854570833671702,
+            "wins": 3
+          }
+        },
+        "decode": {
+          "ms": 12.537401642475743,
+          "base": {
+            "pct": -0.5659349870962171,
+            "wins": 2
+          },
+          "projection": {
+            "pct": -2.136971521497122,
+            "wins": 1
+          }
+        }
+      },
+      "selective": {
+        "peak_mib": 3334.8583984375,
+        "prefill": {
+          "ms": 14.082905603572726,
+          "base": {
+            "pct": -0.12427326097294022,
+            "wins": 4
+          },
+          "projection": {
+            "pct": 0.3255382615328206,
+            "wins": 5
+          }
+        },
+        "decode": {
+          "ms": 12.326728508924134,
+          "base": {
+            "pct": 0.7824528662509767,
+            "wins": 9
+          },
+          "projection": {
+            "pct": -0.6844170137256578,
+            "wins": 3
+          }
+        }
+      }
+    },
+    "1024": {
+      "base": {
+        "peak_mib": 3478.802734375,
+        "prefill": {
+          "ms": 30.36961006000638,
+          "base": {
+            "pct": 0.0,
+            "wins": 0
+          },
+          "projection": {
+            "pct": 0.010155428848818149,
+            "wins": 6
+          }
+        },
+        "decode": {
+          "ms": 12.68445768073434,
+          "base": {
+            "pct": 0.0,
+            "wins": 0
+          },
+          "projection": {
+            "pct": -0.9899351269405665,
+            "wins": 3
+          }
+        }
+      },
+      "projection": {
+        "peak_mib": 3478.802734375,
+        "prefill": {
+          "ms": 30.362138524651527,
+          "base": {
+            "pct": -0.010156675585681896,
+            "wins": 4
+          },
+          "projection": {
+            "pct": 0.0,
+            "wins": 0
+          }
+        },
+        "decode": {
+          "ms": 12.581542483530939,
+          "base": {
+            "pct": 0.9796823133728982,
+            "wins": 7
+          },
+          "projection": {
+            "pct": 0.0,
+            "wins": 0
+          }
+        }
+      },
+      "fusion": {
+        "peak_mib": 3482.802734375,
+        "prefill": {
+          "ms": 30.005462234839797,
+          "base": {
+            "pct": 1.128639981858942,
+            "wins": 9
+          },
+          "projection": {
+            "pct": 1.2213128355838876,
+            "wins": 9
+          }
+        },
+        "decode": {
+          "ms": 13.149972699466161,
+          "base": {
+            "pct": -3.755501461665489,
+            "wins": 1
+          },
+          "projection": {
+            "pct": -4.270792417029446,
+            "wins": 0
+          }
+        }
+      },
+      "both": {
+        "peak_mib": 3482.802734375,
+        "prefill": {
+          "ms": 30.005832435563207,
+          "base": {
+            "pct": 1.0952690600191828,
+            "wins": 9
+          },
+          "projection": {
+            "pct": 1.1516714097095315,
+            "wins": 10
+          }
+        },
+        "decode": {
+          "ms": 12.73874982871348,
+          "base": {
+            "pct": -0.4102415199174203,
+            "wins": 5
+          },
+          "projection": {
+            "pct": -0.8855687015953517,
+            "wins": 2
+          }
+        }
+      },
+      "selective": {
+        "peak_mib": 3482.802734375,
+        "prefill": {
+          "ms": 29.998189536854625,
+          "base": {
+            "pct": 1.2294311869692875,
+            "wins": 10
+          },
+          "projection": {
+            "pct": 1.2206600926609912,
+            "wins": 10
+          }
+        },
+        "decode": {
+          "ms": 12.501431825512554,
+          "base": {
+            "pct": 1.5314157826708086,
+            "wins": 8
+          },
+          "projection": {
+            "pct": 0.3848245762491709,
+            "wins": 5
+          }
+        }
+      }
+    },
+    "4096": {
+      "base": {
+        "peak_mib": 3972.326171875,
+        "prefill": {
+          "ms": 119.98036643490195,
+          "base": {
+            "pct": 0.0,
+            "wins": 0
+          },
+          "projection": {
+            "pct": 0.017362499656170538,
+            "wins": 5
+          }
+        },
+        "decode": {
+          "ms": 12.72306188911898,
+          "base": {
+            "pct": 0.0,
+            "wins": 0
+          },
+          "projection": {
+            "pct": -1.3889144594062541,
+            "wins": 0
+          }
+        }
+      },
+      "projection": {
+        "peak_mib": 3972.326171875,
+        "prefill": {
+          "ms": 119.97122410684824,
+          "base": {
+            "pct": -0.017375446788653326,
+            "wins": 5
+          },
+          "projection": {
+            "pct": 0.0,
+            "wins": 0
+          }
+        },
+        "decode": {
+          "ms": 12.556137160572689,
+          "base": {
+            "pct": 1.369883821606993,
+            "wins": 10
+          },
+          "projection": {
+            "pct": 0.0,
+            "wins": 0
+          }
+        }
+      },
+      "fusion": {
+        "peak_mib": 3988.326171875,
+        "prefill": {
+          "ms": 118.84821602143347,
+          "base": {
+            "pct": 0.9562107995064295,
+            "wins": 10
+          },
+          "projection": {
+            "pct": 0.9052322202573904,
+            "wins": 10
+          }
+        },
+        "decode": {
+          "ms": 12.984715605853125,
+          "base": {
+            "pct": -2.3227711342750035,
+            "wins": 0
+          },
+          "projection": {
+            "pct": -3.6877921642129663,
+            "wins": 0
+          }
+        }
+      },
+      "both": {
+        "peak_mib": 3988.326171875,
+        "prefill": {
+          "ms": 118.94196178764105,
+          "base": {
+            "pct": 0.846063401105368,
+            "wins": 10
+          },
+          "projection": {
+            "pct": 0.882755006905106,
+            "wins": 10
+          }
+        },
+        "decode": {
+          "ms": 12.769188891979866,
+          "base": {
+            "pct": -0.6166604528151209,
+            "wins": 4
+          },
+          "projection": {
+            "pct": -1.7871759719571334,
+            "wins": 0
+          }
+        }
+      },
+      "selective": {
+        "peak_mib": 3988.326171875,
+        "prefill": {
+          "ms": 118.79052873700857,
+          "base": {
+            "pct": 1.0039704273813288,
+            "wins": 10
+          },
+          "projection": {
+            "pct": 0.993688565023576,
+            "wins": 10
+          }
+        },
+        "decode": {
+          "ms": 12.514960028056521,
+          "base": {
+            "pct": 1.3859460824233172,
+            "wins": 10
+          },
+          "projection": {
+            "pct": -0.11880532124192156,
+            "wins": 4
+          }
+        }
+      }
+    }
+  }
+}

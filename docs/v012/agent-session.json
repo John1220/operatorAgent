@@ -1,0 +1,128 @@
+{
+  "session": {
+    "exit_code": 0,
+    "model": "GLM-5.3-Flash",
+    "model_steps": 10,
+    "wall_s": 245.95,
+    "gpu_uuid": "GPU-13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+    "agent_revision": "c94506b3e853ceeb86cf3ef89fe6b405c2077f85+working-tree",
+    "workload": "qwen3-rmsnorm-bf16-v1",
+    "final": {
+      "receipt": "session/run/verify-3/result.json",
+      "round": 3,
+      "source_hash": "16912e2e769415bf1a3b9dfcf4aa1e78490791f3503dcdb8904bb9934cbdcb8f",
+      "tool_receipt": "session/run/tool-calls/57b87fdae53d405bb9fff7c822a565f6/result.json"
+    },
+    "tool_calls": 9
+  },
+  "timing_case": {
+    "shape": [
+      32768,
+      2048
+    ],
+    "why": "launch 地板占比 17.2%, 读数可用",
+    "contract_hash": "6696177c46078831c670075fbdb108e98892fb21c40ccca0ee1e7c01061b3d6d"
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "source_hash": "16912e2e769415bf1a3b9dfcf4aa1e78490791f3503dcdb8904bb9934cbdcb8f",
+      "passed": true,
+      "l2": {
+        "passed": true,
+        "max_error": 0.0,
+        "matched_ratio": 1.0,
+        "cases_total": 7,
+        "case_max_errors": {
+          "qwen-1024x2048": "0.00e+00",
+          "qwen-16384x128": "0.00e+00",
+          "qwen-16x128": "0.00e+00",
+          "qwen-1x2048": "0.00e+00",
+          "qwen-32768x2048": "0.00e+00",
+          "qwen-8192x128": "1.56e-02",
+          "qwen-8x128": "0.00e+00"
+        }
+      },
+      "l3": {
+        "passed": true,
+        "measurement_validity": "degraded",
+        "launch_dominance": 0.2013,
+        "launch_floor_us": 20.24,
+        "speedup_vs_baseline": 15.6092,
+        "candidate_median_time_ms": 0.08032,
+        "baseline_median_time_ms": null,
+        "bandwidth_utilization_pct": 83.6,
+        "measurement_can_gate": true,
+        "runs": 455,
+        "dispersion_max_over_median": 2.5972
+      }
+    },
+    {
+      "round": 2,
+      "source_hash": "6559329f95f0c553b8ad6d2b232cad13fa8e994061231ee0c16a4de9fc5b8a38",
+      "passed": true,
+      "l2": {
+        "passed": true,
+        "max_error": 0.0,
+        "matched_ratio": 1.0,
+        "cases_total": 7,
+        "case_max_errors": {
+          "qwen-1024x2048": "0.00e+00",
+          "qwen-16384x128": "0.00e+00",
+          "qwen-16x128": "0.00e+00",
+          "qwen-1x2048": "0.00e+00",
+          "qwen-32768x2048": "0.00e+00",
+          "qwen-8192x128": "1.56e-02",
+          "qwen-8x128": "0.00e+00"
+        }
+      },
+      "l3": {
+        "passed": true,
+        "measurement_validity": "degraded",
+        "launch_dominance": 0.1723,
+        "launch_floor_us": 20.24,
+        "speedup_vs_baseline": 12.9062,
+        "candidate_median_time_ms": 0.097216,
+        "baseline_median_time_ms": null,
+        "bandwidth_utilization_pct": 69.0,
+        "measurement_can_gate": true,
+        "runs": 393,
+        "dispersion_max_over_median": 2.6922
+      }
+    },
+    {
+      "round": 3,
+      "source_hash": "16912e2e769415bf1a3b9dfcf4aa1e78490791f3503dcdb8904bb9934cbdcb8f",
+      "passed": true,
+      "l2": {
+        "passed": true,
+        "max_error": 0.0,
+        "matched_ratio": 1.0,
+        "cases_total": 7,
+        "case_max_errors": {
+          "qwen-1024x2048": "0.00e+00",
+          "qwen-16384x128": "0.00e+00",
+          "qwen-16x128": "0.00e+00",
+          "qwen-1x2048": "0.00e+00",
+          "qwen-32768x2048": "0.00e+00",
+          "qwen-8192x128": "1.56e-02",
+          "qwen-8x128": "0.00e+00"
+        }
+      },
+      "l3": {
+        "passed": true,
+        "measurement_validity": "degraded",
+        "launch_dominance": 0.2009,
+        "launch_floor_us": 20.24,
+        "speedup_vs_baseline": 15.585,
+        "candidate_median_time_ms": 0.080496,
+        "baseline_median_time_ms": null,
+        "bandwidth_utilization_pct": 83.4,
+        "measurement_can_gate": true,
+        "runs": 448,
+        "dispersion_max_over_median": 3.1751
+      }
+    }
+  ],
+  "journal_events": 37
+}

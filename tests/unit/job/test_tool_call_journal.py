@@ -14,7 +14,8 @@ import pytest
 
 from operator_agent.app import hitl_tools as ht, tool_calls
 from operator_agent.core import task_journal as journal
-from operator_agent.execute import exec_guard, profile_budget
+from operator_agent.execute import exec_guard
+from operator_agent.execute import worker_supervision as supervision, profile_budget
 from operator_agent.execute.host_task_budget import HostTaskBudget, initialize_host_task
 from operator_agent.execute.task_cancellation import publish_json
 
@@ -41,7 +42,7 @@ def _supervised(monkeypatch, start):
     """只换「怎么起 worker」和「怎么收 worker」；监督者本身是真的。"""
     monkeypatch.setattr(tool_calls, '_start_call_worker', start)
     monkeypatch.setattr(tool_calls.exec_guard, 'task_process_groups',
-                        lambda pid: (exec_guard.OwnedGroups(), True))
+                        lambda pid: (supervision.OwnedGroups(), True))
     monkeypatch.setattr(tool_calls.exec_guard, 'stop_task_worker',
                         lambda *a, **kw: dict(worker_reaped=True, status='fixture_cleanup'))
 
@@ -233,6 +234,55 @@ def test_profile_worker_is_settled_after_reaping_and_keeps_its_slot(tmp_path, mo
         facts = journal.invocation_view(call.directory, call.invocation_id)
         assert facts['operation'] == 'profile'
         assert facts['journal_phase'] == 'failed'
+    finally:
+        call.close()
+
+
+@pytest.mark.parametrize(('ending', 'backend', 'grace'), [('cancel', 'ssh', 3), ('timeout', 'local', 0)])
+def test_repro_holds_task_lease_until_the_worker_is_reaped(tmp_path, monkeypatch, ending, backend, grace):
+    clock = _clock(monkeypatch)
+    monkeypatch.setenv('OPERATOR_AGENT_GPU_LEASE_DIR', str(tmp_path / 'machine-leases'))
+    run = tmp_path / 'run'
+    ht.prepare(DECL, run, host_budget=dict(wall_clock_s=120, max_verifications=3))
+    process = _process()
+
+    def start(directory):
+        request = json.loads((directory / 'request.json').read_text())
+        lease = json.loads((run / 'gpu-lease.json').read_text())
+        context = request['repro_context']
+        assert context['invocation_id'] == lease['owner']
+        assert context['deadline'] == clock[0] + 15
+        assert lease['tool'] == 'repro_observe'
+        return process
+
+    _supervised(monkeypatch, start)
+    def reap(*args, graceful_s):
+        assert graceful_s == grace
+        assert (run / 'gpu-lease.json').is_file()
+        return dict(worker_reaped=True, status='fixture_cleanup')
+
+    monkeypatch.setattr(tool_calls.exec_guard, 'stop_task_worker', reap)
+    arguments = dict(run_dir=str(run), verification_round=1, spec={}, timeout=15,
+                     backend=backend, host='fixture-host')
+    call = tool_calls.ToolCall('operator_repro_observe', arguments)
+    try:
+        assert call.poll() is None
+        with pytest.raises(ht.ToolError, match='host_gpu_busy'):
+            tool_calls.ToolCall('operator_repro_observe', arguments)
+        if ending == 'cancel':
+            call.cancel()
+        else:
+            clock[0] += 16
+        response = call.poll()
+        body = json.loads(response['content'][0]['text'])
+        assert body['error'] == ('task_cancelled' if ending == 'cancel' else 'repro_timeout')
+        facts = journal.invocation_view(call.directory, call.invocation_id)
+        assert facts['operation'] == 'repro_observe'
+        assert facts['cleanup']['worker_reaped'] is True
+        assert facts['cleanup']['remote_execution'] == 'unknown'
+        assert facts['result_reason'] == 'stopped_before_receipt'
+        assert not (run / 'gpu-lease.json').exists()
+        assert sum(event['kind'] == 'job_queued' for event in journal.read_events(run)) == 1
     finally:
         call.close()
 

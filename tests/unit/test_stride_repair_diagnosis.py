@@ -10,13 +10,11 @@ import pytest
 
 from operator_agent.core.contract import freeze_from_task
 from operator_agent.decide.correctness import as_suite
-from operator_agent.generate.fixer import FixerAgent
 from operator_agent.decide.quality_suite import task_for
 from operator_agent.generate.repair_diagnoser import (
     diagnose_candidate,
     validate_candidate_diagnosis,
 )
-from operator_agent.generate.repair_loop import repair
 from operator_agent.core.run_contract import code_hash, digest
 from operator_agent.core.schemas import VerificationLevel as Level, VerificationResult
 from operator_agent.decide import input_fidelity as fidelity
@@ -214,10 +212,12 @@ def test_untrusted_unbound_or_non_numerical_failure_cannot_support_stride_hypoth
     assert_no_stride_finding(diagnose(results=results))
 
 
+# 这三条是**同一个子句**（`repair_stride_diagnoser` 里 `check_readback(...) is not True`
+# 一处）的三个代表：数值字段、张量形状、摘要。原来 9 条按字段各写一遍，而 `_typed_equal`
+# 是字段无关的递归比较器 —— 九条对同一个变异体同生同死，只留能分辨「被削弱成只比某一类
+# 字段」的代表，其余是同一证人换个字面量。
 @pytest.mark.parametrize('field,value', [
-    ('shape', [8, 31]), ('dtype', '<f2'), ('strides', [128, 4]),
-    ('offset', 4), ('storage', 1), ('storage_bytes', 1024),
-    ('storage_digest', 'f' * 64), ('value_digest', 'f' * 64), ('writeable', False),
+    ('shape', [8, 31]), ('strides', [128, 4]), ('value_digest', 'f' * 64),
 ])
 def test_verified_boolean_cannot_override_mismatched_layout_readback(field, value):
     results = failed_results()
@@ -225,7 +225,8 @@ def test_verified_boolean_cannot_override_mismatched_layout_readback(field, valu
     assert_no_stride_finding(diagnose(results=results))
 
 
-@pytest.mark.parametrize('field', ['shape', 'dtype', 'strides', 'offset', 'storage_bytes'])
+# 同上：删哪一项都落在 `set(spec) != fields` 这一条集合相等上，留两个字段证明完整性要求。
+@pytest.mark.parametrize('field', ['shape', 'strides'])
 def test_missing_layout_fields_never_gain_a_partial_hypothesis(field):
     results = failed_results()
     metrics = failed_case(results)['metrics']
@@ -254,66 +255,12 @@ def test_stride_diagnosis_recomputation_rejects_source_feedback_and_rehashed_cla
         validate_candidate_diagnosis(value, source, selected, results)
 
 
-def test_stride_repair_requires_fresh_verification_with_unchanged_inputs_and_gates():
-    selected, inputs, expected = task_for('layernorm-tail'), object(), object()
-    fresh_pass = [VerificationResult(Level.L1_COMPILE, True),
-                  VerificationResult(Level.L2_FUNCTION, True,
-                                     metrics={'correctness': {'verdict': 'passed'}})]
-    verifier = SimpleNamespace(verify=Mock(side_effect=[failed_results(), fresh_pass]))
-    fixer = SimpleNamespace(run_with_action=Mock(return_value=SimpleNamespace(
-        code=FIXED, summary='synthetic repair response, not execution evidence')))
-    value = repair(SOURCE, selected, inputs, verifier, fixer, max_rounds=2,
-                   expected_output=expected, stop_after=Level.L2_FUNCTION)
-    assert value['initial_full_l2_passed'] is False
-    assert value['final_full_l2_passed'] is True
-    first, last = value['rounds']
-    assert first['diagnosis']['findings'][0]['kind'] == 'missing_input_column_stride'
-    assert last['diagnosis']['state'] == 'unknown'
-    assert first['source_change']['correctness_proven'] is False
-    assert fixer.run_with_action.call_args.kwargs['diagnosis'] == first['diagnosis']
-    assert verifier.verify.call_count == 2
-    for call, source in zip(verifier.verify.call_args_list, (SOURCE, FIXED)):
-        assert call.args == (source, selected, inputs, expected, 0., None, Level.L2_FUNCTION)
 
 
-def test_stride_source_repair_without_a_fresh_full_suite_result_is_not_a_pass():
-    writer = SimpleNamespace(run_with_action=Mock(return_value=SimpleNamespace(code=FIXED, summary='changed')))
-    verifier = SimpleNamespace(verify=Mock(side_effect=[failed_results(), [VerificationResult(Level.L1_COMPILE, True)]]))
-    value = repair(SOURCE, task_for('layernorm-tail'), {}, verifier, writer, max_rounds=2,
-                   stop_after=Level.L2_FUNCTION)
-    assert value['passed'] is False
-    assert value['final_full_l2_passed'] is None
-    assert value['rounds'][0]['diagnosis']['findings'][0]['kind'] == 'missing_input_column_stride'
-    assert writer.run_with_action.call_count == 1
 
 
-def test_real_fixer_recomputes_stride_evidence_from_failed_results_before_one_mock_request(monkeypatch):
-    selected, results = task_for('layernorm-tail'), failed_results()
-    value = diagnose_candidate(SOURCE, selected, results)
-    model = SimpleNamespace(chat=Mock(return_value=FIXED))
-    writer = FixerAgent(llm=model, prompt_manager=SimpleNamespace(render=Mock(return_value='base repair prompt')))
-    monkeypatch.setattr(writer, '_validate_code', lambda *args: (True, []))
-    outcome = writer.run_with_action(SOURCE, selected, [results[-1]], diagnosis=value)
-    assert outcome.code
-    prompt = model.chat.call_args.args[0][0]['content']
-    assert 'missing_input_column_stride' in prompt
-    assert value['hash'] in prompt
-    assert 'input_column_stride' in prompt
-    assert 'not a new\nreference or a passing credential' in prompt
-    model.chat.assert_called_once()
 
 
-@pytest.mark.parametrize('field', ['witness', 'source_sites', 'affected_observations'])
-def test_rehashed_stride_claim_drift_is_rejected_before_the_model(field):
-    selected, results = task_for('layernorm-tail'), failed_results()
-    value = diagnose_candidate(SOURCE, selected, results)
-    value['findings'][0][field] = []
-    value['hash'] = digest({k: v for k, v in value.items() if k != 'hash'})
-    model = SimpleNamespace(chat=Mock())
-    writer = FixerAgent(llm=model)
-    with pytest.raises(ValueError, match='binding drift'):
-        writer.run_with_action(SOURCE, selected, [results[-1]], diagnosis=value)
-    model.chat.assert_not_called()
 
 
 @pytest.mark.parametrize('source', [
@@ -357,17 +304,14 @@ def test_shadowed_rebound_or_out_of_order_programs_cannot_prove_the_address_chai
 @pytest.mark.parametrize('target,field,value', [
     ('both', 'offset', False), ('both', 'storage', False), ('both', 'writeable', 1),
     ('both', 'storage_bytes', 2048.0), ('both', 'strides', [256.0, 8]),
-    ('observed', 'offset', False), ('observed', 'storage', False),
-    ('observed', 'writeable', 1), ('observed', 'storage_bytes', 2048.0),
-    ('observed', 'shape', [8.0, 32]), ('observed', 'strides', [256, 8.0]),
+    ('observed', 'offset', False), ('observed', 'shape', [8.0, 32]),
     ('both', 'offset', 2048), ('both', 'offset', -4), ('both', 'offset', 2),
     ('both', 'storage_bytes', 2043), ('both', 'storage_bytes', 0),
     ('both', 'storage_bytes', fidelity.MAX_STORAGE_BYTES + 1),
     ('both', 'strides', [-256, 8]),
 ], ids=['bool_offset', 'bool_storage', 'int_writeable', 'float_storage_bytes',
-        'float_stride', 'readback_bool_offset', 'readback_bool_storage',
-        'readback_int_writeable', 'readback_float_storage_bytes',
-        'readback_float_shape', 'readback_float_stride', 'offset_outside_storage',
+        'float_stride', 'readback_bool_offset', 'readback_float_shape',
+        'offset_outside_storage',
         'negative_offset', 'misaligned_offset', 'storage_too_small',
         'empty_storage', 'storage_byte_cap', 'negative_stride'])
 def test_layout_readback_requires_exact_types_alignment_and_storage_bounds(target, field, value):

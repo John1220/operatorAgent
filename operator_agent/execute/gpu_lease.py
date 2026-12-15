@@ -73,6 +73,16 @@ def _read(run):
 
 # ── 机器级（跨任务目录）─────────────────────────────────────────────────────
 
+def full_uuid(value):
+    """Only full NVIDIA UUIDs identify a card without a remote index lookup."""
+    raw = str(value or '').strip().lower().removeprefix('gpu-')
+    try:
+        parsed = uuid.UUID(raw)
+    except ValueError:
+        return None
+    return 'GPU-' + raw if str(parsed) == raw else None
+
+
 def machine_key(environ=None, *, host=None, gpu_uuid=None):
     """`host|<gpu_uuid>`；显式调用参数优先于环境声明。"""
     env = os.environ if environ is None else environ
@@ -129,7 +139,11 @@ def _clashes(left, right):
     """两个键是否指向同一张（或无法区分的那张）卡。"""
     lhost, _, lgpu = left.partition('|')
     rhost, _, rgpu = right.partition('|')
-    return lhost == rhost and (lgpu == rgpu or UNPINNED in (lgpu, rgpu))
+    # NVIDIA UUIDs survive SSH aliases. Indices and wildcards remain host-local.
+    left_id, right_id = full_uuid(lgpu), full_uuid(rgpu)
+    if left_id and right_id:
+        return left_id == right_id
+    return lhost == rhost and (UNPINNED in (lgpu, rgpu) or lgpu == rgpu)
 
 
 def acquire_machine(key, *, owner, tool, deadline=None):

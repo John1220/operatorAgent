@@ -244,7 +244,7 @@ def require_supported_space(space: Optional[ParamSpace],
       * `space is None` ⇒ 代码型 (今天全部后端), 正常走 LLM/邻域那条路;
       * 有空间 + 有实例化器 ⇒ **返回空间** (2026-10-02 起, 「点 → 源码」那段已就绪:
         `instantiate_points`)。**但仍要调用方自己决定怎么消费** —— 控制器的候选队列
-        还没接上参数空间, 那一半在 conductor 里 fail-closed (`_refuse_unconsumed_space`);
+        还没接上参数空间, 那一半在旧内层循环里 fail-closed (`_refuse_unconsumed_space`);
       * 有空间 + **没有**实例化器 ⇒ raise: 这是**后端**的缺口, 不许把它读成代码型
         (设计 §12 点名的风险就是「把候选悄悄当成源码字符串」, 声明的空间不许被无声丢掉)。
     """

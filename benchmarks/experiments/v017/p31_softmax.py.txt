@@ -1,0 +1,27 @@
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _normalize(src, out, n, pitch, step, gain, BLOCK: tl.constexpr):
+    row = tl.program_id(0)
+    col = tl.arange(0, BLOCK)
+    valid = col < n
+    z = tl.load(src + row * pitch + col * step, mask=valid, other=-float("inf")).to(tl.float32)
+    weights = tl.exp((z - tl.max(z, axis=0)) * gain)
+    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)
+
+
+def _parameters(X):
+    step = X.stride(1)
+    gain = 1.0
+    return step, gain
+
+
+def kernel(X):
+    rows, cols = X.shape
+    y = torch.empty((rows, cols), dtype=X.dtype, device=X.device)
+    step, gain = _parameters(X)
+    _normalize[(rows,)](X, y, cols, X.stride(0), step, gain, BLOCK=max(128, triton.next_power_of_2(cols)))
+    return y

@@ -1,0 +1,79 @@
+{
+  "a1": {
+    "source": "a2ac2d5b24779799e3951ef705fc65b6229970bf3c98c1778e06699fdbbde9ad",
+    "warps_pct": 12.42,
+    "occupancy_limit_blocks_per_sm": 2,
+    "tensor_active_pct": 19.71,
+    "registers_per_thread": 168,
+    "shared_memory_bytes_per_block": 82944.0,
+    "long_scoreboard_pct": 10.82,
+    "sm_throughput_pct": 78.85,
+    "dram_read_bytes": 50366720.0
+  },
+  "a2": {
+    "source": "24ea24b86671f52c0b3cb9c7109a04df9b95b709ea900b7de722886545d5c21a",
+    "warps_pct": 22.92,
+    "occupancy_limit_blocks_per_sm": 4,
+    "tensor_active_pct": 21.58,
+    "registers_per_thread": 125,
+    "shared_memory_bytes_per_block": 50176.0,
+    "long_scoreboard_pct": 9.37,
+    "sm_throughput_pct": 86.34,
+    "dram_read_bytes": 50502144.0
+  },
+  "a3": {
+    "source": "7e65376025c0bdfad4d07257765c50983bf8d5e30cc6380be145c3a3735eaf3c",
+    "warps_pct": 17.83,
+    "occupancy_limit_blocks_per_sm": 3,
+    "tensor_active_pct": 20.5,
+    "registers_per_thread": 125,
+    "shared_memory_bytes_per_block": 66560.0,
+    "long_scoreboard_pct": 2.07,
+    "sm_throughput_pct": 81.99,
+    "dram_read_bytes": 50382848.0
+  },
+  "a4": {
+    "source": "807f55ad079e9e20b56505fd6d490edc4838a15e037633d3a86800bf3b88b752",
+    "warps_pct": 24.13,
+    "occupancy_limit_blocks_per_sm": 2,
+    "tensor_active_pct": 20.19,
+    "registers_per_thread": 92,
+    "shared_memory_bytes_per_block": 50176.0,
+    "long_scoreboard_pct": 13.12,
+    "sm_throughput_pct": 80.75,
+    "dram_read_bytes": 50470656.0
+  },
+  "m1": {
+    "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+    "warps_pct": 12.19,
+    "occupancy_limit_blocks_per_sm": 2,
+    "tensor_active_pct": 23.12,
+    "registers_per_thread": 198,
+    "shared_memory_bytes_per_block": 99328.0,
+    "long_scoreboard_pct": 1.04,
+    "sm_throughput_pct": 92.47,
+    "dram_read_bytes": 302277632.0
+  },
+  "m2": {
+    "source": "86e95f98af43217f7f4789445c01dcfb9a2ff1be0caccb5e77d95ffb1879a886",
+    "warps_pct": 24.25,
+    "occupancy_limit_blocks_per_sm": 2,
+    "tensor_active_pct": 23.08,
+    "registers_per_thread": 108,
+    "shared_memory_bytes_per_block": 99328.0,
+    "long_scoreboard_pct": 2.23,
+    "sm_throughput_pct": 92.32,
+    "dram_read_bytes": 369453568.0
+  },
+  "m3": {
+    "source": "fc5737cf603c06fea98b7513c8dfb6eb50891823a0d0ee34f309d3d588f8a43f",
+    "warps_pct": 12.3,
+    "occupancy_limit_blocks_per_sm": 2,
+    "tensor_active_pct": 22.85,
+    "registers_per_thread": 197,
+    "shared_memory_bytes_per_block": 66560.0,
+    "long_scoreboard_pct": 14.88,
+    "sm_throughput_pct": 91.39,
+    "dram_read_bytes": 260649728.0
+  }
+}

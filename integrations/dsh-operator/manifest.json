@@ -7,28 +7,31 @@
     "operator_cancel",
     "operator_capabilities",
     "operator_context",
+    "operator_framework_accept",
     "operator_normalize",
     "operator_prepare",
     "operator_profile",
+    "operator_repro_export",
+    "operator_repro_observe",
     "operator_resume",
     "operator_status",
+    "operator_training_repro_export",
+    "operator_training_repro_select",
+    "operator_training_repro_verify",
     "operator_verify"
   ],
-  "legacy_tools": [
-    "operator_bench",
-    "operator_repair",
-    "operator_run"
-  ],
+  "legacy_tools": [],
   "package_version": "0.7.2",
   "read_only_tools": [
     "operator_capabilities",
     "operator_context",
+    "operator_framework_accept",
     "operator_normalize",
     "operator_resume",
     "operator_status"
   ],
   "schema": "dsh-operator-manifest-v1",
-  "tool_version": 17,
+  "tool_version": 33,
   "tools": [
     {
       "host": true,
@@ -43,7 +46,12 @@
     {
       "host": true,
       "name": "operator_context",
-      "schema_hash": "d1bc8a1be13173ce686415da38134084c100887737127001a563f433520f41d9"
+      "schema_hash": "f4cf0c6ab2be8a5ca4a24b2123fd742aa78875c2b08525661f56b8c0a3333842"
+    },
+    {
+      "host": true,
+      "name": "operator_framework_accept",
+      "schema_hash": "1c211726537e6f3b7cf4b4f55f56bc795b33577b8dc512a62839f6ad0db2e787"
     },
     {
       "host": true,
@@ -53,12 +61,22 @@
     {
       "host": true,
       "name": "operator_prepare",
-      "schema_hash": "61a669f791466b7809a2bd90b6e15861d4b5f5066af1334fb139407d27b8d900"
+      "schema_hash": "2d8e54247ce34edab5c78a99d147d65e4c6ffebf1fa9f23690d79b4279e86b1b"
     },
     {
       "host": true,
       "name": "operator_profile",
-      "schema_hash": "9bbd81c1bacb5339c7d8e0d5c3c77f0762dcf87640b4819e8be52ab658f62aa7"
+      "schema_hash": "58bc99d4ffa6dd10f66276618625c5656ee01392cf71242218989986fce0ec7d"
+    },
+    {
+      "host": true,
+      "name": "operator_repro_export",
+      "schema_hash": "ab6442c98835d21004309adbbd219eb45cc04ff597f38a464aa27a5e28bd2409"
+    },
+    {
+      "host": true,
+      "name": "operator_repro_observe",
+      "schema_hash": "8309dc57de60bef7a546845b6be05f65cb23d3b537385768e83f64113ad4f7a2"
     },
     {
       "host": true,
@@ -72,9 +90,24 @@
     },
     {
       "host": true,
+      "name": "operator_training_repro_export",
+      "schema_hash": "e787d9d8b818ea5546473a0ae855a310a7b69d47d14ded9a2782237c47180138"
+    },
+    {
+      "host": true,
+      "name": "operator_training_repro_select",
+      "schema_hash": "67f081af18e98cadfad2c1e2952d81697594870a4c3c6352ef1fb59e6f5aa4a9"
+    },
+    {
+      "host": true,
+      "name": "operator_training_repro_verify",
+      "schema_hash": "9717ba1e1d67fa02442a6e28c60493b17df554c642c8e08d47efd7401772f51e"
+    },
+    {
+      "host": true,
       "name": "operator_verify",
-      "schema_hash": "55e574329497dcdebf0bf077702ae0ffff1e57e11882d555d109b74b847c7f0e"
+      "schema_hash": "e9954135cf80204291d46651dff4c74209db9575e184b0941c19cb634c1a661e"
     }
   ],
-  "tools_hash": "1b2f8a9ba977c35c95d9a174cb163f2060fa588f305cb8948cdb4455f298c4ac"
+  "tools_hash": "4182497fcf8a80d1f5010c764cc3c3d2ccfefafc7963300c093cb1503a6f00d0"
 }

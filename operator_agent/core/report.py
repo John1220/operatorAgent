@@ -50,6 +50,33 @@ _L3 = "L3"
 _L3_MARKERS = ("measurement_validity", "gflops", "measurement_can_gate",
                "roofline_analysis")
 
+#: 采样协议模式的报告词表。报告层不 import `decide`（层的方向），所以这份词表是
+#: `decide/timing_policy.MODES` 的**对照副本**，由
+#: `test_l3_protocol_identity.py::test_the_report_vocabulary_covers_every_mode` 钉住覆盖每个模式。
+#: schema 号同理：权威在 decide/timing_policy.SCHEMA，这里写同一份字面量。
+_TIMING_POLICY_SCHEMA = "timing-policy-v1"
+_TIMING_MODE_TEXT = {
+    "fixed_counts": "固定次数",
+    "time_budget": "按时间预算折算",
+    "backend_owned": "后端自有",
+}
+
+
+def _timing_policy_text(identity: Any) -> str:
+    """把采样协议身份印成一句话。缺身份 / 不认识 ⇒ 「未确立」，不印成「默认」。"""
+    if not isinstance(identity, dict) or identity.get("schema") != _TIMING_POLICY_SCHEMA:
+        return "采样协议未确立（该读数没有协议身份）"
+    mode = identity.get("mode")
+    if mode not in _TIMING_MODE_TEXT:
+        return "采样协议未确立（不认识的协议身份）"
+    label = _TIMING_MODE_TEXT[mode]
+    if mode == "backend_owned":
+        return f"采样协议：{label}（控制端未参与采样）"
+    runs = identity.get("effective_runs")
+    tail = f"，有效 {runs} 轮" if isinstance(runs, int) and not isinstance(runs, bool) else ""
+    return (f"采样协议：{label}（请求预热 {identity.get('warmup')} / "
+            f"计时 {identity.get('repeat')}{tail}）")
+
 
 def _get(obj: Any, key: str, default: Any = None) -> Any:
     """dict 取键的容错版: 产物里的块可能是 None / 不是 dict (老记录、半成品 artifact)"""
@@ -285,7 +312,7 @@ def collect_unable(*, artifact: Any, observations: Optional[Sequence[dict]] = No
         if not ok and item is not None:
             u.items.append(item)
 
-    # 3. 入库判据的拒因。它以前只被 `print` 出来 (conductor `_save_to_db`), 产物里
+    # 3. 入库判据的拒因。它以前只被 `print` 出来 (旧内层循环的入库写入), 产物里
     #    读不到 —— 「这条结论为什么没进语料」是报告里最要紧的一句之一。
     reasons = [str(x) for x in (refusals or [])]
     adm = _get(getattr(artifact, "metadata", None), "corpus_admission", None)
@@ -332,7 +359,7 @@ def _claim_level_lines(m: Dict[str, Any]) -> List[str]:
 
     缺键 ⇒ **不印**：缺证据不是有效证据，而印一个默认等级会让「没算」读成「算出来是它」。
     这一行的量（`ceiling` / `coverage_mode`）与入库门读的是同一个 dict ——
-    `metrics["claim_level"]` 由 `Conductor._save_to_db` 一处写入。
+    `metrics["claim_level"]` 由入库写入点一处写入（旧内层循环退役后没有生产读者）。
     """
     c = _get(m, "claim_level", None)
     if not isinstance(c, dict) or not c.get("level"):
@@ -362,7 +389,7 @@ def _implementation_decision_lines(m: Dict[str, Any]) -> List[str]:
 
     缺键 ⇒ **不印**（同 `_claim_level_lines`）：印一个默认裁决会让「没算」读成「算出来是它」，
     而这个字段的后果是**部署决定**（§17.1 原句：「候选比 baseline 快」不足以支撑它）。
-    `metrics["implementation_decision"]` 由 `Conductor._save_to_db` 一处写入。
+    `metrics["implementation_decision"]` 由入库写入点一处写入（旧内层循环退役后没有生产读者）。
     """
     d = _get(m, "implementation_decision", None)
     if not isinstance(d, dict) or not d.get("decision"):
@@ -473,6 +500,7 @@ def _best_known_good(artifact: Any, m: Dict[str, Any]) -> List[str]:
         return out
     out.append(f"- 最后一次 L3 读数: speedup={_get(m, 'speedup_vs_baseline')} "
                f"gflops={_get(m, 'gflops')} 档位={_get(m, 'measurement_validity')}")
+    out.append(f"- {_timing_policy_text(m.get('timing_policy'))}")
     elig = _get(m, "eligibility", None)
     if isinstance(elig, dict):
         off = [k for k, v in sorted(elig.items()) if v is not True]
@@ -531,7 +559,7 @@ def _evidence_chain(artifact: Any) -> List[str]:
     out = ["## 2. 证据链 (逐轮)", ""]
     rounds = _rounds(artifact)
     if not rounds:
-        out += ["(没有逐轮血缘 —— 这次运行不是 Conductor 循环跑出来的, 或血缘没写)", ""]
+        out += ["(没有逐轮血缘 —— 这次运行不是逐轮循环跑出来的, 或血缘没写)", ""]
         return out
     declared = any(isinstance(h.get("search_objective"), dict) for h in rounds)
     out.append("| 轮 | 动作 | L1/L2/L3 | 主 case 加速比 (诊断) | gflops (诊断) | 档位 | 配方 | workload score | reward (对本轮前 best) | 进度判决 |"
@@ -570,7 +598,7 @@ def _collect_time(artifact: Any) -> List[str]:
     sd = getattr(artifact, "saved_dir", None)
     if sd:
         out.append(f"- 落盘目录: `{sd}` (含本报告 / `result.json` / `execution_snapshot.json`)")
-        out.append(f"- 续跑入口: `Conductor.execute(..., resume_from=\"{sd}\")`")
+        out.append(f"- 续跑入口: `Conductor.execute(..., resume_from=\"{sd}\")`（旧内层循环退役前）")
     out.append("- ⚠️ 具体 CLI 取决于调用方 (task schema 与后端); 本报告只记录产物侧的入口。")
     out.append("")
     return out
@@ -579,7 +607,7 @@ def _collect_time(artifact: Any) -> List[str]:
 def _candidate_origin_lines(artifact: Any) -> List[str]:
     """候选来源那一行。**只在轮次真的带这个键时才输出。**
 
-    WHY 不是无条件输出: `Conductor` 那条路的 artifact 不带 `candidate_origin`, 无条件加行
+    WHY 不是无条件输出: 旧内层循环那条路的 artifact 不带 `candidate_origin`, 无条件加行
     会改动既有报告(含 golden 产物), 而那条路的「谁写的核」本来就不是这一格要回答的问题 ——
     它要回答的是 HITL 路径上「外层裸写的核」与「内层生成的核」事后分不分得开
     (`docs/design/hitl-generation-boundary.md` §4)。

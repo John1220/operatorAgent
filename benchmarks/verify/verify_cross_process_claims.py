@@ -41,7 +41,7 @@ def run_arm(arm_id: str) -> int:
     from operator_agent.execute.remote_executor import RemoteExecutor
     from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec,
                                         TaskSchema, TaskType, TargetSpec)
-    from operator_agent.generate.triton_matmul_template import instantiate
+    from benchmarks.templates.triton_matmul_template import instantiate
     from operator_agent.decide.verifier import Verifier
 
     # 已知点 (I70 实测 5.7~6.2ms 串行): 足够大, launch 地板不支配; 足够快, 一臂 <1min

@@ -1,0 +1,67 @@
+#!/bin/sh
+# operator-agent-mcp —— 从**任意工作目录**启动本仓的 MCP stdio server。
+#
+# 为什么需要启动器（2026-11-20 在 v0.8.2 那棵树上实测，别再「简化」掉）：
+#   `python -m operator_agent` 会把**当前目录**放进 `sys.path[0]`，而 `sys.path[0]`
+#   先于 `PYTHONPATH` 被查到。于是从一个旧树里敲命令，拿到的仍是那个旧树的判定层 ——
+#   版本由「从哪个目录敲命令」决定。MCP 这条更贵：DSH 会话是**长期**挂在这条进程上的。
+#
+# 三条不变量，改动前先读：
+#   1. **不 cd**：调用方给的相对路径（--run-dir / --code-file）必须相对调用方 cwd
+#      解析。下面只在子 shell 里 cd 求绝对路径，主进程 cwd 不动。
+#   2. **-E + 换掉 `sys.path[0]`**：`-E` 让 PYTHONPATH 不参与；`-c` 启动时
+#      `sys.path[0]` 是 cwd（''），把它**替换**成源码树。于是「加载哪棵树」只由本文件
+#      的位置决定。不用 `-I`：它连用户 site-packages 一起关掉，而本机只硬依赖 numpy，
+#      装在那里；3.9 也没有能单独达标的 `-P`。
+#   3. **自证**：import 到的 `operator_agent` 必须在这棵树里，否则以 78 退出 ——
+#      而不是拿别的版本继续跑一场验收。
+#
+# 解释器优先级：$OPERATOR_AGENT_PYTHON → $tree/.venv/bin/python → PATH 里的 python3。
+# 刻意不读调用方的 PYTHONPATH：入口要可复算，不接受外部注入。
+set -eu
+
+self=$0
+while [ -L "$self" ]; do
+  link=$(readlink "$self")
+  case $link in
+    /*) self=$link ;;
+    *) self=$(dirname -- "$self")/$link ;;
+  esac
+done
+bin_dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd -P)
+tree=$(CDPATH= cd -- "$bin_dir/../../.." && pwd -P)
+
+python=${OPERATOR_AGENT_PYTHON:-}
+if [ -z "$python" ]; then
+  for candidate in "$tree/.venv/bin/python" "$tree/.venv/bin/python3"; do
+    if [ -x "$candidate" ]; then python=$candidate; break; fi
+  done
+fi
+if [ -z "$python" ]; then
+  python=$(command -v python3 || true)
+fi
+if [ -z "$python" ]; then
+  echo "operator-agent-mcp: 找不到 Python 解释器" >&2
+  echo "  期望：$tree/.venv/bin/python" >&2
+  echo "  修法：建好 venv，或显式给 OPERATOR_AGENT_PYTHON=/abs/path/to/python" >&2
+  exit 78
+fi
+
+exec env OPERATOR_AGENT_ENTRY_ROOT="$tree" "$python" -E -c '
+import sys
+tree = sys.argv[1]
+# `-c` 的 sys.path[0] 是 cwd；替换而不是插入，cwd 就再也进不来。
+if sys.path and sys.path[0] in ("", "."):
+    sys.path[0] = tree
+else:
+    sys.path.insert(0, tree)
+import operator_agent
+expected = sys.argv[1].rstrip("/") + "/"
+if not operator_agent.__file__.startswith(expected):
+    sys.stderr.write(
+        "operator-agent-mcp: 载入了别处的判定层 " + operator_agent.__file__
+        + "（期望 " + expected + "）\n")
+    sys.exit(78)
+from operator_agent.app.mcp_server import main
+sys.exit(main(sys.argv[2:]))
+' "$tree" "$@"

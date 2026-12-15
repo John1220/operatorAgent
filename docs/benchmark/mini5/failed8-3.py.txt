@@ -1,0 +1,43 @@
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _mm(A, B, C, M, N, K,
+        sa0, sa1, sb0, sb1, sc0, sc1,
+        BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, GM: tl.constexpr):
+    pid = tl.program_id(0)
+    nb = tl.cdiv(N, BN)
+    nm = tl.cdiv(M, BM)
+    nt = pid % nb
+    mt = pid // nb
+    pm = (mt // GM) * GM + ((mt % GM) * GM + nt) % GM
+    pn = (nt % GM) * nm + (mt % GM) * nb
+    mr = pm * BM + tl.arange(0, BM)
+    nr = pn * BN + tl.arange(0, BN)
+    rk = tl.arange(0, BK)
+    am = mr < M
+    bn = nr < N
+    ap = A + mr[:, None] * sa0 + rk[None, :] * sa1
+    bp = B + rk[:, None] * sb0 + nr[None, :] * sb1
+    acc = tl.zeros((BM, BN), dtype=tl.float32)
+    for k in tl.range(0, tl.cdiv(K, BK)):
+        kk = k * BK
+        a = tl.load(ap + kk * sa1, mask=am[:, None] & (kk + rk[None, :] < K), other=0.0)
+        b = tl.load(bp + kk * sb0, mask=bn[None, :] & (kk + rk[:, None] < K), other=0.0)
+        acc = tl.dot(a, b, acc, input_precision="ieee")
+    tl.store(C + mr[:, None] * sc0 + nr[None, :] * sc1, acc,
+             mask=am[:, None] & bn[None, :])
+
+
+def kernel(A, B):
+    M, K = A.shape
+    N = B.shape[1]
+    C = torch.empty((M, N), device=A.device, dtype=torch.float32)
+    BM, BN, BK, GM = 64, 128, 32, 8
+    grid = (triton.cdiv(M, BM) * triton.cdiv(N, BN),)
+    _mm[grid](A, B, C, M, N, K,
+              A.stride(0), A.stride(1), B.stride(0), B.stride(1), C.stride(0), C.stride(1),
+              BM=BM, BN=BN, BK=BK, GM=GM, num_warps=8, num_stages=3)
+    return C

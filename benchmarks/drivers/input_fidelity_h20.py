@@ -183,6 +183,15 @@ class AcceptanceSSH(SSHExecutor):
         # A bounded driver may observe these trusted stages, not raw commands.
         return operation()
 
+    def create_scratch(self):
+        created = self.remote_python('import json,tempfile,os; '
+            'p=tempfile.mkdtemp(prefix="opag-fidelity-",dir="/tmp"); '
+            'os.chmod(p,0o700); print(json.dumps(dict(path=p,mode=os.stat(p).st_mode & 0o777)))')
+        self.scratch = validate_scratch(created["path"])
+        if created["mode"] != 0o700:
+            raise RuntimeError("scratch permissions are not private")
+        return created
+
     def prepare(self, requested_gpu=None):
         probe = ('import json,os,sys,torch,triton; print(json.dumps(dict('
                  'runtime=sys.executable,work_dir=os.getcwd(),cuda=torch.cuda.is_available(),'
@@ -203,15 +212,7 @@ class AcceptanceSSH(SSHExecutor):
             self._gpu_pin = gpu["index"]
             return gpu
         gpu = self._prepare_stage('gpu_select', gpu_select)
-        def scratch_create():
-            created = self.remote_python('import json,tempfile,os; '
-                'p=tempfile.mkdtemp(prefix="opag-fidelity-",dir="/tmp"); '
-                'os.chmod(p,0o700); print(json.dumps(dict(path=p,mode=os.stat(p).st_mode & 0o777)))')
-            self.scratch = validate_scratch(created["path"])
-            if created["mode"] != 0o700:
-                raise RuntimeError("scratch permissions are not private")
-            return created
-        self._prepare_stage('scratch_create', scratch_create)
+        self._prepare_stage('scratch_create', self.create_scratch)
         self.remote_runner_path = self.scratch + "/run_kernel.py"
         def source_upload():
             files = self._remote_files()

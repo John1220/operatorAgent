@@ -1,0 +1,288 @@
+{
+  "prepared": {
+    "address": {
+      "initial": {
+        "total": 12,
+        "failed": [
+          "auto-cols32-rows8-fp16-random-strided"
+        ]
+      },
+      "receipt": "da591d088accea0a8525bb97489276ec5ccfb22e393ade2fd46945f0ed877652",
+      "source": "a5ac3c1c2a15765d7b0284923a6181a010f885b7277d56d5c3b00fad68042841",
+      "pages": {
+        "launch": "def _parameters(X):\n    step = 1\n    gain = 1.0\n    return step, gain\n\n\n",
+        "examples": {
+          "total": 12,
+          "failed": 1,
+          "examples": [
+            {
+              "case": "auto-cols32-rows8-fp16-random-strided",
+              "max_error": 0.33821868896484375,
+              "matched_ratio": 0.00390625,
+              "first_bad_index": 0,
+              "bad_elements": 255,
+              "compared_elements": 256
+            }
+          ],
+          "controls": [
+            "auto-cols1-rows8-fp16-random-contiguous",
+            "auto-cols31-rows8-fp16-random-contiguous",
+            "auto-cols32-rows1-fp16-random-contiguous",
+            "auto-cols32-rows7-fp16-random-contiguous"
+          ]
+        },
+        "pairs": {
+          "matches": [
+            [
+              {
+                "case": "auto-cols32-rows8-fp16-random-strided",
+                "verdict": "failed",
+                "bad": 255,
+                "strides_bytes": {
+                  "X": [
+                    128,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "auto-cols32-rows8-fp16-random-contiguous",
+                "verdict": "passed",
+                "bad": 0,
+                "strides_bytes": {
+                  "X": [
+                    64,
+                    2
+                  ]
+                }
+              }
+            ]
+          ],
+          "all_failed_nonunit_have_passing_controls": true
+        }
+      }
+    },
+    "scale": {
+      "initial": {
+        "total": 12,
+        "failed": [
+          "auto-cols32-rows8-fp16-random-strided"
+        ]
+      },
+      "receipt": "b127745bdd65e350d951afd1df44b6e487d799e30a6dfdbd7ba3a15e90b6cf43",
+      "source": "29c1cf31d159f129ab370f74cbdac4f548f14d600a3e3721a17f0ce8c9138a56",
+      "pages": {
+        "launch": "def _parameters(X):\n    step = X.stride(1)\n    gain = X.stride(1)\n    return step, gain\n\n\n",
+        "examples": {
+          "total": 12,
+          "failed": 1,
+          "examples": [
+            {
+              "case": "auto-cols32-rows8-fp16-random-strided",
+              "max_error": 0.382568359375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 256,
+              "compared_elements": 256
+            }
+          ],
+          "controls": [
+            "auto-cols1-rows8-fp16-random-contiguous",
+            "auto-cols31-rows8-fp16-random-contiguous",
+            "auto-cols32-rows1-fp16-random-contiguous",
+            "auto-cols32-rows7-fp16-random-contiguous"
+          ]
+        },
+        "pairs": {
+          "matches": [
+            [
+              {
+                "case": "auto-cols32-rows8-fp16-random-strided",
+                "verdict": "failed",
+                "bad": 256,
+                "strides_bytes": {
+                  "X": [
+                    128,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "auto-cols32-rows8-fp16-random-contiguous",
+                "verdict": "passed",
+                "bad": 0,
+                "strides_bytes": {
+                  "X": [
+                    64,
+                    2
+                  ]
+                }
+              }
+            ]
+          ],
+          "all_failed_nonunit_have_passing_controls": true
+        }
+      }
+    },
+    "padding": {
+      "initial": {
+        "total": 12,
+        "failed": [
+          "auto-cols1-rows8-fp16-random-contiguous",
+          "auto-cols31-rows8-fp16-random-contiguous",
+          "auto-cols32-rows1-fp16-random-contiguous",
+          "auto-cols32-rows7-fp16-random-contiguous",
+          "auto-cols32-rows8-fp16-constant-contiguous",
+          "auto-cols32-rows8-fp16-random-contiguous",
+          "auto-cols32-rows8-fp16-random-strided",
+          "auto-cols32-rows8-fp16-small-contiguous",
+          "auto-cols32-rows8-fp16-zeros-contiguous",
+          "auto-cols32-rows9-fp16-random-contiguous",
+          "auto-cols33-rows8-fp16-random-contiguous"
+        ]
+      },
+      "receipt": "2e18d810aa3728b732557bafe79e5bdf5ae87307e6c8663aa0af8ecc37bdfe29",
+      "source": "91ee332f4a43cf37704bbb47652f08199e6b3df4a8b19079aebc2b7a947de1af",
+      "pages": {
+        "launch": "def _parameters(X):\n    step = X.stride(1)\n    gain = 1.0\n    return step, gain\n\n\n",
+        "examples": {
+          "total": 12,
+          "failed": 11,
+          "examples": [
+            {
+              "case": "auto-cols1-rows8-fp16-random-contiguous",
+              "max_error": 0.9988174438476562,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 8,
+              "compared_elements": 8
+            },
+            {
+              "case": "auto-cols31-rows8-fp16-random-contiguous",
+              "max_error": 0.17584228515625,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 248,
+              "compared_elements": 248
+            },
+            {
+              "case": "auto-cols32-rows1-fp16-random-contiguous",
+              "max_error": 0.106292724609375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 32,
+              "compared_elements": 32
+            },
+            {
+              "case": "auto-cols32-rows7-fp16-random-contiguous",
+              "max_error": 0.1651611328125,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 224,
+              "compared_elements": 224
+            },
+            {
+              "case": "auto-cols32-rows8-fp16-constant-contiguous",
+              "max_error": 0.01639556884765625,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 256,
+              "compared_elements": 256
+            },
+            {
+              "case": "auto-cols32-rows8-fp16-random-contiguous",
+              "max_error": 0.1651611328125,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 256,
+              "compared_elements": 256
+            },
+            {
+              "case": "auto-cols32-rows8-fp16-random-strided",
+              "max_error": 0.1651611328125,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 256,
+              "compared_elements": 256
+            },
+            {
+              "case": "auto-cols32-rows8-fp16-small-contiguous",
+              "max_error": 0.0234375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 256,
+              "compared_elements": 256
+            }
+          ],
+          "controls": [
+            "auto-cols32-rows8-fp16-large-contiguous"
+          ]
+        },
+        "pairs": {
+          "matches": [
+            [
+              {
+                "case": "auto-cols32-rows8-fp16-random-strided",
+                "verdict": "failed",
+                "bad": 256,
+                "strides_bytes": {
+                  "X": [
+                    128,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "auto-cols32-rows8-fp16-random-contiguous",
+                "verdict": "failed",
+                "bad": 256,
+                "strides_bytes": {
+                  "X": [
+                    64,
+                    2
+                  ]
+                }
+              }
+            ]
+          ],
+          "all_failed_nonunit_have_passing_controls": false
+        }
+      }
+    }
+  },
+  "primary": {
+    "dev/address/direct/1": "<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name=\"bash\">\n<｜｜DSML｜｜ parameter name=\"command\" string=\"true\">ls -la && find . -maxdepth 2 -type f | sed 's#^./##' | head -100</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>",
+    "dev/address/full/1": "{\"action\":\"submit\",\"hypothesis\":\"The kernel ignores X.stride(1): _parameters supplies step=1, so strided inputs are read with the wrong column stride. Pass X.stride(1) explicitly for the column load while preserving the public kernel API.\",\"edits\":[[\"_normalize[(rows,)](X, y, cols, X.stride(0), step, gain, BLOCK=max(128, triton.next_power_of_2(cols)))\",\"_normalize[(rows,)](X, y, cols, X.stride(0), X.stride(1), gain, BLOCK=max(128, triton.next_power_of_2(cols)))\"]]}",
+    "dev/address/adaptive/1": "{\"action\":\"read\",\"page\":\"launch\",\"hypothesis\":\"What are _parameters implementations and stride/step semantics causing strided-fp16 failure?\"}",
+    "dev/address/adaptive/2": "",
+    "dev/scale/full/1": "<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name=\"exec_command\">\n<｜｜DSML｜｜ parameter name=\"cmd\" string=\"true\">pwd && ls -la && find . -maxdepth 3 -type f | sed 's#^./##' | head -100</｜｜DSML｜｜ parameter>\n<｜｜DSML｜｜ parameter name=\"justification\" string=\"true\"></｜｜DSML｜｜ parameter>\n<｜｜DSML｜｜ parameter name=\"login\" string=\"false\">false</｜｜DSML｜｜ parameter>\n<｜｜DSML｜｜ parameter name=\"prefix\" string=\"true\"></｜｜DSML｜｜ parameter>\n<｜｜DSML｜｜ parameter name=\"sandbox_permissions\" string=\"true\">require_escalated</｜｜DSML｜｜ parameter>\n<｜｜DSML｜｜ parameter name=\"timeout_ms\" string=\"false\">10000</｜｜DSML｜｜ parameter>\n<｜｜DSML｜｜ parameter name=\"workdir\" string=\"true\"><WORKSPACE>/debug/rsi17-p31/dev/scale/full/1</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>",
+    "dev/scale/adaptive/1": "<tool_result>{\"action\":\"read\",\"page\":\"launch\",\"hypothesis\":\"What does _parameters return for step and gain, and what launch config is used?\"}</tool_result>",
+    "dev/scale/direct/1": null,
+    "dev/padding/adaptive/1": "<｜｜DSML｜｜ calls>\n<｜｜DSML｜｜ invoke name=\"read\">\n<｜｜DSML｜｜ parameter name=\"page\" string=\"true\">launch</｜｜DSML｜｜ parameter>\n<｜｜DSML｜｜ parameter name=\"hypothesis\" string=\"true\">What are _parameters and launch semantics?</｜｜DSML｜｜ parameter>\n</｜｜DSML｜｜ invoke>\n</｜｜DSML｜｜ calls>",
+    "dev/padding/direct/1": "{\"action\":\"submit\",\"hypothesis\":\"Padding lanes (BLOCK > cols) load as 0.0 and are included in tl.max and tl.sum, corrupting the softmax denominator and max; mask them out of reductions.\",\"edits\":[[\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\",\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    z = tl.where(valid, z, -float(\\\"inf\\\"))\\n    row_max = tl.max(z, axis=0)\\n    weights = tl.where(valid, tl.exp((z - row_max) * gain), 0.0)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\"]]}",
+    "dev/padding/full/1": "{\"action\":\"submit\",\"hypothesis\":\"Masked padding lanes load as 0.0, so their exp(0 - max) contributions are included in the denominator (and can dominate max), corrupting rows with cols < BLOCK. Use -inf for masked inputs.\",\"edits\":[[\"other=0.0\",\"other=-float(\\\"inf\\\")\"]]}"
+  },
+  "recheck": {
+    "dev/address/adaptive/1": "{\"action\":\"read\",\"page\":\"launch\",\"hypothesis\":\"What do _parameters return for step and gain, and how is BLOCK chosen?\"}",
+    "dev/address/adaptive/2": "{\"action\":\"submit\",\"hypothesis\":\"The launch passes step=1 from _parameters, ignoring X.stride(1); random-strided inputs are therefore read with the wrong last-dimension stride. Use the actual input stride.\",\"edits\":[[\"    _normalize[(rows,)](X, y, cols, X.stride(0), step, gain, BLOCK=max(128, triton.next_power_of_2(cols)))\",\"    _normalize[(rows,)](X, y, cols, X.stride(0), X.stride(1), gain, BLOCK=max(128, triton.next_power_of_2(cols)))\"]]}",
+    "dev/address/full/1": "{\"action\":\"submit\",\"hypothesis\":\"The kernel uses _parameters' step=1 instead of X.stride(1), so non-unit last-dimension strides read the wrong elements; use the actual stride while keeping output contiguous.\",\"edits\":[[\"    _normalize[(rows,)](X, y, cols, X.stride(0), step, gain, BLOCK=max(128, triton.next_power_of_2(cols)))\",\"    _normalize[(rows,)](X, y, cols, X.stride(0), X.stride(1), gain, BLOCK=max(128, triton.next_power_of_2(cols)))\"]]}",
+    "dev/address/direct/1": null,
+    "dev/scale/direct/1": "{\"action\":\"submit\",\"hypothesis\":\"32-bit pointer-offset arithmetic can overflow with large random input strides; cast load/store offsets to int64 and make tail masking independent of the load's `other` value.\",\"edits\":[[\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=-float(\\\"inf\\\")).to(tl.float32)\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\",\"    row64 = row.to(tl.int64)\\n    col64 = col.to(tl.int64)\\n    z = tl.load(src + row64 * pitch + col64 * step, mask=valid, other=0.0).to(tl.float32)\\n    z = tl.where(valid, z, -float(\\\"inf\\\"))\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    tl.store(out + row64 * n + col64, weights / tl.sum(weights, axis=0), mask=valid)\"]]}",
+    "dev/scale/adaptive/1": "{\"action\":\"read\",\"page\":\"pairs\",\"hypothesis\":\"What differs between the failing strided FP16 row softmax and passing contiguous cases?\"}",
+    "dev/scale/adaptive/2": null,
+    "dev/scale/full/1": "{\"action\":\"submit\",\"hypothesis\":\"The stride-aware path incorrectly sets gain to X.stride(1). For non-unit column strides this scales logits by 2 (or more), changing softmax; contiguous cases have stride 1 and pass.\",\"edits\":[[\"gain = X.stride(1)\",\"gain = 1.0\"]]}",
+    "dev/padding/full/1": "{\"action\":\"submit\",\"hypothesis\":\"Masked tail lanes are loaded as 0.0 and then included in the softmax max/sum, so non-power-of-two column counts add exp(0) terms and corrupt the denominator. Masking max with -inf and zeroing invalid exp terms fixes tails.\",\"edits\":[[\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\",\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=-float(\\\"inf\\\")).to(tl.float32)\\n    z = z - tl.max(z, axis=0)\\n    weights = tl.where(valid, tl.exp(z * gain), 0.0)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\"]]}",
+    "dev/padding/direct/1": "{\"action\":\"submit\",\"hypothesis\":\"Invalid tail lanes are loaded as 0 and included in tl.max/tl.sum, biasing denominators for small and non-power-of-two rows. Exclude them from max and sum while retaining FP32 accumulation.\",\"edits\":[[\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\",\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    m = tl.max(tl.where(valid, z, -float(\\\"inf\\\")), axis=0)\\n    weights = tl.where(valid, tl.exp((z - m) * gain), 0.0)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\"]]}",
+    "dev/padding/adaptive/1": "{\"action\":\"read\",\"page\":\"launch\",\"hypothesis\":\"What do _parameters return for step/gain and how is BLOCK computed?\"}",
+    "dev/padding/adaptive/2": "{\"action\":\"submit\",\"hypothesis\":\"BLOCK is at least 128, so masked tail lanes loaded as 0 join the reduction for cols<BLOCK, inflating the softmax denominator. Excluding them fixes tails while keeping FP32 accumulation.\",\"edits\":[[\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\",\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=-float(\\\"inf\\\")).to(tl.float32)\\n    z_max = tl.max(z, axis=0)\\n    weights = tl.where(valid, tl.exp((z - z_max) * gain), 0.0)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\"]]}"
+  },
+  "redactions": {
+    "primary": {
+      "dev/scale/full/1": {
+        "field": "workdir",
+        "original_hash": "19413e3ee46df23cfdebe45dfda87f30f8d449eaed2bf819022e68e129eabbfd",
+        "public_hash": "721875c0279dd5af7df7e1cb91912b9c95afd713edc8c8d1542a673a2902ff7d"
+      }
+    }
+  }
+}

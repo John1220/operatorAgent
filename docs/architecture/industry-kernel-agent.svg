@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="874" viewBox="0 0 1080 874" role="img" aria-labelledby="title desc"><title id="title">算子开发 Agent 行业参考架构</title><desc id="desc">任务契约和硬件知识进入候选搜索。搜索控制器选择实验，代码生成器产生内核，执行平台编译并运行，评测模块检验数值和性能并反馈。可复验的候选进入框架集成。</desc>
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#536d80"/></marker></defs>
+<rect width="1080" height="874" fill="#fbfcfd"/>
+<text x="36" y="45" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="29" fill="#182d40">算子开发 Agent 行业参考架构</text>
+<text x="37" y="73" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="16" fill="#41576a">从多个公开系统归纳的职责分工。中间四个模块构成一次开发任务的迭代循环。</text>
+<rect x="48" y="100" width="449" height="92" rx="10" fill="#fff" stroke="#96a9b6" stroke-width="1.5"/>
+<text x="64" y="128" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="19" fill="#182d40">任务与工作负载</text>
+<text x="64" y="153" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">算子语义、参考实现、输入形状与分布</text>
+<text x="64" y="174" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">目标设备、性能基线与预算</text>
+<rect x="587" y="100" width="445" height="92" rx="10" fill="#fff" stroke="#96a9b6" stroke-width="1.5"/>
+<text x="603" y="128" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="19" fill="#182d40">硬件与实现知识</text>
+<text x="603" y="153" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">芯片与编译器文档、算子库、参考内核</text>
+<text x="603" y="174" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">可检索的优化经验与历史候选</text>
+<rect x="32" y="254" width="1016" height="370" rx="16" fill="#edf3f7" stroke="#b9c8d0" stroke-width="1.5"/>
+<path d="M 251 193 V 282" fill="none" stroke="#536d80" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="267" y="225" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">任务契约</text>
+<path d="M 808 193 V 282" fill="none" stroke="#536d80" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="823" y="225" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">按目标后端取材</text>
+<rect x="61" y="284" width="390" height="102" rx="10" fill="#eff8f5" stroke="#77a99d" stroke-width="1.5"/>
+<text x="77" y="312" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="19" fill="#0c6159">搜索与实验调度</text>
+<text x="77" y="337" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">根据上轮结果挑选候选或优化方向</text>
+<text x="77" y="358" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">分配设备预算，决定分支、重试与停止</text>
+<rect x="624" y="284" width="392" height="102" rx="10" fill="#fff" stroke="#96a9b6" stroke-width="1.5"/>
+<text x="640" y="312" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="19" fill="#182d40">候选实现生成</text>
+<text x="640" y="337" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">LLM 阅读任务、文档与已有代码</text>
+<text x="640" y="358" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">生成、修复或改写具体内核</text>
+<rect x="624" y="495" width="392" height="102" rx="10" fill="#fff" stroke="#96a9b6" stroke-width="1.5"/>
+<text x="640" y="523" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="19" fill="#182d40">编译与设备执行</text>
+<text x="640" y="548" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">构建候选、调度 GPU 或加速卡</text>
+<text x="640" y="569" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">运行参考与候选，采集计时和硬件指标</text>
+<rect x="61" y="495" width="390" height="102" rx="10" fill="#eff8f5" stroke="#77a99d" stroke-width="1.5"/>
+<text x="77" y="523" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="19" fill="#0c6159">正确性与性能评测</text>
+<text x="77" y="548" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">检查数值和执行路径，比较基线</text>
+<text x="77" y="569" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">归类编译错误、数值差异和性能瓶颈</text>
+<path d="M 453 335 H 621" fill="none" stroke="#536d80" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="480" y="323" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="14" fill="#41576a">父候选与实验计划</text>
+<path d="M 823 388 V 493" fill="none" stroke="#536d80" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="838" y="445" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">候选源码与配置</text>
+<path d="M 622 546 H 454" fill="none" stroke="#536d80" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="476" y="534" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="14" fill="#41576a">输出、计时与诊断</text>
+<path d="M 249 493 V 389" fill="none" stroke="#536d80" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="265" y="446" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#0c6159">观测决定下一步</text>
+<text x="68" y="655" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">保留每次试验与版本身份</text>
+<path d="M 61 566 H 52 V 726 H 69" fill="none" stroke="#536d80" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="71" y="683" width="406" height="105" rx="10" fill="#fff" stroke="#96a9b6" stroke-width="1.5"/>
+<text x="87" y="711" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="19" fill="#182d40">候选与实验记录</text>
+<text x="87" y="736" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">源码、设备与依赖、测试、时间与 profile</text>
+<text x="87" y="757" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">按工作负载对比，供后续任务复用</text>
+<path d="M 478 736 H 600" fill="none" stroke="#536d80" stroke-width="1.7" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="491" y="725" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="14" fill="#41576a">选定、复验</text>
+<rect x="603" y="683" width="429" height="105" rx="10" fill="#fff" stroke="#96a9b6" stroke-width="1.5"/>
+<text x="619" y="711" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="650" font-size="19" fill="#182d40">框架集成与业务验收</text>
+<text x="619" y="736" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">算子库或模型服务接入设备实现</text>
+<text x="619" y="757" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="15" fill="#41576a">回归测试与端到端负载验证，记录收益</text>
+<path d="M 883 789 V 814 H 18 V 145 H 46" fill="none" stroke="#536d80" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<text x="322" y="808" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="14" fill="#41576a">业务回退或新热点，开启下一轮开发</text>
+<text x="49" y="854" font-family="Inter, PingFang SC, Hiragino Sans GB, Microsoft YaHei, sans-serif" font-weight="400" font-size="16" fill="#41576a">按需扩展：专职缺陷复现、并行搜索、异构设备池、跨任务知识检索、离线模型训练。</text>
+</svg>

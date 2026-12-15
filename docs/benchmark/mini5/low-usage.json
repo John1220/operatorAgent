@@ -1,0 +1,128 @@
+{
+  "8": {
+    "attempts": [
+      {
+        "request": null,
+        "usage": {
+          "charged": 0,
+          "confirmed": false,
+          "steps": [
+            null
+          ]
+        },
+        "end": [
+          "error"
+        ]
+      },
+      {
+        "request": {
+          "model": "DeepSeek-V4.1-Flash-1017-Event",
+          "effort": "low",
+          "limit": 8192,
+          "bound": 13114
+        },
+        "usage": {
+          "charged": 9334,
+          "confirmed": true,
+          "steps": [
+            {
+              "inputTokens": 1142,
+              "outputTokens": 8192,
+              "totalTokens": 9334
+            }
+          ]
+        },
+        "end": [
+          "max-tokens"
+        ]
+      },
+      {
+        "request": {
+          "model": "DeepSeek-V4.1-Flash-1017-Event",
+          "effort": "low",
+          "limit": 32768,
+          "bound": 37757
+        },
+        "usage": {
+          "charged": 9652,
+          "confirmed": true,
+          "steps": [
+            {
+              "inputTokens": 1153,
+              "outputTokens": 8499,
+              "totalTokens": 9652
+            }
+          ]
+        },
+        "end": [
+          "completed"
+        ]
+      }
+    ],
+    "charged": 18986,
+    "source_hash": "43ff70736df5adebdec6c1ec329891d611c89f191085af473b2599ce2ce04285"
+  },
+  "24": {
+    "attempts": [
+      {
+        "request": null,
+        "usage": {
+          "charged": 0,
+          "confirmed": false,
+          "steps": [
+            null
+          ]
+        },
+        "end": [
+          "error"
+        ]
+      },
+      {
+        "request": {
+          "model": "DeepSeek-V4.1-Flash-1017-Event",
+          "effort": "low",
+          "limit": 8192,
+          "bound": 12935
+        },
+        "usage": {
+          "charged": 9295,
+          "confirmed": true,
+          "steps": [
+            {
+              "inputTokens": 1103,
+              "outputTokens": 8192,
+              "totalTokens": 9295
+            }
+          ]
+        },
+        "end": [
+          "max-tokens"
+        ]
+      },
+      {
+        "request": {
+          "model": "DeepSeek-V4.1-Flash-1017-Event",
+          "effort": "low",
+          "limit": 32768,
+          "bound": 37578
+        },
+        "usage": {
+          "charged": 16381,
+          "confirmed": true,
+          "steps": [
+            {
+              "inputTokens": 1088,
+              "outputTokens": 15293,
+              "totalTokens": 16381
+            }
+          ]
+        },
+        "end": [
+          "completed"
+        ]
+      }
+    ],
+    "charged": 25676,
+    "source_hash": "119341b27972fd753585fd0613b22e51272e1cf201540adb78948b05ad8461ab"
+  }
+}

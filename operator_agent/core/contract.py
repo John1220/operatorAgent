@@ -25,7 +25,7 @@ from typing import Any, Mapping, Optional
 
 # `BenchmarkCase` / `TensorSpec` 与 **case 身份** 同处一个模块（`bench_cases`）：身份与声明
 # 必须一起改，分两个模块迟早会漂。`case_key` 从这里**再导出**（`contract.case_key` 仍是合法
-# 名字 ⇒ verifier / conductor / tests 的老调用点一字不动；定义搬家的理由见 I94）。
+# 名字 ⇒ verifier / tests 的老调用点一字不动；定义搬家的理由见 I94）。
 from ..decide.bench_cases import (BenchmarkCase, BenchCaseError, TensorSpec,  # noqa: F401
                           case_key, cases_from_shapes, known_layouts)
 from ..decide.correctness import CorrectnessSuite, as_suite
@@ -151,6 +151,17 @@ class FrozenContract:
     # Appended for positional compatibility; None preserves old payload/hash.
     correctness_profile: Optional[str] = None
     reference_contract: Optional[ReferenceContract] = None
+    #: 冻结时实际生效的容差三元组 `{atol, rtol, rho}`（`tolerance.effective`）。**刻意不进
+    #: `content_dict`/hash**：它是 (声明, 判据实现版本) 的函数，进 hash 会让一次容差表升级
+    #: 改写所有历史 run 与预登记实验的契约身份。L2 全量比对优先用冻结值（`tolerance.l2_ruler`），
+    #: 现查表与它不符 ⇒ 拒判（`judge_tolerance_drift`）。None = 老契约（没冻结，退回现查）。
+    tolerance: Optional[dict] = None
+    #: 冻结的**框架验收判据** `{adapter?, min_forward_gain_pct?, warmup?, repeat?}`（闭合子键
+    #: 见 `task_declaration.FRAMEWORK_ACCEPT_KEYS`）。与 `tolerance` 相反：**声明了 ⇒ 进
+    #: `content_dict`/hash** —— 它是纯声明的判据（采用阈值/适配器/测量次数），能改就等于框架
+    #: 验收的尺子能改。`accept` 的运行时参数必须与它逐子键一致，否则 `framework_contract_drift`
+    #: 拒判。None = 未声明（老契约）⇒ `accept` 沿用运行时参数（向后兼容），且**不进 hash**。
+    framework_accept: Optional[dict] = None
 
     def content_dict(self) -> dict:
         """参与哈希的内容 (排除 hash 字段本身与 notes 这类说明性文字)。"""
@@ -190,6 +201,10 @@ class FrozenContract:
             d["case_weights"] = [[str(k), float(v)] for k, v in self.case_weights]
         if self.aggregate:
             d["aggregate"] = str(self.aggregate)
+        # 框架验收判据进 hash（同「空声明不进」纪律）：声明了 ⇒ 采用阈值/适配器/测量次数被钉死，
+        # 改一个字就是另一份判据；未声明（None）⇒ 不进，老契约 hash 一字不变。
+        if self.framework_accept:
+            d["framework_accept"] = dict(self.framework_accept)
         return d
 
     def case(self, key: str) -> Optional[BenchmarkCase]:
@@ -232,6 +247,9 @@ class FrozenContract:
         d = self.content_dict()
         d["hash"] = self.hash or self.compute_hash()
         d["notes"] = self.notes
+        # 冻结容差进落盘载荷（可复核），但**不进 hash**（见字段注释）。老契约无此格。
+        if self.tolerance is not None:
+            d["tolerance"] = dict(self.tolerance)
         return d
 
 
@@ -360,7 +378,7 @@ def freeze(kernel_type: str,
            case_weights=(),
            aggregate: str = "",
            cases=(), correctness_suite=None, correctness_profile=None,
-           reference_contract=None) -> FrozenContract:
+           reference_contract=None, tolerance=None, framework_accept=None) -> FrozenContract:
     """CONTRACT_LINT + 冻结。任何 validate 失败都抛 ContractError —— **失败关闭**。
 
     「不可判定就交还给人」(设计 §10.1 REJECT): 这里不猜默认值。缺数值语义的契约
@@ -440,6 +458,8 @@ def freeze(kernel_type: str,
         max_regression=tuple(sorted((str(k), float(v)) for k, v in (max_regression or ()))),
         case_weights=tuple(sorted((str(k), float(v)) for k, v in (case_weights or ()))),
         aggregate=str(aggregate or ""),
+        tolerance=dict(tolerance) if tolerance is not None else None,
+        framework_accept=dict(framework_accept) if framework_accept else None,
     )
     # 冻结后立刻写入 hash: 之后 as_dict() 用的就是这份
     return FrozenContract(
@@ -460,6 +480,8 @@ def freeze(kernel_type: str,
         case_weights=c.case_weights,
         aggregate=c.aggregate,
         notes=c.notes,
+        tolerance=c.tolerance,
+        framework_accept=c.framework_accept,
         hash=c.compute_hash(),
     )
 
@@ -506,6 +528,11 @@ def load_dict(payload: Mapping[str, Any]) -> FrozenContract:
             correctness_suite=payload.get("correctness_suite"),
             correctness_profile=payload.get("correctness_profile"),
             reference_contract=payload.get("reference_contract"),
+            # 老载荷没有这一格 ⇒ None（判定退回现查，与它冻结时的行为一致）。
+            tolerance=payload.get("tolerance"),
+            # 老载荷没有这一格 ⇒ None（accept 沿用运行时参数）。声明了 ⇒ 进 hash，
+            # 载荷自带 hash 与内容重算必须一致（下面的校验），否则就是判据被改写过。
+            framework_accept=payload.get("framework_accept"),
         )
     except (KeyError, TypeError, ValueError) as exc:
         raise ContractError(f"无法从载荷重建契约: {exc}") from exc
@@ -515,6 +542,27 @@ def load_dict(payload: Mapping[str, Any]) -> FrozenContract:
             f"载荷自带哈希 {str(claimed)[:12]}… 与内容重算 "
             f"{(c.hash or c.compute_hash())[:12]}… 不一致: 判据被改写过")
     return c
+
+
+def _effective_tolerance(precision: str, max_error: float) -> dict:
+    """冻结时实际生效的容差三元组。判定侧优先用它，而不是判定时现查表（见 FrozenContract.tolerance）。"""
+    from ..core import tolerance
+    atol, rtol, rho = tolerance.effective(precision, max_error)
+    return {"atol": float(atol), "rtol": float(rtol), "rho": float(rho)}
+
+
+def _frozen_framework_accept(raw) -> Optional[dict]:
+    """任务侧的框架验收判据 → 冻结进契约的规范化 dict（None = 未声明）。
+
+    复用声明层那一份闭合词表校验/规范化（`_framework_accept`），保证进入 hash 的值与
+    声明侧逐字一致（int↔float 这类规范化差异不会让同一份判据有两个 hash）。读不出来
+    就**失败关闭**成 `ContractError`，与契约其它 lint 同一个异常面。
+    """
+    from ..core.task_declaration import DeclarationError, _framework_accept
+    try:
+        return _framework_accept(raw)
+    except DeclarationError as exc:
+        raise ContractError(f"framework_accept 不可判定: {exc.detail}") from exc
 
 
 def freeze_from_task(task, *, dtype: Optional[str] = None,
@@ -583,7 +631,7 @@ def freeze_from_task(task, *, dtype: Optional[str] = None,
         # own its actual input names instead of making preflight impossible.
         from ..decide.correctness_profiles import PROFILE_VERSION, PROFILE_V2
         if (getattr(cons, "correctness_profile", None) in (PROFILE_VERSION, PROFILE_V2)
-                and kt in ("layernorm", "softmax", "relu")):
+                and kt in ("layernorm", "softmax", "log_softmax", "relu")):
             if any(len(shape) != 2 for shape in declared_shapes):
                 raise ContractError("默认单输入 profile 要求二维 shape")
             from ..decide.bench_cases import TensorSpec
@@ -630,4 +678,7 @@ def freeze_from_task(task, *, dtype: Optional[str] = None,
         correctness_suite=correctness_suite,
         correctness_profile=getattr(cons, "correctness_profile", None),
         reference_contract=getattr(cons, "reference_contract", None),
+        tolerance=(dict(atol=0.0, rtol=0.0, rho=1.0) if kt == 'swiglu'
+                   else _effective_tolerance(dtype_s, max_error)),
+        framework_accept=_frozen_framework_accept(getattr(cons, "framework_accept", None)),
     )

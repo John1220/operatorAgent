@@ -23,7 +23,9 @@ const KINDS = new Set([...TASK_EVENTS, ...JOB_EVENTS, ...BUDGET_EVENTS]);
 const OUTCOMES = new Set(["completed", "failed", "cancelled"]);
 const RESULTS = new Set(["none", "received", "unknown"]);
 const RESULT_REASONS = new Set(["receipt_absent", "invocation_mismatch", "invalid_timestamp", "stopped_before_receipt"]);
-const OPERATIONS = new Set(["verify", "bench", "profile", "repair"]);
+const OPERATIONS = new Set(["verify", "bench", "profile", "repair", "framework_accept",
+  "repro_observe", "repro_export", "training_repro",
+  "training_repro_select", "training_repro_verify"]);
 const TERMINAL = new Set(["completed", "failed", "cancelled"]);
 
 function validateSequence(events) {

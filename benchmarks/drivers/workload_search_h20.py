@@ -17,7 +17,6 @@ from types import SimpleNamespace
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT))
 from benchmarks.drivers import workload_decision_h20 as wd
-from operator_agent import Conductor, KernelDatabase
 from operator_agent.core.artifact_store import ArtifactStore
 from operator_agent.execute.budget import BudgetPlan
 from operator_agent.core.contract import case_key, freeze_from_task
@@ -26,6 +25,9 @@ from operator_agent.core.schemas import UnifiedSketch, TilingStrategy, Verificat
 from operator_agent.generate.search_objective import reading, validate_snapshot, results_dict
 from operator_agent.core.run_contract import atomic_json, audit_value, code_hash, digest, json_value, protocol_identity, load_checkpoint
 from operator_agent.decide.reference_contract import registered_reference, validate_receipt
+from operator_agent import KernelDatabase
+from operator_agent.core.contract import load_dict
+from operator_agent.core.report import build_report
 
 
 def parser():
@@ -247,6 +249,7 @@ def audit(artifact, rounds, trace, plan, generated, corpus):
                 selected_round=artifact.metadata['candidate_selection']['selected_round'],
                 stop=artifact.metadata['stop'],budget=artifact.metadata['budget'],
                 decision=artifact.benchmark_data.get('implementation_decision'),bandit=artifact.metadata['bandit'])
+from benchmarks._retired import LegacyInnerLoopRetired
 
 
 def run(args):
@@ -264,6 +267,7 @@ def run(args):
     if not args.execute:
         atomic_json(root/'summary.json',summary);return 0
     backend=None;rounds=[];generated=[];art=None
+    retired=False
     log_keys=('OPERATOR_AGENT_LOG_DIR','OPERATOR_AGENT_LOG_KEEP')
     previous={k:os.environ.get(k) for k in log_keys}
     os.environ.update(OPERATOR_AGENT_LOG_DIR=str(root/'logs'),OPERATOR_AGENT_LOG_KEEP='10000')
@@ -278,12 +282,13 @@ def run(args):
         xs=[wd.primary(s) for s in wd.LARGE]
         if [case_key(x) for x in xs]!=plan['supplied_cases']:raise ValueError('actual inputs differ from frozen plan')
         corpus=root/'corpus'/'kernel_db.jsonl'
-        c=Conductor(backend=backend,kernel_db=KernelDatabase(str(corpus),persist_retrievals=False),
-            failure_db=FailureDatabase(str(root/'failures'/'failure_db.jsonl')),use_coder_pipeline=False,
-            max_optimize_rounds=3,heartbeat_interval=1,budget=budget,
-            cuda_ruler_profile_path=args.cuda_ruler_profile,
-            cuda_calibration_identity_hash=plan['controls']['cuda_calibration']['identity_hash'])
-        c.store.output_dir=root/'artifacts'
+        # 2026-12-08：旧内层循环退役。这里原来是一句 `Conductor(...)`，它的主循环
+        # （多轮搜索 / 修复 / 决赛选择）**没有**替代实现：host 路径是产品面的替代，
+        # 但它不是这个驱动能直接复用的编排层。于是显式停下，而不是静默把「三轮搜索」
+        # 换成「跑一轮」—— 后者会让读数测的不再是原来那个东西。
+        # 前半段（计划冻结、准备、输入分配、claim、清理、留痕）仍然活着、仍有守卫。
+        # 见 benchmarks/_retired.py。
+        raise LegacyInnerLoopRetired('workload_search_h20')
         c.designer.run=lambda *a,**k: UnifiedSketch(algorithm='layernorm',target_dsl='triton')
         def generate(*a,**k):
             check_plan(root/'plan.json',plan,t)
@@ -305,6 +310,10 @@ def run(args):
         durable=audit_durable(art,rounds,plan,task=t,input_sets=xs,controls=c._run_controls)
         summary.update(proof=proof,durable=durable,saved_dir=art.saved_dir)
         summary['errors']+=proof['errors']+durable['errors']
+    except LegacyInnerLoopRetired as exc:
+        retired=True
+        summary['status']='legacy_inner_loop_retired'
+        summary['errors'].append(str(exc))
     except (Exception,KeyboardInterrupt) as exc:
         summary['errors'].append(type(exc).__name__+': '+str(exc))
     finally:
@@ -318,7 +327,7 @@ def run(args):
         for key,old in previous.items():
             if old is None:os.environ.pop(key,None)
             else:os.environ[key]=old
-    summary['completed']=bool(not summary['errors'] and summary.get('durable',{}).get('completed')
+    summary['completed']=bool(not retired and not summary['errors'] and summary.get('durable',{}).get('completed')
         and summary['cleanup'] and summary['cleanup']['quiescent'] and summary['cleanup']['removed'] and len(rounds)==2)
     atomic_json(root/'summary.json',audit_value(summary));print(wd.dumps(summary),flush=True)
     return 0 if summary['completed'] else 1

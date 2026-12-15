@@ -1,8 +1,8 @@
-"""Independent accounting for on-demand NCU profiles.
+"""Independent accounting for NCU and NSYS profiles.
 
 Profiles are not verification dispatches: they never touch the host task's
 reservation budget or its independent final slot. This ledger is separate, is
-not reset by resume, counts failures/timeouts, and caps two profiles per task.
+not reset by resume, counts failures/timeouts, and caps two NCU and one NSYS profile per task.
 """
 from __future__ import annotations
 
@@ -75,13 +75,16 @@ class ProfileBudget:
         with _locked(self.run):
             value = self._load()
             entries = value['entries']
-            return dict(schema=SCHEMA, limit=MAX_PROFILES, used=len(entries),
-                        remaining=max(0, MAX_PROFILES - len(entries)),
+            traces = sum(e.get('kind') == 'nsys' for e in entries)
+            used = len(entries) - traces
+            return dict(schema=SCHEMA, limit=MAX_PROFILES, used=used,
+                        nsys_remaining=1 - traces, nsys_used=traces,
+                        remaining=max(0, MAX_PROFILES - used),
                         in_flight=sum(entry['status'] == 'reserved' for entry in entries),
                         max_wall_s=MAX_WALL_S, entries=entries)
 
     def reserve(self, *, timeout_s, owner_invocation_id=None, lease_host=None,
-                lease_gpu_uuid=None):
+                lease_gpu_uuid=None, kind="ncu"):
         if owner_invocation_id is not None and not valid_invocation(owner_invocation_id):
             raise ProfileBudgetError('profile_reservation', 'invalid owner invocation')
         timeout_s = min(MAX_WALL_S, max(1.0, float(timeout_s)))
@@ -101,10 +104,12 @@ class ProfileBudget:
                 if any(entry['status'] == 'reserved' for entry in entries):
                     raise ProfileBudgetError('profile_in_flight',
                                              'another profile is still in flight')
-                if len(entries) >= MAX_PROFILES:
+                limit = 1 if kind == 'nsys' else MAX_PROFILES
+                if kind not in ('ncu', 'nsys') or sum(
+                        e.get('kind', 'ncu') == kind for e in entries) >= limit:
                     raise ProfileBudgetError('profile_budget',
-                                             f'profile budget exhausted ({MAX_PROFILES} per task)')
-                entry = dict(id=len(entries) + 1, status='reserved', timeout_s=timeout_s,
+                                             f'profile budget exhausted ({limit} per task)')
+                entry = dict(id=len(entries) + 1, kind=kind, status='reserved', timeout_s=timeout_s,
                              started_epoch=time.time(), receipt=None, error=None, wall_s=None,
                              owner_invocation_id=owner_invocation_id, lease_owner=lease_owner,
                              lease_key=lease.get('machine_key'), cleanup=None)

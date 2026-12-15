@@ -1,0 +1,21 @@
+{
+  "wheel": "6dbf49522cf24d7d93a94895cfa827174982d0e21a775fadf10e776e027b56eb",
+  "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+  "alias_refused": true,
+  "windows": [
+    "installed-60030f8fa9214321a3c0bb5868755f23",
+    "installed-b2af82589a204cd8b580f98b8b6c64d0",
+    "installed-ab6b4acc98ef4fd7b2577f361c0309d2"
+  ],
+  "ssh_disconnect": {
+    "window": "w3",
+    "exit_code": 255,
+    "original_lease": "installed-ab6b4acc98ef4fd7b2577f361c0309d2",
+    "redispatched": false,
+    "recovery": "manual wait for original PID exit and fetch original results.jsonl"
+  },
+  "injected_ssh_255": {
+    "remote_witness_lines": 1,
+    "gpu": false
+  }
+}

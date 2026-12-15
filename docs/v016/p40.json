@@ -1,0 +1,1045 @@
+{
+  "source_hash": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+  "environment": {
+    "torch": "2.14.0+cu130",
+    "triton": "3.8.0",
+    "gpu": "NVIDIA H20",
+    "seed": 1640
+  },
+  "timing": [
+    {
+      "length": 4096,
+      "causal": false,
+      "sessions": [
+        {
+          "sdpa_us": 1038.3419692516327,
+          "triton_us": 1137.9090249538422,
+          "ratio": 0.9125470505584203,
+          "p10": 0.9119502189593686,
+          "p90": 0.9128088303338021,
+          "max_abs": 6.103515625e-05,
+          "batch_size": 8
+        },
+        {
+          "sdpa_us": 1038.5819971561432,
+          "triton_us": 1137.961983680725,
+          "ratio": 0.9128430741906153,
+          "p10": 0.9122651498222213,
+          "p90": 0.9130601997278325,
+          "max_abs": 6.103515625e-05,
+          "batch_size": 8
+        },
+        {
+          "sdpa_us": 1039.2019748687744,
+          "triton_us": 1139.1209661960602,
+          "ratio": 0.9124485729316809,
+          "p10": 0.9115605568896508,
+          "p90": 0.913208844806927,
+          "max_abs": 6.103515625e-05,
+          "batch_size": 8
+        }
+      ],
+      "sdpa_us": 1038.5819971561432,
+      "triton_us": 1137.961983680725,
+      "ratio": 0.9125470505584203
+    },
+    {
+      "length": 4096,
+      "causal": true,
+      "sessions": [
+        {
+          "sdpa_us": 598.922997713089,
+          "triton_us": 644.1609859466553,
+          "ratio": 0.9297672510229329,
+          "p10": 0.9289378263628857,
+          "p90": 0.9305349224638443,
+          "max_abs": 0.00048828125,
+          "batch_size": 8
+        },
+        {
+          "sdpa_us": 599.1850048303604,
+          "triton_us": 644.3560123443604,
+          "ratio": 0.9297901821722097,
+          "p10": 0.9282113263475441,
+          "p90": 0.930696401663939,
+          "max_abs": 0.00048828125,
+          "batch_size": 8
+        },
+        {
+          "sdpa_us": 599.5720028877258,
+          "triton_us": 644.7210013866425,
+          "ratio": 0.9301242045886502,
+          "p10": 0.9282269965529067,
+          "p90": 0.9312739157407934,
+          "max_abs": 0.00048828125,
+          "batch_size": 8
+        }
+      ],
+      "sdpa_us": 599.1850048303604,
+      "triton_us": 644.3560123443604,
+      "ratio": 0.9297901821722097
+    },
+    {
+      "length": 2048,
+      "causal": false,
+      "sessions": [
+        {
+          "sdpa_us": 301.57599598169327,
+          "triton_us": 331.09499514102936,
+          "ratio": 0.9107824254050738,
+          "p10": 0.9104397583252611,
+          "p90": 0.9113882128745523,
+          "max_abs": 0.0001220703125,
+          "batch_size": 16
+        },
+        {
+          "sdpa_us": 301.7349988222122,
+          "triton_us": 331.0755044221878,
+          "ratio": 0.9116489018819602,
+          "p10": 0.9100385264737157,
+          "p90": 0.9142717234149685,
+          "max_abs": 0.0001220703125,
+          "batch_size": 16
+        },
+        {
+          "sdpa_us": 302.18150466680527,
+          "triton_us": 331.7134976387024,
+          "ratio": 0.9103843284151542,
+          "p10": 0.9074277974312397,
+          "p90": 0.912778664850018,
+          "max_abs": 0.0001220703125,
+          "batch_size": 16
+        }
+      ],
+      "sdpa_us": 301.7349988222122,
+      "triton_us": 331.09499514102936,
+      "ratio": 0.9107824254050738
+    },
+    {
+      "length": 2048,
+      "causal": true,
+      "sessions": [
+        {
+          "sdpa_us": 182.99350142478943,
+          "triton_us": 198.50149750709534,
+          "ratio": 0.9218145084059451,
+          "p10": 0.9208614145123771,
+          "p90": 0.9237164940148604,
+          "max_abs": 0.00048828125,
+          "batch_size": 16
+        },
+        {
+          "sdpa_us": 182.99850076436996,
+          "triton_us": 198.34650307893753,
+          "ratio": 0.9228277079396601,
+          "p10": 0.9210309483693632,
+          "p90": 0.924386719871413,
+          "max_abs": 0.00048828125,
+          "batch_size": 16
+        },
+        {
+          "sdpa_us": 183.1434965133667,
+          "triton_us": 198.6914984881878,
+          "ratio": 0.9213355783376924,
+          "p10": 0.9203902062666509,
+          "p90": 0.9235075772087449,
+          "max_abs": 0.00048828125,
+          "batch_size": 16
+        }
+      ],
+      "sdpa_us": 182.99850076436996,
+      "triton_us": 198.50149750709534,
+      "ratio": 0.9218145084059451
+    },
+    {
+      "length": 1024,
+      "causal": false,
+      "sessions": [
+        {
+          "sdpa_us": 80.41574992239475,
+          "triton_us": 87.43900060653687,
+          "ratio": 0.9197120975110049,
+          "p10": 0.91798099744796,
+          "p90": 0.9206825264470663,
+          "max_abs": 0.0001220703125,
+          "batch_size": 32
+        },
+        {
+          "sdpa_us": 80.84224909543991,
+          "triton_us": 87.30600029230118,
+          "ratio": 0.9257353875255643,
+          "p10": 0.9247231581835738,
+          "p90": 0.9270413859399473,
+          "max_abs": 0.0001220703125,
+          "batch_size": 32
+        },
+        {
+          "sdpa_us": 80.89775033295155,
+          "triton_us": 87.42699958384037,
+          "ratio": 0.9249656337366717,
+          "p10": 0.9227841732646459,
+          "p90": 0.9265477270291529,
+          "max_abs": 0.0001220703125,
+          "batch_size": 32
+        }
+      ],
+      "sdpa_us": 80.84224909543991,
+      "triton_us": 87.42699958384037,
+      "ratio": 0.9249656337366717
+    },
+    {
+      "length": 1024,
+      "causal": true,
+      "sessions": [
+        {
+          "sdpa_us": 66.34725071489811,
+          "triton_us": 70.90775109827518,
+          "ratio": 0.9349440265241037,
+          "p10": 0.932334693068291,
+          "p90": 0.9377938465630737,
+          "max_abs": 0.000244140625,
+          "batch_size": 32
+        },
+        {
+          "sdpa_us": 66.31499901413918,
+          "triton_us": 70.82750275731087,
+          "ratio": 0.9367633833111801,
+          "p10": 0.9353118477369365,
+          "p90": 0.9388325473340287,
+          "max_abs": 0.00048828125,
+          "batch_size": 32
+        },
+        {
+          "sdpa_us": 66.40799902379513,
+          "triton_us": 70.96875086426735,
+          "ratio": 0.9353520850518069,
+          "p10": 0.9332567310900834,
+          "p90": 0.9376502235266075,
+          "max_abs": 0.00048828125,
+          "batch_size": 32
+        }
+      ],
+      "sdpa_us": 66.34725071489811,
+      "triton_us": 70.90775109827518,
+      "ratio": 0.9353520850518069
+    }
+  ],
+  "ncu": [
+    {
+      "causal": false,
+      "target": "SDPA",
+      "csv_hash": "9d242bf86bd44c3adb95a47a81845f2e30a6904809dad5ac7094aa0504a54da3",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 78,
+        "block_threads": 384,
+        "sm_count": 78,
+        "sm_throughput_pct": 91.91,
+        "dram_throughput_pct": 1.82,
+        "tensor_active_pct": 22.98,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_1_64x128x128_4x1x1_cga1x1x1_kernel0_0",
+        "grid": "(78, 1, 1)",
+        "block": "(384, 1, 1)",
+        "stream": "7",
+        "duration_ns": 1032064.0,
+        "duration_ms": 1.032064,
+        "dram_read_bytes": 50359040.0,
+        "dram_write_bytes": 25149184.0,
+        "l2_read_sectors": 16040847.0,
+        "l2_write_sectors": 788563.0,
+        "l2_read_bytes": 513307104.0,
+        "l2_write_bytes": 25234016.0,
+        "l2_hit_pct": 91.24,
+        "warps_pct": 14.06,
+        "long_scoreboard_pct": 11.5,
+        "registers_per_thread": 168,
+        "shared_memory_bytes_per_block": 233472.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 5,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 9,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 5,
+          "blocks": 32,
+          "barriers": 9
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": false,
+      "target": "Triton",
+      "csv_hash": "d8525e78eff175b73071403979ebb38cbce7bc6567edd605cd84687728fa08b3",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 512,
+        "block_threads": 256,
+        "sm_count": 78,
+        "sm_throughput_pct": 84.24,
+        "dram_throughput_pct": 1.21,
+        "tensor_active_pct": 21.06,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "_attn_fwd",
+        "grid": "(32, 16, 1)",
+        "block": "(256, 1, 1)",
+        "stream": "7",
+        "duration_ns": 1133088.0,
+        "duration_ms": 1.133088,
+        "dram_read_bytes": 46141696.0,
+        "dram_write_bytes": 8891392.0,
+        "l2_read_sectors": 31072107.0,
+        "l2_write_sectors": 788366.0,
+        "l2_read_bytes": 994307424.0,
+        "l2_write_bytes": 25227712.0,
+        "l2_hit_pct": 93.76,
+        "warps_pct": 12.49,
+        "long_scoreboard_pct": 7.8,
+        "registers_per_thread": 246,
+        "shared_memory_bytes_per_block": 164864.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 8,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 32,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 8,
+          "blocks": 32,
+          "barriers": 32
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": true,
+      "target": "SDPA",
+      "csv_hash": "c935025223a2ee247009bf7601569a2c39f07b37f4278611dc0d21b3fee2acce",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 78,
+        "block_threads": 384,
+        "sm_count": 78,
+        "sm_throughput_pct": 82.15,
+        "dram_throughput_pct": 3.16,
+        "tensor_active_pct": 20.54,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_1_64x128x128_4x1x1_cga1x1x1_kernel0_0",
+        "grid": "(78, 1, 1)",
+        "block": "(384, 1, 1)",
+        "stream": "7",
+        "duration_ns": 595488.0,
+        "duration_ms": 0.595488,
+        "dram_read_bytes": 50364928.0,
+        "dram_write_bytes": 25316864.0,
+        "l2_read_sectors": 17360975.0,
+        "l2_write_sectors": 789623.0,
+        "l2_read_bytes": 555551200.0,
+        "l2_write_bytes": 25267936.0,
+        "l2_hit_pct": 84.99,
+        "warps_pct": 14.06,
+        "long_scoreboard_pct": 11.39,
+        "registers_per_thread": 168,
+        "shared_memory_bytes_per_block": 233472.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 5,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 9,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 5,
+          "blocks": 32,
+          "barriers": 9
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": true,
+      "target": "Triton",
+      "csv_hash": "2a7d258c1606dc114bb18f736e76451f4296d12e1b4f1a7a9688764f6686f950",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 512,
+        "block_threads": 256,
+        "sm_count": 78,
+        "sm_throughput_pct": 76.63,
+        "dram_throughput_pct": 2.12,
+        "tensor_active_pct": 19.16,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "_attn_fwd",
+        "grid": "(32, 16, 1)",
+        "block": "(256, 1, 1)",
+        "stream": "7",
+        "duration_ns": 638368.0,
+        "duration_ms": 0.638368,
+        "dram_read_bytes": 44528896.0,
+        "dram_write_bytes": 9898240.0,
+        "l2_read_sectors": 17937931.0,
+        "l2_write_sectors": 788142.0,
+        "l2_read_bytes": 574013792.0,
+        "l2_write_bytes": 25220544.0,
+        "l2_hit_pct": 87.93,
+        "warps_pct": 12.49,
+        "long_scoreboard_pct": 7.62,
+        "registers_per_thread": 255,
+        "shared_memory_bytes_per_block": 164864.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 8,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 32,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 8,
+          "blocks": 32,
+          "barriers": 32
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": false,
+      "target": "SDPA",
+      "csv_hash": "dfa8413b8444730cfc738c3e8f8dc11a4e1e9110f87ddb33811cc344bc920a16",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 78,
+        "block_threads": 384,
+        "sm_count": 78,
+        "sm_throughput_pct": 91.85,
+        "dram_throughput_pct": 1.82,
+        "tensor_active_pct": 22.96,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_1_64x128x128_4x1x1_cga1x1x1_kernel0_0",
+        "grid": "(78, 1, 1)",
+        "block": "(384, 1, 1)",
+        "stream": "7",
+        "duration_ns": 1032672.0,
+        "duration_ms": 1.032672,
+        "dram_read_bytes": 50384640.0,
+        "dram_write_bytes": 25206528.0,
+        "l2_read_sectors": 16829761.0,
+        "l2_write_sectors": 788429.0,
+        "l2_read_bytes": 538552352.0,
+        "l2_write_bytes": 25229728.0,
+        "l2_hit_pct": 86.6,
+        "warps_pct": 14.06,
+        "long_scoreboard_pct": 11.49,
+        "registers_per_thread": 168,
+        "shared_memory_bytes_per_block": 233472.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 5,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 9,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 5,
+          "blocks": 32,
+          "barriers": 9
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": false,
+      "target": "Triton",
+      "csv_hash": "cfefee8e5ca8eabe0c462d578009724e98cea82512b20ce6cc0cd1ed246ee51d",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 512,
+        "block_threads": 256,
+        "sm_count": 78,
+        "sm_throughput_pct": 84.27,
+        "dram_throughput_pct": 1.22,
+        "tensor_active_pct": 21.07,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "_attn_fwd",
+        "grid": "(32, 16, 1)",
+        "block": "(256, 1, 1)",
+        "stream": "7",
+        "duration_ns": 1129728.0,
+        "duration_ms": 1.129728,
+        "dram_read_bytes": 46184448.0,
+        "dram_write_bytes": 9285120.0,
+        "l2_read_sectors": 30330660.0,
+        "l2_write_sectors": 822341.0,
+        "l2_read_bytes": 970581120.0,
+        "l2_write_bytes": 26314912.0,
+        "l2_hit_pct": 95.21,
+        "warps_pct": 12.49,
+        "long_scoreboard_pct": 7.82,
+        "registers_per_thread": 246,
+        "shared_memory_bytes_per_block": 164864.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 8,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 32,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 8,
+          "blocks": 32,
+          "barriers": 32
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": true,
+      "target": "SDPA",
+      "csv_hash": "e0a630a3832d301b6299b6570afc4504e27ca611fadef0fa83543497e0d5bc4c",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 78,
+        "block_threads": 384,
+        "sm_count": 78,
+        "sm_throughput_pct": 82.11,
+        "dram_throughput_pct": 3.16,
+        "tensor_active_pct": 20.53,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_1_64x128x128_4x1x1_cga1x1x1_kernel0_0",
+        "grid": "(78, 1, 1)",
+        "block": "(384, 1, 1)",
+        "stream": "7",
+        "duration_ns": 595008.0,
+        "duration_ms": 0.595008,
+        "dram_read_bytes": 50363136.0,
+        "dram_write_bytes": 25303040.0,
+        "l2_read_sectors": 17504258.0,
+        "l2_write_sectors": 820356.0,
+        "l2_read_bytes": 560136256.0,
+        "l2_write_bytes": 26251392.0,
+        "l2_hit_pct": 84.76,
+        "warps_pct": 14.06,
+        "long_scoreboard_pct": 11.39,
+        "registers_per_thread": 168,
+        "shared_memory_bytes_per_block": 233472.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 5,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 9,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 5,
+          "blocks": 32,
+          "barriers": 9
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": true,
+      "target": "Triton",
+      "csv_hash": "76e4848e857da4cba9a6573e45ce6e13cab40c646e145ce9e7a0d556717b643d",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 512,
+        "block_threads": 256,
+        "sm_count": 78,
+        "sm_throughput_pct": 76.63,
+        "dram_throughput_pct": 2.13,
+        "tensor_active_pct": 19.16,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "_attn_fwd",
+        "grid": "(32, 16, 1)",
+        "block": "(256, 1, 1)",
+        "stream": "7",
+        "duration_ns": 638528.0,
+        "duration_ms": 0.638528,
+        "dram_read_bytes": 44563200.0,
+        "dram_write_bytes": 10174208.0,
+        "l2_read_sectors": 18095849.0,
+        "l2_write_sectors": 789885.0,
+        "l2_read_bytes": 579067168.0,
+        "l2_write_bytes": 25276320.0,
+        "l2_hit_pct": 87.52,
+        "warps_pct": 12.49,
+        "long_scoreboard_pct": 7.63,
+        "registers_per_thread": 255,
+        "shared_memory_bytes_per_block": 164864.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 8,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 32,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 8,
+          "blocks": 32,
+          "barriers": 32
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": false,
+      "target": "SDPA",
+      "csv_hash": "f9d1210f6e056056d97feff41cbbe4fdbb9927e34da9861e23379f5f12ff3785",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 78,
+        "block_threads": 384,
+        "sm_count": 78,
+        "sm_throughput_pct": 92.09,
+        "dram_throughput_pct": 1.83,
+        "tensor_active_pct": 23.02,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_1_64x128x128_4x1x1_cga1x1x1_kernel0_0",
+        "grid": "(78, 1, 1)",
+        "block": "(384, 1, 1)",
+        "stream": "7",
+        "duration_ns": 1032960.0,
+        "duration_ms": 1.03296,
+        "dram_read_bytes": 50370560.0,
+        "dram_write_bytes": 25497088.0,
+        "l2_read_sectors": 15503183.0,
+        "l2_write_sectors": 788133.0,
+        "l2_read_bytes": 496101856.0,
+        "l2_write_bytes": 25220256.0,
+        "l2_hit_pct": 98.48,
+        "warps_pct": 14.06,
+        "long_scoreboard_pct": 11.49,
+        "registers_per_thread": 168,
+        "shared_memory_bytes_per_block": 233472.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 5,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 9,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 5,
+          "blocks": 32,
+          "barriers": 9
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": false,
+      "target": "Triton",
+      "csv_hash": "bfbf68fb3e726775911efcea69abc04ba72685f0452d6d8b22561ac4f0ca582e",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 512,
+        "block_threads": 256,
+        "sm_count": 78,
+        "sm_throughput_pct": 84.3,
+        "dram_throughput_pct": 1.21,
+        "tensor_active_pct": 21.07,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "_attn_fwd",
+        "grid": "(32, 16, 1)",
+        "block": "(256, 1, 1)",
+        "stream": "7",
+        "duration_ns": 1129664.0,
+        "duration_ms": 1.129664,
+        "dram_read_bytes": 46077184.0,
+        "dram_write_bytes": 8896256.0,
+        "l2_read_sectors": 30956701.0,
+        "l2_write_sectors": 788664.0,
+        "l2_read_bytes": 990614432.0,
+        "l2_write_bytes": 25237248.0,
+        "l2_hit_pct": 94.16,
+        "warps_pct": 12.49,
+        "long_scoreboard_pct": 7.9,
+        "registers_per_thread": 246,
+        "shared_memory_bytes_per_block": 164864.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 8,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 32,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 8,
+          "blocks": 32,
+          "barriers": 32
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": true,
+      "target": "SDPA",
+      "csv_hash": "8935987c4fa59fbf6ae8ac01d186e67f3ae8e8e20d882f9aa26cd17fa6ce4157",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 78,
+        "block_threads": 384,
+        "sm_count": 78,
+        "sm_throughput_pct": 82.27,
+        "dram_throughput_pct": 3.18,
+        "tensor_active_pct": 20.57,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_1_64x128x128_4x1x1_cga1x1x1_kernel0_0",
+        "grid": "(78, 1, 1)",
+        "block": "(384, 1, 1)",
+        "stream": "7",
+        "duration_ns": 594080.0,
+        "duration_ms": 0.59408,
+        "dram_read_bytes": 50422528.0,
+        "dram_write_bytes": 25672192.0,
+        "l2_read_sectors": 17252655.0,
+        "l2_write_sectors": 790065.0,
+        "l2_read_bytes": 552084960.0,
+        "l2_write_bytes": 25282080.0,
+        "l2_hit_pct": 86.25,
+        "warps_pct": 14.06,
+        "long_scoreboard_pct": 11.39,
+        "registers_per_thread": 168,
+        "shared_memory_bytes_per_block": 233472.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 5,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 9,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 5,
+          "blocks": 32,
+          "barriers": 9
+        },
+        "nvtx": ""
+      }
+    },
+    {
+      "causal": true,
+      "target": "Triton",
+      "csv_hash": "f667545a2eb5ebc4dcd59b9446504bdf24e1eecf5452a4f93321c5f1d9e77e27",
+      "diagnosis": {
+        "status": "observed",
+        "grid_underfilled": false,
+        "limiting_resources": [
+          "registers",
+          "shared_memory"
+        ],
+        "unavailable": [],
+        "experiments": [
+          {
+            "reason": "resident_block_limit",
+            "change": "reduce tile area or stages separately",
+            "check": "resident block ceiling and warps_pct rise without excess local traffic"
+          },
+          {
+            "reason": "test_memory_reuse",
+            "change": "vary tile reuse independently",
+            "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3"
+          }
+        ]
+      },
+      "counters": {
+        "grid_blocks": 512,
+        "block_threads": 256,
+        "sm_count": 78,
+        "sm_throughput_pct": 76.65,
+        "dram_throughput_pct": 2.12,
+        "tensor_active_pct": 19.16,
+        "local_load_sectors": 0.0,
+        "local_store_sectors": 0.0,
+        "invalid_metrics": {},
+        "kernel": "_attn_fwd",
+        "grid": "(32, 16, 1)",
+        "block": "(256, 1, 1)",
+        "stream": "7",
+        "duration_ns": 638240.0,
+        "duration_ms": 0.63824,
+        "dram_read_bytes": 44517120.0,
+        "dram_write_bytes": 9861632.0,
+        "l2_read_sectors": 18074077.0,
+        "l2_write_sectors": 789844.0,
+        "l2_read_bytes": 578370464.0,
+        "l2_write_bytes": 25275008.0,
+        "l2_hit_pct": 86.92,
+        "warps_pct": 12.49,
+        "long_scoreboard_pct": 7.72,
+        "registers_per_thread": 255,
+        "shared_memory_bytes_per_block": 164864.0,
+        "registers_limit_blocks_per_sm": 1,
+        "shared_memory_limit_blocks_per_sm": 1,
+        "warps_limit_blocks_per_sm": 8,
+        "block_limit_blocks_per_sm": 32,
+        "barriers_limit_blocks_per_sm": 32,
+        "occupancy_limit_blocks_per_sm": 1,
+        "resource_limits_blocks_per_sm": {
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 8,
+          "blocks": 32,
+          "barriers": 32
+        },
+        "nvtx": ""
+      }
+    }
+  ]
+}

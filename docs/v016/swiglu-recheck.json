@@ -1,0 +1,137 @@
+{
+  "tool_version": 33,
+  "wheel_sha256": "7b1e2009cc277ed1c8c631dc4911dbccb12fdc1a7b8d9cd322e5da7aad5c44e5",
+  "explore": {
+    "levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "source": "5cbbfa205da1c2b3f31619101e2be3492d373acc113b61bc438ac21facf01509",
+    "contract": "b6413b7ef8847fab62227854c934eecd12bdbb45be74d4ba6d84dfb636c0a2be",
+    "gpu": "GPU-13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+    "env": {
+      "backend": "SSHExecutor@h20(nvidia)",
+      "compute_capability": "9.0",
+      "device": "cuda",
+      "name": "NVIDIA H20",
+      "torch_version": "2.14.0+cu130",
+      "triton_version": "3.8.0"
+    },
+    "purpose": "explore",
+    "inputs": {
+      "swiglu-1024-decode": "ed298d19318a5a85db4994ab8a28d9a16e6304f499a9139a972cd60343436514",
+      "swiglu-1024-prefill": "45ba3325378395d1c104ab59118f85fbc1bdf0008266464f81d61442ea40b0f1",
+      "swiglu-128-decode": "0b0f46b14d0dc66de9fe49922f6b88538a2bad485b5fe3ed3269336fc6a7cea7",
+      "swiglu-128-prefill": "6fc5feedc2d37744626df5096c0d7373afb7c03d8fd21ccf5dd119400cae5142",
+      "swiglu-4096-decode": "fdbeba68de881509cc7329b09d2376f0affcad328f8d54d8a9f7fae884568c80",
+      "swiglu-4096-prefill": "6f7bc8027c55ba0f0e8911b486c4cc8770e4e812fe1132e5ba91118c538ac880"
+    },
+    "outputs": {
+      "swiglu-1024-decode": "f64e60c988fa5510f1c22dc60c17360529b1cd5172bcf9f9114431e7f1a8c318",
+      "swiglu-1024-prefill": "a8e248a3b0bd25d47c0ba8cfc8f9720b1cc7ed0f246cb79013417460e589ae92",
+      "swiglu-128-decode": "43fc64b54176b8a03cdb928fc5ed4b52be6b4c3414de608534e525a75f76018a",
+      "swiglu-128-prefill": "e94375c3d6561371713ce6db0ae8a4f460e0491eb03412f46c5d0d1823771e01",
+      "swiglu-4096-decode": "ce6bd43b3e08374f055949e535b70fa49761ad362c948af84b5065c345ea5a2d",
+      "swiglu-4096-prefill": "71a1b43019aaf7e4d59d9973f63c9d37c26a521dc054d3383bdc46bfda8fb6fc"
+    },
+    "benchmark": {
+      "baseline_time_ms": 0.091712,
+      "median_time_ms": 0.049216,
+      "speedup_vs_baseline": 1.8635,
+      "measurement_validity": "degraded",
+      "measurement_can_gate": true,
+      "measurement_can_persist": false,
+      "candidate_peak_memory_bytes": 50331648,
+      "baseline_peak_memory_bytes": 100663296,
+      "launch_floor_us": 20.24,
+      "dispersion_max_over_median": 3.2406
+    }
+  },
+  "final": {
+    "levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "source": "5cbbfa205da1c2b3f31619101e2be3492d373acc113b61bc438ac21facf01509",
+    "contract": "b6413b7ef8847fab62227854c934eecd12bdbb45be74d4ba6d84dfb636c0a2be",
+    "gpu": "GPU-13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+    "env": {
+      "backend": "SSHExecutor@h20(nvidia)",
+      "compute_capability": "9.0",
+      "device": "cuda",
+      "name": "NVIDIA H20",
+      "torch_version": "2.14.0+cu130",
+      "triton_version": "3.8.0"
+    },
+    "purpose": "final",
+    "inputs": {
+      "swiglu-1024-decode": "ed298d19318a5a85db4994ab8a28d9a16e6304f499a9139a972cd60343436514",
+      "swiglu-1024-prefill": "45ba3325378395d1c104ab59118f85fbc1bdf0008266464f81d61442ea40b0f1",
+      "swiglu-128-decode": "0b0f46b14d0dc66de9fe49922f6b88538a2bad485b5fe3ed3269336fc6a7cea7",
+      "swiglu-128-prefill": "6fc5feedc2d37744626df5096c0d7373afb7c03d8fd21ccf5dd119400cae5142",
+      "swiglu-4096-decode": "fdbeba68de881509cc7329b09d2376f0affcad328f8d54d8a9f7fae884568c80",
+      "swiglu-4096-prefill": "6f7bc8027c55ba0f0e8911b486c4cc8770e4e812fe1132e5ba91118c538ac880"
+    },
+    "outputs": {
+      "swiglu-1024-decode": "f64e60c988fa5510f1c22dc60c17360529b1cd5172bcf9f9114431e7f1a8c318",
+      "swiglu-1024-prefill": "a8e248a3b0bd25d47c0ba8cfc8f9720b1cc7ed0f246cb79013417460e589ae92",
+      "swiglu-128-decode": "43fc64b54176b8a03cdb928fc5ed4b52be6b4c3414de608534e525a75f76018a",
+      "swiglu-128-prefill": "e94375c3d6561371713ce6db0ae8a4f460e0491eb03412f46c5d0d1823771e01",
+      "swiglu-4096-decode": "ce6bd43b3e08374f055949e535b70fa49761ad362c948af84b5065c345ea5a2d",
+      "swiglu-4096-prefill": "71a1b43019aaf7e4d59d9973f63c9d37c26a521dc054d3383bdc46bfda8fb6fc"
+    },
+    "benchmark": {
+      "baseline_time_ms": 0.091072,
+      "median_time_ms": 0.049056,
+      "speedup_vs_baseline": 1.8565,
+      "measurement_validity": "degraded",
+      "measurement_can_gate": true,
+      "measurement_can_persist": false,
+      "candidate_peak_memory_bytes": 50331648,
+      "baseline_peak_memory_bytes": 100663296,
+      "launch_floor_us": 20.24,
+      "dispersion_max_over_median": 3.3725
+    }
+  },
+  "holdout": {
+    "levels": {
+      "L1": true,
+      "L2": true
+    },
+    "source": "5cbbfa205da1c2b3f31619101e2be3492d373acc113b61bc438ac21facf01509",
+    "contract": "86b5b87ffe5f991ad1f896a78a2f682cee86ae7347200ab0d915a11b6e1226f0",
+    "gpu": "GPU-13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+    "env": {
+      "backend": "SSHExecutor@h20(nvidia)",
+      "compute_capability": "9.0",
+      "device": "cuda",
+      "name": "NVIDIA H20",
+      "torch_version": "2.14.0+cu130",
+      "triton_version": "3.8.0"
+    },
+    "purpose": "explore",
+    "inputs": {
+      "swiglu-1024-decode": "6ecd758e926a2b14366878265ab3375e8d9c8119ca113edfd2f161f2e61ddfd5",
+      "swiglu-1024-prefill": "798232464122f9910332a21ab44f60489826bbe116cdaac41b037f506c874dd0",
+      "swiglu-128-decode": "6a745986a9ca92411591f7de49a04ac476b3e944b966e80cf817ce8473213ea5",
+      "swiglu-128-prefill": "ffe4052329cb27ef29253cf1f0bf6385f2c93a43a7e5d3cd7a2bd18d92b24c2a",
+      "swiglu-4096-decode": "229be84c247251867c54c627a2bcc04a4d6379be3acd7ffd99c850571e4687b0",
+      "swiglu-4096-prefill": "6e4978370b198fd6ab13ccbca3416c5260bab1f7ba50f61620037c57c7c17f61"
+    },
+    "outputs": {
+      "swiglu-1024-decode": "447d25b02c31122ce0658737db72972efe47c93950aaa165027ecce79e26a4d4",
+      "swiglu-1024-prefill": "fba44451963229f16a3a72c2df06cf9a4ab3b5ce7e72b333bed6946af6b6730f",
+      "swiglu-128-decode": "a5285137a6183a528719b74fae42d5aad87cddb76439912207001833f23f78f6",
+      "swiglu-128-prefill": "a261d93a19328710e1058dd405d799e594b029084c148986b27a3f61d3c89d4c",
+      "swiglu-4096-decode": "d6af09b201e811f3d084bbb4ab032e883124ba54d309df193b1de47c7b1ec659",
+      "swiglu-4096-prefill": "27a77246f25658fb584aa41633e44cc29a2fe188c6758ddc155c7ce196217aed"
+    }
+  },
+  "validity_reasons": [
+    "launch 地板占实测时间 29.2% (> 10%): 判定可用, 但不得据此禁用配方或累计停滞",
+    "最慢样本是中位样本的 3.4 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+    "gate=1x4096x6144|up=1x4096x6144: launch 地板占实测时间 29.2% (> 10%): 判定可用, 但不得据此禁用配方或累计停滞; 最慢样本是中位样本的 3.4 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+  ]
+}

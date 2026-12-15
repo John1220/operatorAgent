@@ -1,0 +1,101 @@
+id,problem,grade,possible_op,shape,reason,forward_end,sha256
+1,1_Square_matrix_multiplication_,A,matmul,"[4096, 4096, 4096]",已有专用导出和上游评测入口,"return torch.matmul(A, B)",7626d611b8f2c97a71ae40d731da8cb7ba067dc43cc2f3e8185ad85c68533f30
+2,2_Standard_matrix_multiplication_,B,matmul,"[2048, 4096, 8192]",可声明形状，需接原题输入、ModelNew 和独立评分,"return torch.matmul(A, B)",136a33c4d598d07cd7931ef8c0eff4e683c221af6fc43c2d89b6632d3f9902a0
+3,3_Batched_matrix_multiplication,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.bmm(A, B)",310fb3bdf4f69ea178a5b5868bf204e83196cba71e4750be3fbbcb68b78d37f7
+4,4_Matrix_vector_multiplication_,B,matmul,"[2048, 1, 1048576]",可声明形状，需接原题输入、ModelNew 和独立评分,"return torch.matmul(A, B)",5f1476dfcbd291f393d469a2645ff628f1e393bd720c2fe36d5fa4f9181dd8a1
+5,5_Matrix_scalar_multiplication,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,return A * s,f4d52425a8f72b4b22375494064f2ab1675e2caf29376c47a102211ce66d6987
+6,6_Matmul_with_large_K_dimension_,B,matmul,"[256, 256, 524288]",可声明形状，需接原题输入、ModelNew 和独立评分,"return torch.matmul(A, B)",18287323c43d000af0eaf384d8e142424182fb48e17cc317fc7009bb345bd7b0
+7,7_Matmul_with_small_K_dimension_,B,matmul,"[32768, 32768, 64]",可声明形状，需接原题输入、ModelNew 和独立评分,"return torch.matmul(A, B)",66b12b830db873ab706900ffb52abd9fa43321829eee40a27d395441db2f2966
+8,8_Matmul_with_irregular_shapes_,B,matmul,"[8205, 5921, 2949]",可声明形状，需接原题输入、ModelNew 和独立评分,"return torch.matmul(A, B)",717f98e135d8c11b5005bd869b36843960de2c06151beb3d7dd6a760a987223c
+9,9_Tall_skinny_matrix_multiplication_,B,matmul,"[32768, 32768, 32]",可声明形状，需接原题输入、ModelNew 和独立评分,"return torch.matmul(A, B)",06a133f60f0d704b70014b210031e3937d7a183c90ea11800357ce6b55c89c18
+10,10_3D_tensor_matrix_multiplication,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.matmul(A, B)",bd4013a4d5563e3a0a7da6c055dd9c83fbedb5fdd2842e8610a84a510f75e0af
+11,11_4D_tensor_matrix_multiplication,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.einsum('bijl,lk->bijk', A, B)",f4e0b2e7721b68c8cf3d7109ae24690b0761eb01c79601f4330bbeffe8471bc8
+12,12_Matmul_with_diagonal_matrices_,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,return A.unsqueeze(1) * B,868bc16b165dd00232690d06ff7f50578ee64769b16b9c53b7069b2df1b36cf3
+13,13_Matmul_for_symmetric_matrices,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.matmul(A, B)",5ee7c49134f3ed1d0af9a54ddcb3c00f57c91e1e3d28f1c1c9bbeb79e448c9cb
+14,14_Matmul_for_upper_triangular_matrices,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.triu(torch.matmul(A, B))",b661589687579a277b660c781f6f1e65921f7005e5fe85fb3de87e4cf9ea73aa
+15,15_Matmul_for_lower_triangular_matrices,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.tril(torch.matmul(A, B))",eb1491ef5450d332f680c390e23fb6bed47bb09702f0027168ce5b121b6077d3
+16,16_Matmul_with_transposed_A,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.matmul(A.T, B)",d3b2abe010f0732a889c8ccf21ac56885e7e013957a421c197de3681d56b4be9
+17,17_Matmul_with_transposed_B,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.matmul(A, B.T)",00ef34b7e76d97b7cc95599fd2ff93d4d90f53c348fcc3c4cb657c2126f026b1
+18,18_Matmul_with_transposed_both,C,,,需适配批次、转置、结构化输入或非标准矩乘语义,"return torch.matmul(A.T, B.T)",58f61b728890855d009329dbdbd0da4ac7d9390e46f7199b27dc353dd512ad19
+19,19_ReLU,B,relu,"[4096, 393216]",可声明形状，需接原题输入、ModelNew 和独立评分,return torch.relu(x),cbbfc9409662168ee7a5d3e7f7a59bf56e0faf9d763197e7f6a41fb5942dd63a
+20,20_LeakyReLU,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.nn.functional.leaky_relu(x, negative_slope=self.negative_slope)",5dea58d2392f446e0139e6cfb58bec3a1ac23cee90bb5c3e8a6ddab2909b7fbf
+21,21_Sigmoid,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return torch.sigmoid(x),8f3ae78284ddd70b5c2fff66e066e967780245dee262fbf8cd2432498833796a
+22,22_Tanh,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return torch.tanh(x),8d47a07cbd045c944bb0bbd613e9375ca8032f7062e36f7a5d3c427c30e88490
+23,23_Softmax,B,softmax,"[4096, 393216]",可声明形状，需接原题输入、ModelNew 和独立评分,"return torch.softmax(x, dim=1)",c9fa418447f2d64d5aeb4763d817137c1cb5a6b411a580f0b6291a7b29301d75
+24,24_LogSoftmax,B,log_softmax,"[4096, 393216]",可声明形状，需接原题输入、ModelNew 和独立评分,"return torch.log_softmax(x, dim=self.dim)",2aa5cac0c12474ed17fad018fee6ccbb09ca7d200ece7981bb8a608200b81fb8
+25,25_Swish,C,silu,"[4096, 393216]",需核对公式、精度或注意力参数与参考语义,return x * torch.sigmoid(x),dbc25cc89be043065594c2882809b129a442af34ecdc280b9be2bc04597d653a
+26,26_GELU_,C,gelu,"[4096, 393216]",需核对公式、精度或注意力参数与参考语义,return torch.nn.functional.gelu(x),6c08367ffb8a4153714fb8390ece47d8f0294f9e2152245840f3a9764ac8b69b
+27,27_SELU_,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return torch.selu(x),21aad8c91144bee2c507d134ffc9c365d555a6035dfea71e3044a9cdad8adf99
+28,28_HardSigmoid,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return torch.nn.functional.hardsigmoid(x),fc773884c6c52af0fd6d41c610ca5bd15f66c4c47f0d4e9fad24564afea4c50a
+29,29_Softplus,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return torch.nn.functional.softplus(x),dadaed23e8f0194fc4840b5af4d10d397f96f2034eca0e36653078b270ce8539
+30,30_Softsign,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return x / (1 + torch.abs(x)),1c7b8e7dd71284dbfbcc33bf87b94c962b3cca6da90bbd2b5c5e8900b1354a75
+31,31_ELU,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return F.elu(x, alpha=self.alpha)",295e84c51758555d26571f14353c8c4a02a1c7eb213406129e6ea601385e6fd8
+32,32_HardTanh,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return F.hardtanh(x, min_val=-1.0, max_val=1.0)",b73a2ed250f2d9fec69a5899ddae3a15f41a9225b73a20ef6de5b8f8ef05fcf5
+33,33_BatchNorm,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.bn(x),0b7f5ca58d6ec76a6faef2f583fa84ab2c14c0bfd09e7faf8c6289187a56cfc4
+34,34_InstanceNorm,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.inorm(x),2e0d8b3c14a731ba9051a7487949e6bcb52e36eee6b707499cdc670332aedcad
+35,35_GroupNorm_,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.gn(x),e4462f85b3eaadd05bdce8655305f5bcddc49dd31ef0a3bba1b85a1cbb2d19bb
+36,36_RMSNorm_,C,,,需适配四维归一化轴、参数和输入布局,return x / rms,8f6ee1b9ee212f3cee1069eff2b7935482713c99596b1024801868065e5a2b1d
+37,37_FrobeniusNorm_,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return x / norm,cf45f93a2a75102fdcc78a77833cbf6a2f40080fec5c7437ff1471b4092360ba
+38,38_L1Norm_,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return x / torch.mean(torch.abs(x), dim=1, keepdim=True)",02d29f98ba28001a4274fe713bf0b985ffc088aef1e83581ad11e4dbe239dfda
+39,39_L2Norm_,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return x / torch.norm(x, p=2, dim=1, keepdim=True)",fb8153fbe2a50679fcbbc3114f46c4157547138679fb6ecbabec0497e90a55c3
+40,40_LayerNorm,C,,,需适配四维归一化轴、参数和输入布局,return self.ln(x),8d975d7cee6946513dcfb6ba84c971e53a890f9d9c6f0a4fb828904941f25975
+41,41_Max_Pooling_1D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.maxpool(x),65bbc7b4b8c999990dacd9be04823886fecfec981a5d7484ddcf53302b04584d
+42,42_Max_Pooling_2D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.maxpool(x),615a5a6d6baa0d13774cc17b305dd0588625e13a829bdef16395f5cd101e06bc
+43,43_Max_Pooling_3D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.maxpool(x),c684de6a8afdb3e555952e692f07744531394f2ccd8ea5f34b68793f7f71b709
+44,44_Average_Pooling_1D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.avg_pool(x),2c55c057fff2439d7bf30ad1cd33b9e72da6b9996cfc2f2bbde981e114a5b774
+45,45_Average_Pooling_2D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.avg_pool(x),3abae4a4776630cc55e066f3878c268e9338b4a936d50a38d8bd62d3bdefe1ba
+46,46_Average_Pooling_3D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.avg_pool(x),bb683a01c421e1e289b7cd765a7c199317984f4fccad885e69acf32fa97ce3d3
+47,47_Sum_reduction_over_a_dimension,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.sum(x, dim=self.dim, keepdim=True)",537d2ff381740bdb54b5208f82187564f6733a30df918edbbf7a49d64bef17ab
+48,48_Mean_reduction_over_a_dimension,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.mean(x, dim=self.dim)",5fedf7c91096731d6d0edf00ade5b31b835c07e39be159512446fb4479fd5b35
+49,49_Max_reduction_over_a_dimension,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.max(x, dim=self.dim)[0]",12982f0f62a711d355a4f037edff6b92581032bec387e5b40f3e0d8c384f9b9f
+50,50_conv_standard_2D__square_input__square_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return x,86ecad0e77b2c9f81d6c171f1325e85f4f23ae9ad4410bbfd096fca62e84d673
+51,51_Argmax_over_a_dimension,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.argmax(x, dim=self.dim)",d6a2057c4c95a9737985b2b8ffda23595f812557c26a2263fec8edd594c61fbe
+52,52_Argmin_over_a_dimension,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.argmin(x, dim=self.dim)",e1764caddce33679126f225b4da455a95978be85ccf79a372e3ef549ee35ba8f
+53,53_Min_reduction_over_a_dimension,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.min(x, dim=self.dim)[0]",db0c4b3f62e99ffc3a2cacd10c919db886f49c6ec9d97b9fc1ce14ff1e0925a7
+54,54_conv_standard_3D__square_input__square_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv3d(x),98b074edf89802ed79b9b99c37d94eb1d781ab46037614390046ebf92a1f2f0d
+55,55_conv_standard_2D__asymmetric_input__square_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),47145a97c980da1d78d88da5b63d2c6aab9a4b172509f3b3663137865b9485ee
+56,56_conv_standard_2D__asymmetric_input__asymmetric_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),c04ef3c4088981e9d3547eed0a0620e8ede3d0af4bff935e4a3e7ba9ba9aa652
+57,57_conv_transposed_2D__square_input__square_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose2d(x),9e84df45806e4fa36bef9b8ef98f255d86470ff81735e9ee98d2c721634fde52
+58,58_conv_transposed_3D__asymmetric_input__asymmetric_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose3d(x),1673075fe1a9d3fa00f625f0059011c9aa7aa864d8030311673dab91fb9b3564
+59,59_conv_standard_3D__asymmetric_input__square_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv3d(x),fc6c48ace0b1c31d0eedd3c9ff5eca70dd5c84c0b50b9ce01a27eb8df51ca684
+60,60_conv_standard_3D__square_input__asymmetric_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv3d(x),3f7204c138ec6d09c25c38f39be1d5b7f43f4fa5270d68fe0323ad9b3149ffb9
+61,61_conv_transposed_3D__square_input__square_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose3d(x),e60fffd91a6a43eeefb5069f4dd0f2316c7114f5bd3ca5264723b5d0531e9c76
+62,62_conv_standard_2D__square_input__asymmetric_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),033e91bf69225f07e61484d14450903e3d67e7cee1a119abd8b19d3e73a0c849
+63,63_conv_standard_2D__square_input__square_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),18b1d4ea7b3a52714f3607268b8a38b7457b2adcce2dc918bcdbf33cc267b463
+64,64_conv_transposed_1D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv1d_transpose(x),0ad1a7811c8916691ae516c366a1ac888b011cf5699dd8b2e2a569cbef697c75
+65,65_conv_transposed_2D__square_input__asymmetric_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose2d(x),5a2f6a47e83931e2c3d1e78cff3f6793415f963308ba0c2eb5c1a27596c3cfde
+66,66_conv_standard_3D__asymmetric_input__asymmetric_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv3d(x),649fc141b68b3cd3fa83cdd3dda9a0e02f0367eb0a8307fe7fbe8b5968a305eb
+67,67_conv_standard_1D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv1d(x),d0ddb9f06cbe48f3930a31062b12514fb23eb9bb23500160f1085f795044b205
+68,68_conv_transposed_3D__square_input__asymmetric_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose3d(x),eb318ee386ec2d3581938f4099366a8872936949104eabe312ec325ffdc0abbc
+69,69_conv_transposed_2D__asymmetric_input__asymmetric_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose2d(x),6014891f7ba7a66ef05c012ab98e086b042fc10ec8a2d6af4f89b00f95861095
+70,70_conv_transposed_3D__asymmetric_input__square_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose3d(x),8b56475485149dc43e7475f12434b687dbd9f05fa10738cf7595337aff7adff3
+71,71_conv_transposed_2D__asymmetric_input__square_kernel,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose2d(x),02bb0b2e7744eb4c7d6576e135400b03da21efa4b999cef2ab4e5a44f49fd295
+72,72_conv_transposed_3D_asymmetric_input_asymmetric_kernel___strided_padded_grouped_,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose3d(x),e157db716a0915aa5ce7a23dc4c4b249e856cba1980cfd21c335630577382dc1
+73,73_conv_transposed_3D_asymmetric_input_square_kernel__strided_padded__grouped,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose3d(x),4622db3c59f819c43af8ac286c1e5b52d5464d0a502745688fe07c5cac087a9a
+74,74_conv_transposed_1D_dilated,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv1d_transpose(x),25c5106ef9f520916e0d8e778aad984fc6e88008951f0c9458f90dec80976e5e
+75,75_conv_transposed_2D_asymmetric_input_asymmetric_kernel_strided__grouped____padded____dilated__,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose2d(x),1926419776cf1be2030acb76de1e4a78d3cb8b8f172ffa74786bf3947a4c2bca
+76,76_conv_standard_1D_dilated_strided__,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv1d(x),83736e4c38632e0f72bcba6b3b74065b2dba668913e1b1161f9b5ad8b37e64e3
+77,77_conv_transposed_3D_square_input_square_kernel___padded____dilated____strided__,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose3d(x),a16f0026c2249c9f6e3a151fbf3b42db29dd17640a0ef9f001cbd1d09d5f9444
+78,78_conv_transposed_2D_asymmetric_input_asymmetric_kernel___padded__,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose2d(x),0044003d489f732f5679fe7ea162d4a8a10a647503d097826b53fc3e255a8a51
+79,79_conv_transposed_1D_asymmetric_input_square_kernel___padded____strided____dilated__,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv1d_transpose(x),9e1baebd13c14f9b6883023e6ca7881f8d95aa529f01b4c95e54ad713295cc89
+80,80_conv_standard_2D_square_input_asymmetric_kernel___dilated____padded__,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),4706128a7dfef02da3d2ebb72874eb81db833c6b6369b5413d40985e8ad0ea39
+81,81_conv_transposed_2D_asymmetric_input_square_kernel___dilated____padded____strided__,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return self.conv_transpose2d(x),8f292796522673552a00abd3f89843964ea9e60b06770c4554c9cba602c3499e
+82,82_conv_depthwise_2D_square_input_square_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),23578d4c1257ee9c2b86ab8969eb91292aca2b9699ab15b2b72ea7e8d438078f
+83,83_conv_depthwise_2D_square_input_asymmetric_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),09f5690aceba6d92769440e5a2698a76aec7b1f45d63e3198af5884c4d40ea10
+84,84_conv_depthwise_2D_asymmetric_input_square_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),1af31dab803ef4f4e5b94f7bbe54260ef23930715610d1cbd8e7cdcd88e5c45c
+85,85_conv_depthwise_2D_asymmetric_input_asymmetric_kernel,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv2d(x),5538e14c57c791611e5e6a663cbed1051af510257a603100a25cbebc78b7a8aa
+86,86_conv_depthwise_separable_2D,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return x,cee48ffdb13900385835c6390154a3886bd9ad8b84154ae1d37f0148cd8feabe
+87,87_conv_pointwise_2D,C,,,Conv2d 有名称，缺通用形状布局及模块权重映射,return self.conv1d(x),5608fbde926998ce10992790b9c1b09a15481cbd005472b0ad54d70db41eb1d8
+88,88_MinGPTNewGelu,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return 0.5 * x * (1.0 + torch.tanh(math.sqrt(2.0 / math.pi) * (x + 0.044715 * torch.pow(x, 3.0))))",4c715023579e2edc7d7af2a6799ea6cb9ef1b9278670cfbe2d0e61d111003c4f
+89,89_cumsum,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.cumsum(x, dim=self.dim)",24eea19436dc41aa36ae3364b422d784c4f20175903f894e06beeb9cff15c02d
+90,90_cumprod,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.cumprod(x, dim=self.dim)",17408793b4846d75bef22fff5c2a16c7d836409eabc0476c8060f75183a64665
+91,91_cumsum_reverse,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.cumsum(x.flip(self.dim), dim=self.dim).flip(self.dim)",170f4bb30f01abdec9b149d78a816e66bdc93967253ade8244dca1b8372038fd
+92,92_cumsum_exclusive,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.cat((torch.zeros_like(x.select(self.dim, 0).unsqueeze(self.dim)), cumsum), dim=self.dim)",ec1551c196130f5d7fae707f0750016c35b988e76aa3f1657da4347f463ced86
+93,93_masked_cumsum,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.cumsum(x * mask, dim=self.dim)",8b1591c5c8242968acc0677a4a1308b7a704534724782c3858b4cb0b10828769
+94,94_MSELoss,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,return torch.mean((predictions - targets) ** 2),1bc23c8534d817cd5acff184eb8d3849f43b96b6dffcde6ab78a1c71a8fe64f3
+95,95_CrossEntropyLoss,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.nn.functional.cross_entropy(predictions, targets)",4cdfaaf1c2118369987c7a0c24b4487fee4bb90fdce50f592bded59cf61ae9bd
+96,96_HuberLoss,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.nn.functional.smooth_l1_loss(predictions, targets)",51a7c78a527206ba8da2b24cbbfd3c8a043146a9d690d4304c5e95a199425747
+97,97_ScaledDotProductAttention,C,attention,"[32, 32, 512, 1024]",需核对公式、精度或注意力参数与参考语义,return out,a07ca5135657c2ea29f7b7a66ec1815560858ad69fa88221bfc0f82bd5648091
+98,98_KLDivLoss,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.nn.functional.kl_div(torch.log(predictions), targets, reduction='batchmean')",ff13e10c26851cc7262cd993dd289ad21b18dbb1dd65bb2159d7052582b1ccd5
+99,99_TripletMarginLoss,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return self.loss_fn(anchor, positive, negative)",07fce40303b9ba5fdc3e5b6ae61c35ed47ac291e9e0f4e62c21a8ba2763cea0c
+100,100_HingeLoss,D,,,需新契约或自定义参考，当前通用形状路径未覆盖,"return torch.mean(torch.clamp(1 - predictions * targets, min=0))",8e7ab261247e266e1b765957db04ea6972ac5dc9544607c059848d2417d5d3a1

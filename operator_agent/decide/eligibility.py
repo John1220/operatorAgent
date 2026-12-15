@@ -484,7 +484,7 @@ def case_speedups(metrics, case_key_hint=None, speedup_hint=None) -> dict:
     数值（判据面读作「未量到」, 不是 0）。
 
     WHY 在资格层而不是评测侧（I95 搬家）: §16 收口之后，**评测侧的准入门**也要读这份账
-    （目标函数是判据），而门里的 `Verifier` 不该去 import 调用方的 `Conductor` —— 一个
+    （目标函数是判据），而门里的 `Verifier` 不该去 import 调用方的编排层 —— 一个
     事实一处生产，往判据方向搬。
     """
     ledger = metrics.get("cases")

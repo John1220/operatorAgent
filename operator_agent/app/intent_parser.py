@@ -261,7 +261,7 @@ class TestInputGenerator:
             return {"A": (rng.standard_normal((M, K)) * 0.1).astype(dtype),
                     "B": (rng.standard_normal((K, N)) * 0.1).astype(dtype)}
 
-        if task.constraints.correctness_profile is not None and kernel_type in ("relu", "softmax", "layernorm"):
+        if task.constraints.correctness_profile is not None and kernel_type in ("relu", "softmax", "log_softmax", "layernorm"):
             rows = matrix_dim[0] if matrix_dim else 128
             cols = matrix_dim[1] if matrix_dim and len(matrix_dim) == 2 else rows
             return {"X": rng.standard_normal((rows, cols)).astype(dtype)}

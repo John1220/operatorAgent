@@ -19,22 +19,27 @@ wheel 依赖 NumPy，正常安装会由包管理器解析并下载本机适用�
 
 ## 2. CLI 与 MCP 离线完整流程
 
-示例 `offline_smoke.py` 只用标准库驱动已安装包。它从独立工作目录运行 `python -I -m operator_agent` 或 MCP stdio server，明确固定 `backend=fake` 和 `fake.llm=fake`。每次选择一个不存在的新输出目录：
+示例 `offline_smoke.py` 只用标准库驱动已安装包。它从独立工作目录运行 `python -I -m operator_agent` 或 MCP stdio server，明确固定 `backend=fake`。每次选择一个不存在的新输出目录：
+
+> **2026-12-08 起接口变了**：旧内层循环退役后，写核回到外层模型，随包示例于是改成
+> **自己**准备任务、提交一份手写的核、读回判定（`prepare` → `verify` → `status`）。
+> 旧的 `--scenario success|correctness-repair|cancel` 三个变体（它们测的是内层循环
+> 自己生成、自己修复、自己取消）**不再存在**。决策与影响面见
+> [旧内层循环退役](../architecture/legacy-loop-retirement-20261208.md)。
 
 ```sh
 /absolute/path/to/v07-venv/bin/python /absolute/path/to/examples/v07/offline_smoke.py \
-  --entry cli --scenario success --output /absolute/path/to/new-cli-run
+  --entry cli --output /absolute/path/to/new-cli-run
 
 /absolute/path/to/v07-venv/bin/python /absolute/path/to/examples/v07/offline_smoke.py \
-  --entry mcp --scenario correctness-repair --output /absolute/path/to/new-mcp-repair
-
-/absolute/path/to/v07-venv/bin/python /absolute/path/to/examples/v07/offline_smoke.py \
-  --entry mcp --scenario cancel --output /absolute/path/to/new-mcp-cancel
+  --entry mcp --output /absolute/path/to/new-mcp-run
 ```
 
-成功及修复示例的预期终态是 `done`、L1/L2 通过、L3 不通过、`all_passed=false`。取消示例会等待 fake 编译进入阻塞后按本次 `invocation_id` 请求取消，再查询到 `cancelled`。MCP 示例保留 `initialize`、工具发现、调用和响应回执；CLI 示例保留原始 stdout/stderr 与退出码。
+预期终态是 host 任务的 `phase=awaiting_host`（还有探索额度）、L1/L2 通过、L3 不通过，
+`test_only=true`、`gpu_acceptance=false`，并且任务账本里记着一次完整 L2 通过。MCP 示例保留
+`initialize`、工具发现、调用和响应回执；CLI 示例保留原始 stdout/stderr 与退出码。
 
-`export/` 包含独立复制的 `code.py`、`report.md`、`status.json` 和内容哈希清单；取消任务可无终稿，只导出状态和清单。原始运行证据仍位于同一次输出目录的 `run/`，导出目录可独立查看。报告应保留 `FAKE / test_only` 标识；这些结果不能作为真实 GPU 编译、数值或性能资格。
+`export/` 包含独立复制的 `code.py`、`report.md`、`status.json` 和内容哈希清单。原始运行证据仍位于同一次输出目录的 `run/`，导出目录可独立查看。报告应保留 `FAKE / test_only` 标识；这些结果不能作为真实 GPU 编译、数值或性能资格。
 
 成功任务可将导出的终稿交给另一份新验证目录，检查独立终评入口。声明应与原任务一致；此调用只验证，不生成源码、不调用模型：
 
@@ -376,9 +381,9 @@ Python 3.12 开发环境现已独立安装 NumPy、Torch 和测试依赖；不�
 |---|---|---|
 | 干净 venv 安装 | `python3.12 -m venv --system-site-packages` + `pip install --no-deps <wheel>` | 安装成功；`pip check` = **No broken requirements found** |
 | 能力发现 | `operator-agent capabilities`（在 `/tmp` 下跑，排除源码树遮蔽） | `version=0.7.0rc2`、`tool_version=10`、`torch_installed=false`、`triton_installed=false`（控制面零第三方依赖，符合设计） |
-| 随包示例 · CLI 成功 | `examples/v07/offline_smoke.py --entry cli --scenario success` | `ok=true / phase=done / test_only=true / gpu_acceptance=false` |
-| 随包示例 · MCP 修复 | `--entry mcp --scenario correctness-repair` | `ok=true / phase=done` |
-| 随包示例 · MCP 取消 | `--entry mcp --scenario cancel` | `ok=true / phase=cancelled` |
+| 随包示例 · CLI 成功 | `examples/v07/offline_smoke.py --entry cli --scenario success`（**2026-12-08 前的旧接口**；现为 `--entry cli --output <新目录>`） | `ok=true / phase=done / test_only=true / gpu_acceptance=false` |
+| 随包示例 · MCP 修复 | `--entry mcp --scenario correctness-repair`（旧接口，现已移除） | `ok=true / phase=done` |
+| 随包示例 · MCP 取消 | `--entry mcp --scenario cancel`（旧接口，现已移除） | `ok=true / phase=cancelled` |
 | 导出物 | `export/` | `code.py` / `report.md` / `status.json` / `manifest.json` 四件齐备 |
 | 独立终评 | `prepare` + `verify --backend fake --code-file export/code.py`（零模型调用） | `L1✓ L2✓ L3✗`（fake 无性能资格），`execution_context.test_only=true`、`gpu_acceptance=false` |
 | 隔离 DSH profile | `DSH_HOME=<临时> dsh plugin add <tgz> --offline` → `--dump-config` → `remove` | 合成配置含 `mcp-operator` 与 `operator-tools` 两条入口；卸载成功 |

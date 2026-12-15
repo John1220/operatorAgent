@@ -22,8 +22,9 @@ FP32 算出的正确性套件成了脏值，只能在末尾再重算一遍兜住
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, replace
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
 from .schemas import Precision, SourceSpec, TaskComplexity
 
@@ -40,7 +41,9 @@ ALLOWED_DECLARATION_KEYS = frozenset({
     "dsl",
     "hardware",
     "framework",
+    "framework_accept",
     "min_speedup",
+    "attention_tail",
     "required_caps",
     "complexity",
     "notes",
@@ -58,23 +61,39 @@ DOCUMENTED_DEFAULTS = {
     "complexity": "medium",
 }
 
-#: **受支持**的精度。注意这不等于 `Precision` 枚举：枚举里有 bf16/int8，但本层没有
-#: 可用的正确性 profile，也不在公开工具契约里。两张表分开的后果是 `normalize` 会把
-#: bf16 标成可用、宿主照着回填、`prepare` 再拒 —— 所以这里只留一份，工具 schema 与
-#: 本模块都从它生成。
-SUPPORTED_PRECISIONS = ('fp32', 'fp16')
-
+# BF16 is conditional on the captured workload, including during normalization.
+SUPPORTED_PRECISIONS = ('fp32', 'fp16', 'bf16')
 _PRECISIONS = {name: Precision(name) for name in SUPPORTED_PRECISIONS}
+
+
+def _supports_precision(operator, precision, request):
+    if operator == 'swiglu':
+        return precision == 'bf16' and request == 'qwen3-swiglu-bf16-v1'
+    if precision == 'bf16':
+        return operator == 'rmsnorm' and request in (
+            'qwen3-rmsnorm-bf16-v1', 'qwen3-rmsnorm-bf16-v2', 'qwen3-rmsnorm-bf16-v3')
+    return precision in _PRECISIONS
+
+
 _COMPLEXITIES = {c.value: c for c in TaskComplexity}
 
 #: 硬件 → (compute_units, warp_size)。这是**确定的事实查表**, 不是对请求的解释:
 #: 同一个硬件名永远是同一组参数, 与 `request` 写了什么无关。它此前住在关键词解析器
 #: 里 (`IntentParser._hardware_cu/_hardware_warp`), 于是「不含关键词解析的构建路径」
 #: 会丢掉它 —— 挪到这里之后两条路径共用同一张表。
+#:
+#: ⚠️ **家族档不是核实过的卡**: 这里的数是「这个家族大概是什么样」的兜底, 与卡表里
+#: 那个**具体型号**的行是两处独立来源 —— 两处不许对同一张卡给出**互斥**的数。
+#:
+#: ⚠️ `ascend` 的 warp 此前写 **16**, 而卡表里 `ascend910b` 那行写 32 —— 同一个物理卡
+#: (昇腾 910B) 因此有两套数: 声明写 "ascend" 时按 16 排 tile, 写 "ascend910b" 时按 32
+#: 排, 而**两个数都未核** (卡表那一行是「示例配置」)。16 看着像是把**向量宽 16 字节**
+#: 当成了 warp (单位串了)。现在统一到 32 (与卡表那一行一致) ⇒ **一张卡一套数**;
+#: 两个数仍然都是**未核**的 (卡表那一行带 ⚠示例配置, 清单里全部标成提示)。
 HARDWARE_PROFILES = {
     "nvidia_gpu": (128, 32),
     "mock_gpu": (64, 32),
-    "ascend": (64, 16),
+    "ascend": (64, 32),
 }
 
 #: 未登记的硬件按最小可信值处理: 宁可少报算力, 不要凭空给一个更好看的数。
@@ -141,6 +160,10 @@ class TaskDeclaration:
     complexity: str = "medium"
     notes: str = ""
     schema_version: str = DECLARATION_SCHEMA
+    #: 框架验收判据（可选）。声明了 ⇒ 冻结进契约 hash，accept 的运行时参数必须与它
+    #: 一致（否则拒判）；未声明 ⇒ None，accept 沿用运行时参数（向后兼容）。
+    framework_accept: Optional[dict] = None
+    attention_tail: bool = False
 
     def as_dict(self) -> dict:
         return {
@@ -153,9 +176,12 @@ class TaskDeclaration:
             "hardware": self.hardware,
             "framework": self.framework,
             "min_speedup": self.min_speedup,
+            **({"attention_tail": True} if self.attention_tail else {}),
             "required_caps": list(self.required_caps),
             "complexity": self.complexity,
             "notes": self.notes,
+            **({"framework_accept": dict(self.framework_accept)}
+               if self.framework_accept is not None else {}),
         }
 
 
@@ -176,6 +202,61 @@ def _shape_rows(raw) -> tuple:
     if not out:
         raise DeclarationError("shapes_required", "shapes 不能为空")
     return tuple(out)
+
+
+#: framework_accept 块允许的子键（闭合）。多一个就拒绝，避免「宿主以为传进去了」。
+FRAMEWORK_ACCEPT_KEYS = frozenset({"adapter", "min_forward_gain_pct", "warmup", "repeat",
+                                   "inputs_sha256", "baseline"})
+
+#: 输入清单哈希必须是 sha256 的 64 位小写十六进制（`hashlib.sha256(...).hexdigest()` 的形状）。
+_SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+
+
+def _framework_accept(raw) -> Optional[dict]:
+    """校验可选的框架验收判据块。None ⇒ 未声明（accept 沿用运行时参数）。"""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise DeclarationError("bad_framework_accept", "framework_accept 必须是对象")
+    unknown = sorted(k for k in raw if k not in FRAMEWORK_ACCEPT_KEYS)
+    if unknown:
+        raise DeclarationError(
+            "bad_framework_accept",
+            f"framework_accept 不认识的子键 {unknown}；允许 {sorted(FRAMEWORK_ACCEPT_KEYS)}",
+            unsupported_fields=unknown)
+    out = {}
+    if "adapter" in raw:
+        if not isinstance(raw["adapter"], str) or ":" not in raw["adapter"]:
+            raise DeclarationError("bad_framework_accept", "adapter 必须写成 module:factory")
+        out["adapter"] = raw["adapter"]
+    if "min_forward_gain_pct" in raw:
+        try:
+            out["min_forward_gain_pct"] = float(raw["min_forward_gain_pct"])
+        except (TypeError, ValueError) as exc:
+            raise DeclarationError("bad_framework_accept",
+                                   f"min_forward_gain_pct 读不出浮点数: {exc}") from exc
+    for key in ("warmup", "repeat"):
+        if key in raw:
+            value = raw[key]
+            if not isinstance(value, int) or isinstance(value, bool) or value < 0:
+                raise DeclarationError("bad_framework_accept", f"{key} 必须是非负整数")
+            out[key] = value
+    if out.get("repeat", 1) < 1:
+        raise DeclarationError("bad_framework_accept", "repeat 必须 >= 1")
+    if "inputs_sha256" in raw:
+        value = raw["inputs_sha256"]
+        if not isinstance(value, str) or not _SHA256_HEX.fullmatch(value):
+            raise DeclarationError(
+                "bad_framework_accept",
+                "inputs_sha256 必须是 64 位小写十六进制 sha256（输入清单文件字节的哈希）")
+        out["inputs_sha256"] = value
+    if "baseline" in raw:
+        value = raw["baseline"]
+        if not isinstance(value, str) or not value.strip():
+            raise DeclarationError(
+                "bad_framework_accept", "baseline 必须是非空字符串（参考臂的实现身份）")
+        out["baseline"] = value.strip()
+    return out or None
 
 
 def parse_declaration(raw: dict) -> tuple:
@@ -227,10 +308,11 @@ def parse_declaration(raw: dict) -> tuple:
             unsupported_fields=[operator])
 
     precision_raw = str(raw["precision"]).strip().lower()
-    if precision_raw not in _PRECISIONS:
+    if not _supports_precision(operator, precision_raw, raw.get('request')):
         raise DeclarationError(
             "unsupported_precision",
-            f"precision={precision_raw!r} 不在闭合词表里；已知的是 {sorted(_PRECISIONS)}",
+            f"Unsupported precision {precision_raw!r} for {operator}. "
+            "BF16 requires a registered Qwen3 capture request.",
             unsupported_fields=[precision_raw])
 
     assumptions = []
@@ -260,7 +342,11 @@ def parse_declaration(raw: dict) -> tuple:
     if isinstance(caps, (str, bytes)) or not isinstance(caps, Iterable):
         raise DeclarationError("bad_required_caps", "required_caps 必须是字符串序列")
 
+    tail = raw.get("attention_tail", False)
+    if type(tail) is not bool or (tail and (operator != "attention" or precision_raw != "fp16")):
+        raise DeclarationError("bad_attention_tail", "attention_tail requires FP16 attention and a boolean")
     declaration = TaskDeclaration(
+        attention_tail=tail,
         operator=operator,
         precision=precision_raw,
         shapes=_shape_rows(raw["shapes"]),
@@ -273,13 +359,14 @@ def parse_declaration(raw: dict) -> tuple:
         complexity=complexity_raw,
         notes=str(raw.get("notes") or ""),
         schema_version=version,
+        framework_accept=_framework_accept(raw.get("framework_accept")),
     )
     return declaration, tuple(assumptions)
 
 
 def precision_of(declaration: TaskDeclaration) -> Precision:
     """声明里的精度 → `Precision` 枚举。词表已在 `parse_declaration` 收敛过。"""
-    return _PRECISIONS[declaration.precision]
+    return Precision(declaration.precision)
 
 
 def complexity_of(declaration: TaskDeclaration) -> TaskComplexity:
@@ -289,7 +376,7 @@ def complexity_of(declaration: TaskDeclaration) -> TaskComplexity:
 def with_overrides(declaration: TaskDeclaration, **changes) -> TaskDeclaration:
     """改字段的**唯一**出口：改完仍是一份不可变声明，不会退化成裸 dict。"""
     unknown = sorted(set(changes) - set(DOCUMENTED_DEFAULTS) - set(REQUIRED_SEMANTIC_FIELDS)
-                     - {"shapes", "request", "required_caps", "notes"})
+                     - {"shapes", "request", "required_caps", "notes", "attention_tail"})
     if unknown:
         raise DeclarationError("unknown_override", f"不认识的字段 {unknown}")
     return replace(declaration, **changes)
@@ -309,8 +396,11 @@ def field_state(raw: dict) -> dict:
     if operator and operator not in SourceSpec._KNOWN_KERNEL_TYPES:
         bad_values.append(operator)
     precision = str(raw.get("precision") or "").strip().lower()
-    if precision and precision not in _PRECISIONS:
+    if precision and not _supports_precision(operator, precision, raw.get('request')):
         bad_values.append(precision)
+    tail = raw.get("attention_tail", False)
+    if type(tail) is not bool or (tail and (operator != "attention" or precision != "fp16")):
+        bad_values.append("attention_tail")
     return {
         "ok": not (missing or unknown or bad_values),
         "schema_version": DECLARATION_SCHEMA,

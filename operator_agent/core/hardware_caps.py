@@ -92,6 +92,26 @@ class HardwareCaps:
     # metrics 里写明「未做检查」, 不会默认放行 —— 缺证据不等于有效。
     launch_floor_us: Optional[float] = None
 
+    # launch_floor_us 的**测量口径**: 这个数是在什么状态下量出来的。
+    #
+    # 为什么要有它: 同一条 launch 地板, **两种口径差 4 倍** —— GPU **空闲**时 CUDA
+    # event 窗口量到 20.24 µs (GPU 在等命令, 那段等待被计了进去), 而 L2 **冲刷**
+    # 口径下同一个空核只有 4.64 µs。卡表里两行各自用的是不同口径 (h20 记空闲,
+    # 3080 记冲刷), 而字段只有一个 ⇒ 读的人无从判断手上那个数是哪种, 于是把两个
+    # 口径的数放在一起比 (那张 3080 的卡表行就这么被写成了「冲刷口径 3.07」)。
+    #
+    # 取值: `LAUNCH_FLOOR_IDLE` (空闲 GPU, event 窗口) / `LAUNCH_FLOOR_FLUSH`
+    # (L2 冲刷, runner 报的**净执行时间**那一路)。空串 = 口径不明。
+    launch_floor_basis: str = ""
+
+    # 这一行**显式写了**哪些字段 (由 `_row()` 填)。空 tuple = 一个字段都没显式写
+    # (不是表里的一行, 是 `unknown_caps()` 那种保守值)。
+    #
+    # 为什么要有它: 表里**没写**的字段沿用 dataclass 的保守默认值 —— 那是本仓在认不出
+    # 时采取的值, **不是这张卡的实测**。宿主把它当硬约束就会按一个默认值排 tile,
+    # 所以清单要把这些标成「提示」(见 `generate/structural_constraints`)。
+    declared_fields: tuple = ()
+
     # **参考下界** —— 同一次 L3 里那条**已知好参考核（基线臂）**的实测可达值 (设计 §13.5)。
     # 它是「这台机器这个精度**至少**能跑这么快」, **不是器件峰值**: 拿它当分母, 利用率会
     # 偏大、天花板出口会偏松。器件峰值是另一个概念 (`peak_measured`, 需要独立、compute-bound、
@@ -172,9 +192,31 @@ class HardwareCaps:
 # ---- 已知硬件的预定义能力 ----
 # 新硬件只需在此添加一条记录，Planner 自动适配
 
+#: launch 地板的两种**测量口径** (见 `HardwareCaps.launch_floor_basis`)。
+#: 空闲 GPU 与 L2 冲刷下的同一个空核差 4 倍 —— 口径不写出来, 读的人无从判断。
+LAUNCH_FLOOR_IDLE = "idle_gpu_event_window"      # GPU 空闲, CUDA event 窗口 (含等命令)
+LAUNCH_FLOOR_FLUSH = "l2_flush_net"               # L2 冲刷, runner 报的净执行时间那一路
+
+
+def _row(**kwargs) -> HardwareCaps:
+    """建卡表的一行, 并**记住这一行显式写了哪些字段**。
+
+    为什么: 「表里没写的字段沿用 `HardwareCaps` 的保守默认值」—— 那不是这张卡的实测
+    值 (是本仓在认不出时采取的保守值), 而宿主拿它当硬约束就会按一个**默认值**排
+    tile。要标出哪些是**继承来的**, 就得知道这一行**写了**哪些 —— dataclass 本身
+    不记这件事 (`__init__` 之后默认值已经填进实例了, 事后看不出来)。
+
+    `declared_fields` 用 tuple 而不是 set: 它会随 `asdict` 一起被序列化, 而
+    `frozenset` 不是 JSON 类型。
+    """
+    caps = HardwareCaps(**kwargs)
+    caps.declared_fields = tuple(sorted(kwargs))
+    return caps
+
+
 _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
     # NVIDIA A100
-    "a100": HardwareCaps(
+    "a100": _row(
         vendor="nvidia", device_name="A100",
         compute_capability="8.0",
         fp32_tflops=19.5, tf32_tflops=156.0, fp16_tflops=312.0, bf16_tflops=312.0,
@@ -194,7 +236,7 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
     # 2:4 sparse 的 (fp16 1979 / tf32 989 / int8 3958), 页脚小字才写 "With sparsity"。
     # dense = 其一半。这是 docs/research/00 缺口 3 里同一个错误在第二处的副本 ——
     # 它会让 fp16 核的 roofline 达成率被砍半, 「已到上界」的出口在这类卡上永不打开。
-    "h100": HardwareCaps(
+    "h100": _row(
         vendor="nvidia", device_name="H100",
         compute_capability="9.0",
         fp32_tflops=67.0, tf32_tflops=494.7, fp16_tflops=989.4, bf16_tflops=989.4,
@@ -222,7 +264,7 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
     # 116.3~140.3、D2D 带宽随 footprint 1196~3357 GB/s) 见 benchmarks/
     # calibrate_achievable_peak.py 与 docs/research/42, 那是「这台卡达得到什么」,
     # 不是「这台卡的上界在哪里」。
-    "h20": HardwareCaps(
+    "h20": _row(
         vendor="nvidia", device_name="H20",
         compute_capability="9.0",
         fp32_tflops=39.5, tf32_tflops=74.0, fp16_tflops=148.0, bf16_tflops=148.0,
@@ -232,7 +274,11 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
         # 2026-09-24 标定 (空 Triton 核, CUDA event, 25 预热 + 200 取中位):
         # median=20.24 min=18.69。2026-09-25 复测 median=20.03 min=18.30, 差 ~1%。
         # ⚠️ 同一个空核在 L2 冲刷口径下只有 4.64 µs —— 见字段注释与 docs/research/32。
+        # ⚠️ **这一行记的是「不冲刷」口径** (GPU 空闲, event 窗口含等命令的那段),
+        #    而 3080 那行记的是冲刷口径 —— 同一字段两种口径, 所以口径跟着值走
+        #    (`launch_floor_basis`): 读的人要能知道手上那个数是哪种。
         launch_floor_us=20.24,
+        launch_floor_basis=LAUNCH_FLOOR_IDLE,
         shared_mem_per_sm_kb=228, shared_mem_bank_count=32,
         registers_per_thread=255,
         sm_count=78, max_threads_per_sm=2048,
@@ -246,7 +292,7 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
         supported_dsls={"triton", "cuda_c", "python"},
     ),
     # NVIDIA V100
-    "v100": HardwareCaps(
+    "v100": _row(
         vendor="nvidia", device_name="V100",
         compute_capability="7.0",
         fp32_tflops=15.7, fp16_tflops=125.0, bf16_tflops=125.0,
@@ -272,12 +318,13 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
     #    物理上不可能；开销的上界只有 4.5 µs。用 76.8 会把 574 µs 的核判成 13% 支配 ⇒
     #    degraded，那是**这个字段的口径**造成的假降级，不是测量真的不好。
     #    附带：H20 那行的 20.24 有同样的问题（注释里自己写着冲刷口径只有 4.64 µs）。
-    "3080": HardwareCaps(
+    "3080": _row(
         vendor="nvidia", device_name="RTX 3080",
         compute_capability="8.6",
         has_tensor_core=True, tensor_core_version=3,
         l2_cache_size_kb=5120,
         launch_floor_us=3.07,
+        launch_floor_basis=LAUNCH_FLOOR_FLUSH,
         shared_mem_per_sm_kb=100, shared_mem_bank_count=32,
         sm_count=68, max_threads_per_sm=1536,
         registers_per_thread=255,
@@ -287,7 +334,7 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
         supported_dsls={"triton", "cuda_c", "python"},
     ),
     # RTX 3090 / Ampere consumer
-    "3090": HardwareCaps(
+    "3090": _row(
         vendor="nvidia", device_name="RTX 3090",
         compute_capability="8.6",
         fp32_tflops=16.3, tf32_tflops=130.6, fp16_tflops=326.0, bf16_tflops=326.0,
@@ -299,7 +346,7 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
         supported_dsls={"triton", "cuda_c", "python"},
     ),
     # AMD MI250 (gfx90a)
-    "mi250": HardwareCaps(
+    "mi250": _row(
         vendor="amd", device_name="MI250",
         compute_capability="gfx90a",
         fp32_tflops=47.9, fp16_tflops=383.0, bf16_tflops=383.0,
@@ -311,11 +358,22 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
         supported_dsls={"hip", "triton", "python"},
     ),
     # 华为昇腾 910B (示例配置)
-    "ascend910b": HardwareCaps(
+    #
+    # ⚠️ **这一行是占位, 不是核实过的规格**: 本仓没有昇腾卡, 也没有取到华为官方规格页
+    # ⇒ 几何与峰值都是猜的, 所以出处标着「示例配置」, 清单里**每个值都只是提示**
+    # (`generate/structural_constraints._hint_keys`: 整行带 ⚠ ⇒ 全部值是提示)。
+    #
+    # ⚠️ `vector_width_bytes` 与 `sub_group_size` 此前是 (32, 32) —— 与全仓其它卡
+    # (16 字节) 以及声明默认的 128 位 (= 16 字节) 都对不上, 于是**同一个物理卡有两套
+    # 数**: 声明写 "ascend" 时按 16 字节排 tile, 写 "ascend910b" 时按 32 字节排。
+    # 现在统一到 (16, 32): 向量宽与全仓一致 (128 位 = 16 字节), warp 与家族档一致 ——
+    # **一张卡一套数**。⚠️ 这仍然**不是**核实过的数: 昇腾侧的向量宽与 warp 等事实要
+    # 官方规格页才能定, 在那之前这一行只配当提示用。
+    "ascend910b": _row(
         vendor="ascend", device_name="Ascend 910B",
         compute_capability="davinci_m2",
         fp32_tflops=60.0, fp16_tflops=320.0, bf16_tflops=320.0,
-        has_tensor_core=True, vector_width_bytes=32, sub_group_size=32,
+        has_tensor_core=True, vector_width_bytes=16, sub_group_size=32,
         global_mem_bandwidth_gbs=1600.0,
         shared_mem_per_sm_kb=256,
         sm_count=64,
@@ -323,7 +381,7 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
         supported_dsls={"ascend-c", "bisheng", "python"},
     ),
     # Mock / CPU fallback
-    "mock": HardwareCaps(
+    "mock": _row(
         vendor="mock", device_name="MockGPU/CPU",
         fp32_tflops=0.1, global_mem_bandwidth_gbs=50.0,
         shared_mem_per_sm_kb=48, sm_count=2,
@@ -333,6 +391,53 @@ _KNOWN_HARDWARE: dict[str, HardwareCaps] = {
         supported_dsls={"python", "triton"},
     ),
 }
+
+
+#: 逐行**出处**: 这一行的数字凭什么。
+#:
+#: 为什么要有它: 峰值表有 `_PEAK_SOURCE` (每一行都要写明凭什么, 不写 = 不配拿来判停),
+#: 而**卡表此前没有** —— 于是「这一行是规格」与「这一行是占位」的区别只活在源码注释里,
+#: 机器读不到。上一片把卡表的事实投影成生成侧的结构约束之后, 这条缺口直接变成
+#: 「示例配置」那一行会被当成**这张卡的事实**发布出去 (昇腾那条路正是它)。
+#:
+#: 与峰值表出处的两点不同: ① 它问的是**整行** (几何 + 峰值), 峰值表的出处问的是
+#: **分母**; ② 以 ⚠️ 开头 = **这一行没有可核的出处** (未核 / 示例 / 未记录),
+#: **不等于「数是错的」** —— 3080 那行的峰值字段留 0 (未知) 就是另一回事。
+#:
+#: 新加一行却不写这里 ⇒ 它没有出处 ⇒ 默认按「未记录」对待 (`_ROW_SOURCE_DEFAULT`)。
+#: 这个默认值就是要逼着写: 不写就等于承认「不知道凭什么」。
+_ROW_SOURCE: dict[str, str] = {
+    "a100": "NVIDIA 规格 (dense); 几何与峰值同源",
+    "h100": "NVIDIA 规格 (dense; 原行误抄 sparse 的 1979, 已订正)",
+    "h20": "flash-attention dense 表 148/4.0 + 算术推导; 无公开官方页; "
+           "launch 地板 2026-09-24 实测 (空闲 GPU / event 窗口口径 20.24; "
+           "同一空核在 L2 冲刷口径下只有 4.64)",
+    "v100": "NVIDIA 规格 (dense)",
+    "3080": "2026-11-01 实测几何 (68 SM / L2 5 MB / smem 100 KB / 1536 线程); "
+            "峰值字段留 0 (未知); 地板按 L2 冲刷口径实测 3.07 (不冲刷口径是 76.8)",
+    "3090": "⚠️口径未核 (疑含 2:4 sparse)",
+    "mi250": "⚠️出处未记录 (AMD MI250X; 本仓没写下这行的来源)",
+    "ascend910b": "⚠️示例配置 (未实测; 峰值与几何都是占位)",
+    "mock": "写死的模拟器规格 (不是任何真卡)",
+}
+
+#: 没登记出处的行 ⇒ 按「出处未记录」对待 (与峰值表同一个默认值口径)。
+_ROW_SOURCE_DEFAULT = "⚠️出处未记录"
+
+
+def row_source(model: str) -> str:
+    """卡表某一行的出处。**认不出的型号 ⇒ 出处未记录** (不是「没有出处」)。
+
+    为什么是字符串而不是标志位: 「出处就是可信度」在本仓是同一条纪律的两副面孔 ——
+    峰值表用「⚠️ 开头 = 不配拿来判停」, 这里用「⚠️ 开头 = 这一行没有可核的出处」。
+    调用方 (生成侧的结构约束清单) 把它**原样带出去**, 于是读的人能看见这个数有多可信,
+    而不必自己去翻源码注释。
+
+    行键与出处键**同源**: `canonical_hardware_key` 就是 `_match_known_key` 的对外包装,
+    而 `get_caps_for_target` 用的是**同一个**匹配函数 ⇒ 「命中的那一行」与「查出来的
+    出处」不可能指向不同的行 (各算一次才会漂: 命中 a100 却报 h20 的出处)。
+    """
+    return _ROW_SOURCE.get(str(model or ""), _ROW_SOURCE_DEFAULT)
 
 
 def spec_row(model: str) -> Tuple[float, float, float, float, float]:
@@ -430,6 +535,74 @@ def _match_known_key(*texts: str) -> Optional[str]:
         if any(token.search(t) for t in needles):
             return key
     return None
+
+
+def canonical_hardware_key(name: str) -> Optional[str]:
+    """自由写的硬件名 → 能力表里的**规范键**; 认不出来 ⇒ None (不猜)。
+
+    它与 `_match_known_key` 是同一件事, 只是**对外**: 别处 (负样本库的跨栈适用性)
+    需要回答「这两个名字是不是同一台卡」, 不该自己抄一份子串规则 —— 抄一份就会漂,
+    而漂了的代价是「绑定的教训在自己那台卡上消失」, 且失效方式是**静默**的。
+    """
+    return _match_known_key(str(name or "").lower())
+
+
+def _normalized_hardware(name: str) -> str:
+    """硬件名 → 比对用的串: 小写 + 去掉分隔符 (空格 / 下划线 / 连字符)。
+
+    去分隔符不是为了好看: 同一个型号的两种写法 ("nvidia h20" / "nvidia_h20") 在
+    声明里都合法, 而适用性是按硬件**绑定**的 —— 拼法不同就当成两台卡, 那条绑定的
+    教训会在自己那台卡上消失。
+    """
+    return re.sub(r"[\s_\-]+", "", str(name or "").lower())
+
+
+def _contains_with_digit_guard(needle: str, haystack: str) -> bool:
+    """`needle` 在 `haystack` 里, 且接缝两边都**不紧跟数字**。
+
+    与 `_match_known_key` 同一条纪律: 型号尾部接数字就是另一个型号 ——
+    「h20」不是「h200」的一部分 (表里没有 h200 条目, 纯子串匹配会让 "nvidia h200"
+    命中 "h20", 于是 H200 拿着 H20 的规格当自己的, roofline 分母偏小 6.7 倍)。
+    """
+    if not needle or not haystack:
+        return False
+    start = haystack.find(needle)
+    while start >= 0:
+        before = haystack[start - 1] if start > 0 else ""
+        end = start + len(needle)
+        after = haystack[end] if end < len(haystack) else ""
+        if not before.isdigit() and not after.isdigit():
+            return True
+        start = haystack.find(needle, start + 1)
+    return False
+
+
+def same_hardware(a: str, b: str) -> bool:
+    """两个硬件名是不是**同一台卡**。
+
+    两条规则, 从严到宽:
+    ① 双方都认得出规范键 ⇒ 比键。`nvidia h20` 与 `h20` 是同一台 (键都是 `h20`),
+       `h20` 与 `h200` 不是 (后者没有键, 且数字边界挡住子串)。
+    ② 有一方认不出 ⇒ 归一化后**互为子串**且接缝不紧跟数字。认不出的卡多半是表里
+       没有的型号, 只按字面比 ("nvidia h200" vs "h200" 认得出同一台)。
+
+    型号尾部接**字母**按同族处理 (MI250X / V100S / Ascend 910B), 尾部接**数字**才是
+    另一个型号 (H20 与 H200) —— 与 `_match_known_key` 写下那条边界的理由相同。
+
+    为什么要有这个函数: 负样本的**跨栈适用性**是按硬件绑定的, 而硬件名是声明里
+    自由写的字符串。绑定的教训若因为拼法不同而在**自己那台卡上消失**, 机制就是
+    静默失效的 —— 那正是本仓反复记的那类病 (判据在, 量具缺)。
+    """
+    key_a, key_b = canonical_hardware_key(a), canonical_hardware_key(b)
+    if key_a and key_b:
+        return key_a == key_b
+    norm_a, norm_b = _normalized_hardware(a), _normalized_hardware(b)
+    if not norm_a or not norm_b:
+        return False
+    if norm_a == norm_b:
+        return True
+    return (_contains_with_digit_guard(norm_a, norm_b)
+            or _contains_with_digit_guard(norm_b, norm_a))
 
 
 def unknown_caps(device_name: str = "") -> HardwareCaps:

@@ -1,0 +1,54 @@
+{
+  "status": "verified",
+  "repairs": 0,
+  "tokens": 15629,
+  "gpu": "GPU-13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+  "request": {
+    "model": "DeepSeek-V4.1-Flash-1017-Event",
+    "effort": "low",
+    "limit": 32768,
+    "bound": 38817
+  },
+  "usage": {
+    "charged": 15629,
+    "confirmed": true,
+    "steps": [
+      {
+        "inputTokens": 1482,
+        "outputTokens": 14147,
+        "totalTokens": 15629
+      }
+    ]
+  },
+  "source_hash": "dc18a76aa618d8b58e6ea762373bebf4216c2d54f1cda86222a927420e83baca",
+  "rounds": [
+    {
+      "round": 1,
+      "measurement": "| 1 | verify | ✅/✅/❌ | 0.9064 | 120065.0592 | valid | - |",
+      "cases": [
+        "| s1000-causal | random / contiguous | passed | 远程全量比对通过 (2048000 元素), 最大误差=4.88e-04 |",
+        "| s1024-causal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=4.88e-04 |",
+        "| s1024-causal-large | large / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-causal-zeros | zeros / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-nocausal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=1.22e-04 |",
+        "| s2048-causal | random / contiguous | passed | 远程全量比对通过 (4194304 元素), 最大误差=4.88e-04 |",
+        "| s4096-causal | random / contiguous | passed | 远程全量比对通过 (8388608 元素), 最大误差=4.88e-04 |",
+        "| s4096-causal-strided | random / strided | passed | 远程全量比对通过 (8388608 元素), 最大误差=4.88e-04 |"
+      ]
+    },
+    {
+      "round": 2,
+      "measurement": "| 2 | verify | ✅/✅/❌ | 0.9138 | 120750.2965 | degraded | - |",
+      "cases": [
+        "| s1000-causal | random / contiguous | passed | 远程全量比对通过 (2048000 元素), 最大误差=4.88e-04 |",
+        "| s1024-causal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=4.88e-04 |",
+        "| s1024-causal-large | large / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-causal-zeros | zeros / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-nocausal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=1.22e-04 |",
+        "| s2048-causal | random / contiguous | passed | 远程全量比对通过 (4194304 元素), 最大误差=4.88e-04 |",
+        "| s4096-causal | random / contiguous | passed | 远程全量比对通过 (8388608 元素), 最大误差=4.88e-04 |",
+        "| s4096-causal-strided | random / strided | passed | 远程全量比对通过 (8388608 元素), 最大误差=4.88e-04 |"
+      ]
+    }
+  ]
+}

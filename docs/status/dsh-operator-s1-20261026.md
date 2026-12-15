@@ -1,5 +1,9 @@
 # 算子开发插件 S1：每轮候选与判定独立留存（2026-10-26）
 
+> **2026-12-08 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/app/conductor.py`、`operator_agent/generate/` 下的模块等
+> 路径已随旧内层循环退役**物理删除**（这是第二批的事，见[退役记录](../architecture/legacy-loop-retirement-20261208.md)）。
+> 本文作为**历史记录**保留，不按新形态改写。
+
 > 状态：**已完成**。冻结后的完整回归、Golden、DSH 宿主契约及独立留存复现均通过。
 > 范围：对应[封版计划 S1](../design/dsh-operator-completion-plan-20261026.md#4-s1每轮候选与判定独立留存)。未启动 S2–S6，未调用真实模型、SSH 或 GPU。
 

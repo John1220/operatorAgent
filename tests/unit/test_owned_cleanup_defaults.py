@@ -3,17 +3,15 @@ import json
 import os
 from pathlib import Path
 import signal
-import subprocess
 import sys
-import threading
 import time
 
 import pytest
 
-from operator_agent.app import autonomous, tool_calls
+from operator_agent.app import tool_calls
 from operator_agent.core import task_journal
-from operator_agent.execute import backend_ownership as ownership, exec_guard
-from operator_agent.execute.task_cancellation import launch_identity, request_cancel
+from operator_agent.execute import backend_ownership as ownership
+from operator_agent.execute import worker_supervision as supervision
 
 ROOT = Path(__file__).resolve().parents[2]
 INVOCATION = 'a' * 32
@@ -68,17 +66,17 @@ def wait_for(predicate, timeout=10):
 
 
 def start(script, *args, log_path=None):
-    return exec_guard.start_task_worker([sys.executable, '-c', script, *map(str, args)],
+    return supervision.start_task_worker([sys.executable, '-c', script, *map(str, args)],
                                       cwd=str(ROOT), log_path=log_path)
 
 
-@pytest.mark.parametrize('name, persistent, event', [
-    ('operator_verify', True, 'cancel'),
-    ('operator_bench', None, 'cancel'),  # bench's production default is persistent
-    ('operator_repair', True, 'deadline'),
-])
 def test_foreground_defaults_close_owned_sessions_before_terminal_result(
-        tmp_path, monkeypatch, name, persistent, event):
+        tmp_path, monkeypatch):
+    """前台验证被取消时，**它自己占着的远端会话必须先关掉**，再落终态。
+
+    2026-12-08：旧内层循环退役后，只剩 `operator_verify` 这一条前台长工具
+    （`operator_bench` / `operator_repair` 随旧循环一并退役）。
+    """
     monkeypatch.delenv('OPERATOR_AGENT_S4_GRACEFUL_CLEANUP', raising=False)
     (tmp_path / 'declaration.json').write_text('{}')
     seed_task(tmp_path)
@@ -89,77 +87,32 @@ sys.exit(tool_calls.main([sys.argv[1]]))
 '''
     monkeypatch.setattr(tool_calls, '_start_call_worker', lambda directory:
         start(script, directory, log_path=directory / 'execution.log'))
-    args = dict(run_dir=str(tmp_path), backend='ssh', host='local-fixture')
-    if persistent is not None:
-        args['persistent'] = persistent
-    if event == 'deadline':
-        args['wall_clock_s'] = 3
-    call = tool_calls.ToolCall(name, args)
+    call = tool_calls.ToolCall('operator_verify',
+        dict(run_dir=str(tmp_path), backend='ssh', host='local-fixture', persistent=True))
     try:
         wait_for((call.directory / 'ready').exists)
         assert call.graceful_remote is True
-        if event == 'cancel':
-            assert call.cancel()['accepted']
+        assert call.cancel()['accepted']
         response = wait_for(call.poll)
         body = json.loads(response['content'][0]['text'])
         status = call_facts(tmp_path, call.invocation_id)
-        expected = 'user_cancelled' if event == 'cancel' else 'budget_wall_clock'
-        assert status['stopped_reason'] == expected
+        assert status['stopped_reason'] == 'user_cancelled'
         assert status['cleanup']['worker_reaped'] is True
         assert status['cleanup']['remote_execution'] == 'quiescent'
         assert status['cleanup']['provider_call'] == 'unknown'
         assert status['cleanup']['all_descendants_proven'] is False
         # 终态必须写清「结果回来了没有」：这是被外部停掉的调用，不是失败的调用。
-        assert (status['outcome'], status['result']) == (
-            'cancelled' if event == 'cancel' else 'failed', 'unknown')
+        assert (status['outcome'], status['result']) == ('cancelled', 'unknown')
         assert status['result_reason'] == 'stopped_before_receipt'
         assert not (call.directory / 'run-status.json').exists()
         assert (call.directory / 'backend-closed').is_file()
         assert not (call.directory / 'worker-result.json').exists()
-        assert body['error'] == ('task_cancelled' if event == 'cancel' else 'task_budget_exhausted')
+        assert body['error'] == 'task_cancelled'
     finally:
         call.close()
         if call.process.poll() is None:
             call.process.kill()
             call.process.wait()
-
-
-@pytest.mark.parametrize('event', ['cancel', 'deadline'])
-def test_autonomous_defaults_close_owned_sessions_on_cancel_and_deadline(
-        tmp_path, monkeypatch, event):
-    monkeypatch.delenv('OPERATOR_AGENT_S4_GRACEFUL_CLEANUP', raising=False)
-    launch_identity(tmp_path, INVOCATION, kind='autonomous')
-    seed_task(tmp_path)          # 账本由 prepare 建立；这里只要一次运行的现场
-    (tmp_path / 'autonomous.json').write_text(json.dumps(dict(
-        invocation_id=INVOCATION, backend='ssh', persistent=True,
-        task_budget=dict(wall_clock_s=3))))
-    script = WORKER + '''
-from operator_agent.app import autonomous
-autonomous._worker_main = lambda run, *args: block(run)
-sys.exit(autonomous.main(['--worker', *sys.argv[1:]]))
-'''
-    monkeypatch.setattr(autonomous, '_start_worker', lambda run, deadline, started, invocation:
-        start(script, run, deadline, started, invocation, log_path=run / 'worker.log'))
-    cancellation = None
-    if event == 'cancel':
-        def cancel_when_ready():
-            wait_for((tmp_path / 'ready').exists)
-            request_cancel(tmp_path, INVOCATION)
-        cancellation = threading.Thread(target=cancel_when_ready)
-        cancellation.start()
-    try:
-        assert autonomous.main([str(tmp_path)]) == (1 if event == 'cancel' else 0)
-        status = task_journal.task_view(tmp_path)      # 终态在账本的任务层
-        expected = 'user_cancelled' if event == 'cancel' else 'budget_wall_clock'
-        assert status['reason'] == expected
-        assert status['cleanup']['worker_reaped'] is True
-        assert status['cleanup']['remote_execution'] == 'quiescent'
-        assert status['cleanup']['provider_call'] == 'unknown'
-        assert status['cleanup']['all_descendants_proven'] is False
-        assert (tmp_path / 'backend-closed').is_file()
-    finally:
-        if cancellation:
-            cancellation.join(timeout=10)
 
 
 @pytest.mark.parametrize('options', [

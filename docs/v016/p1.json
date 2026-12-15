@@ -1,0 +1,253 @@
+{
+  "contract_hash": "e9f75d60cf1c2b35372cf87e3c77d8b63e69514e426a558733363d0e2f96bfe5",
+  "budget": 32427,
+  "modelA": {
+    "request": {
+      "model": "DeepSeek-V4.1-Flash-1017-Event",
+      "effort": "low",
+      "limit": 9600,
+      "bound": 19786
+    },
+    "usage": {
+      "charged": 12581,
+      "confirmed": true,
+      "steps": [
+        {
+          "inputTokens": 2981,
+          "outputTokens": 9600,
+          "totalTokens": 12581
+        }
+      ]
+    },
+    "end": "max-tokens",
+    "prompt_sha256": "9eece4b67a3e2917778164f4d70ff09eb5a8f520ff836e3b261b78a20ef2c7a0",
+    "candidate": false
+  },
+  "modelB": {
+    "request": {
+      "model": "DeepSeek-V4.1-Flash-1017-Event",
+      "effort": "low",
+      "limit": 9600,
+      "bound": 19834
+    },
+    "usage": {
+      "charged": 12596,
+      "confirmed": true,
+      "steps": [
+        {
+          "inputTokens": 2996,
+          "outputTokens": 9600,
+          "totalTokens": 12596
+        }
+      ]
+    },
+    "end": "max-tokens",
+    "prompt_sha256": "fceb49bb79626a84b3f0b006dc18d141e8ebba60c864eb9055973a18800fe5c2",
+    "candidate": false
+  },
+  "seed": {
+    "source_hash": "e1b711b7a8c8bd265d1c576766d550d8896015059b7d56184169018055ac3384",
+    "explore": {
+      "levels": {
+        "L1": true,
+        "L2": false
+      },
+      "rows": [
+        "| s1000-causal | random / contiguous | failed | 远程功能验证失败: 误差 1.95e-03 (matched_ratio=1.0000, first_bad@197), 形态未能确立 |",
+        "| s1024-causal | random / contiguous | failed | 远程功能验证失败: 误差 1.95e-03 (matched_ratio=1.0000, first_bad@151), 形态未能确立 |",
+        "| s1024-causal-large | large / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-causal-zeros | zeros / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-nocausal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=2.44e-04 |",
+        "| s2048-causal | random / contiguous | failed | 远程功能验证失败: 误差 1.95e-03 (matched_ratio=1.0000, first_bad@304), 形态未能确立 |",
+        "| s4096-causal | random / contiguous | failed | 远程功能验证失败: 误差 9.77e-04 (matched_ratio=1.0000, first_bad@357), 形态未能确立 |",
+        "| s4096-causal-strided | random / strided | failed | 远程功能验证失败: 误差 9.77e-04 (matched_ratio=1.0000, first_bad@357), 形态未能确立 |"
+      ]
+    }
+  },
+  "scale": {
+    "source_hash": "3d6bfb9ab8f137efb80575661ff71b0a91b2a0ec0e5d04658be177a53528827e",
+    "explore": {
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "rows": [
+        "| s1000-causal | random / contiguous | passed | 远程全量比对通过 (2048000 元素), 最大误差=2.44e-04 |",
+        "| s1024-causal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=2.44e-04 |",
+        "| s1024-causal-large | large / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-causal-zeros | zeros / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-nocausal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=1.22e-04 |",
+        "| s2048-causal | random / contiguous | passed | 远程全量比对通过 (4194304 元素), 最大误差=4.88e-04 |",
+        "| s4096-causal | random / contiguous | passed | 远程全量比对通过 (8388608 元素), 最大误差=2.44e-04 |",
+        "| s4096-causal-strided | random / strided | passed | 远程全量比对通过 (8388608 元素), 最大误差=2.44e-04 |"
+      ]
+    },
+    "final": {
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "rows": [
+        "| s1000-causal | random / contiguous | passed | 远程全量比对通过 (2048000 元素), 最大误差=2.44e-04 |",
+        "| s1024-causal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=2.44e-04 |",
+        "| s1024-causal-large | large / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-causal-zeros | zeros / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-nocausal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=1.22e-04 |",
+        "| s2048-causal | random / contiguous | passed | 远程全量比对通过 (4194304 元素), 最大误差=4.88e-04 |",
+        "| s4096-causal | random / contiguous | passed | 远程全量比对通过 (8388608 元素), 最大误差=2.44e-04 |",
+        "| s4096-causal-strided | random / strided | passed | 远程全量比对通过 (8388608 元素), 最大误差=2.44e-04 |"
+      ]
+    },
+    "probe": [
+      {
+        "length": 1024,
+        "causal": false,
+        "peak_extra_bytes": 4194304,
+        "dense_fp16_bytes": 33554432,
+        "output_bytes": 4194304,
+        "mismatches": 0,
+        "max_abs": 0.0001220703125
+      },
+      {
+        "length": 1024,
+        "causal": true,
+        "peak_extra_bytes": 4194304,
+        "dense_fp16_bytes": 33554432,
+        "output_bytes": 4194304,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      },
+      {
+        "length": 1537,
+        "causal": false,
+        "peak_extra_bytes": 6295552,
+        "dense_fp16_bytes": 75595808,
+        "output_bytes": 6295552,
+        "mismatches": 2675195,
+        "max_abs": 0.017578125
+      },
+      {
+        "length": 1537,
+        "causal": true,
+        "peak_extra_bytes": 6295552,
+        "dense_fp16_bytes": 75595808,
+        "output_bytes": 6295552,
+        "mismatches": 0,
+        "max_abs": 0.00048828125
+      },
+      {
+        "length": 4096,
+        "causal": false,
+        "peak_extra_bytes": 16777216,
+        "dense_fp16_bytes": 536870912,
+        "output_bytes": 16777216,
+        "mismatches": 0,
+        "max_abs": 6.103515625e-05
+      },
+      {
+        "length": 4096,
+        "causal": true,
+        "peak_extra_bytes": 16777216,
+        "dense_fp16_bytes": 536870912,
+        "output_bytes": 16777216,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      }
+    ]
+  },
+  "pad": {
+    "source_hash": "571e2fcfd0a778d7152c55d21b439808ccd4ff9193781373325ba2bcdda8a215",
+    "explore": {
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "rows": [
+        "| s1000-causal | random / contiguous | passed | 远程全量比对通过 (2048000 元素), 最大误差=2.44e-04 |",
+        "| s1024-causal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=2.44e-04 |",
+        "| s1024-causal-large | large / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-causal-zeros | zeros / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-nocausal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=1.22e-04 |",
+        "| s2048-causal | random / contiguous | passed | 远程全量比对通过 (4194304 元素), 最大误差=4.88e-04 |",
+        "| s4096-causal | random / contiguous | passed | 远程全量比对通过 (8388608 元素), 最大误差=2.44e-04 |",
+        "| s4096-causal-strided | random / strided | passed | 远程全量比对通过 (8388608 元素), 最大误差=2.44e-04 |"
+      ]
+    },
+    "final": {
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "rows": [
+        "| s1000-causal | random / contiguous | passed | 远程全量比对通过 (2048000 元素), 最大误差=4.88e-04 |",
+        "| s1024-causal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=2.44e-04 |",
+        "| s1024-causal-large | large / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-causal-zeros | zeros / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=0.00e+00 |",
+        "| s1024-nocausal | random / contiguous | passed | 远程全量比对通过 (2097152 元素), 最大误差=1.22e-04 |",
+        "| s2048-causal | random / contiguous | passed | 远程全量比对通过 (4194304 元素), 最大误差=4.88e-04 |",
+        "| s4096-causal | random / contiguous | passed | 远程全量比对通过 (8388608 元素), 最大误差=2.44e-04 |",
+        "| s4096-causal-strided | random / strided | passed | 远程全量比对通过 (8388608 元素), 最大误差=2.44e-04 |"
+      ]
+    },
+    "probe": [
+      {
+        "length": 1024,
+        "causal": false,
+        "peak_extra_bytes": 4194304,
+        "dense_fp16_bytes": 33554432,
+        "output_bytes": 4194304,
+        "mismatches": 0,
+        "max_abs": 0.0001220703125
+      },
+      {
+        "length": 1024,
+        "causal": true,
+        "peak_extra_bytes": 4194304,
+        "dense_fp16_bytes": 33554432,
+        "output_bytes": 4194304,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      },
+      {
+        "length": 1537,
+        "causal": false,
+        "peak_extra_bytes": 6295552,
+        "dense_fp16_bytes": 75595808,
+        "output_bytes": 6295552,
+        "mismatches": 0,
+        "max_abs": 0.0001220703125
+      },
+      {
+        "length": 1537,
+        "causal": true,
+        "peak_extra_bytes": 6295552,
+        "dense_fp16_bytes": 75595808,
+        "output_bytes": 6295552,
+        "mismatches": 0,
+        "max_abs": 0.00048828125
+      },
+      {
+        "length": 4096,
+        "causal": false,
+        "peak_extra_bytes": 16777216,
+        "dense_fp16_bytes": 536870912,
+        "output_bytes": 16777216,
+        "mismatches": 0,
+        "max_abs": 6.103515625e-05
+      },
+      {
+        "length": 4096,
+        "causal": true,
+        "peak_extra_bytes": 16777216,
+        "dense_fp16_bytes": 536870912,
+        "output_bytes": 16777216,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      }
+    ]
+  }
+}

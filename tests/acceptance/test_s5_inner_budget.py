@@ -6,6 +6,10 @@ from operator_agent.execute.llm_budget import LLMCallLimits, LLMCallRefused
 from operator_agent.execute.llm_client import LLMClient
 from operator_agent.execute.s5_inner_budget import SharedProductionBudget, production_budget, _provider_counters
 from operator_agent.execute.llm_budget import ProductionLLMCallBudget
+from types import SimpleNamespace
+from operator_agent.app import hitl_tools as ht, tool_calls
+from operator_agent.execute import llm_client
+from operator_agent.core.schemas import VerificationLevel, VerificationResult
 
 
 def create(tmp_path, max_calls=2):
@@ -188,41 +192,4 @@ def test_production_factory_requires_complete_explicit_binding(tmp_path, monkeyp
     assert isinstance(bound,SharedProductionBudget)
 
 
-def test_repair_entry_routes_inner_calls_to_shared_ledger(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    from operator_agent.app import hitl_tools as ht, tool_calls
-    from operator_agent.execute import llm_client
-    from operator_agent.generate import fixer, repair_loop
-    from operator_agent.core.schemas import VerificationLevel, VerificationResult
-    ledger_path=tmp_path/'shared.sqlite'
-    shared.create(ledger_path,task_id='task-01',max_calls=1,max_output_tokens=40960,
-                  total_output_tokens=40960,wall_clock_s=120)
-    monkeypatch.setenv('OPERATOR_AGENT_S5_SHARED_LEDGER',str(ledger_path))
-    monkeypatch.setenv('OPERATOR_AGENT_S5_TASK_ID','task-01')
-    monkeypatch.setattr(ht,'_llm_problem',lambda:None)
-    monkeypatch.setattr(ht,'_make_backend',lambda *a,**kw:(SimpleNamespace(generation_instructions=''),{}))
-    monkeypatch.setattr(ht,'Verifier',lambda backend:object())
-    monkeypatch.setattr(tool_calls,'_REPAIR_CONTEXT',None)
-    class OfflineClient:
-        def __init__(self,*,call_budget,**kwargs):
-            self.call_budget=call_budget; self.identity={'model':'offline'}; call_budget.bind(self.identity)
-        def call(self):
-            n,_=self.call_budget.reserve(self.identity,json.dumps({'max_tokens':10}),'Fixer',5)
-            self.call_budget.mark_dispatched(n)
-            self.call_budget.finish(n,outcome='answered',usage_source='api_usage',
-                                    usage={'prompt_tokens':10,'completion_tokens':2,'total_tokens':12})
-    monkeypatch.setattr(llm_client,'LLMClient',OfflineClient)
-    monkeypatch.setattr(fixer,'FixerAgent',lambda llm,**kwargs:SimpleNamespace(llm=llm))
-    def loop(code,task,inputs,verifier,fixer,*,before_verification,**kwargs):
-        assert before_verification(1,code)
-        fixer.llm.call()
-        return dict(code=code,passed=False,rounds=[],results=[VerificationResult(
-            VerificationLevel.L1_COMPILE,False,'offline')],log='',initial_full_l2_passed=None,
-            final_full_l2_passed=None,candidate_records=[],selected_source_hash=ht.code_hash(code))
-    monkeypatch.setattr(repair_loop,'repair',loop)
-    run=tmp_path/'run'; ht.prepare({"operator": 'matmul', 'request':'matmul fp32','shapes':[[8,8,8]],'precision':'fp32'},run)
-    result=ht.repair(run,'def kernel(A, B):\n    return A @ B\n',max_llm_calls=3,oracle_total=5)
-    assert result['ok'], result
-    data=shared.snapshot(ledger_path)
-    assert data['reserved_calls']==1 and data['calls'][0]['participant']=='inner'
-    assert data['calls'][0]['api_usage']['total_tokens']==12
+

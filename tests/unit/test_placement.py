@@ -1,55 +1,25 @@
-"""Stage 2 多卡放置的离线标定 (设计 §11 / §9.3 / §13.5)
+"""Stage 2 多卡放置的离线标定 (设计 §11 / §13.5)
 
-五条硬纪律, 各一条方向检查:
-  1. 同域串行, 异域并行 (未知域 → 保守串行)
-  2. 同卡配对: 跨卡/跨窗加速比作废
-  3. 竞争检测: 本模块产出证据(三态), 降级判决只在 measurement.assess
-  4. BuildKey ≠ PartitionKey (编译缓存可共享, 测量缓存绝不能)
-  5. 异构卡分区不隐式共享
+三条硬纪律, 各一条方向检查:
+  1. 同卡配对: 跨卡/跨窗加速比作废
+  2. 竞争检测: 本模块产出证据(三态), 降级判决只在 measurement.assess
+  3. 观测如实: 只有索引时不许冒充 uuid; 缺键 ≠ 0
+
+2026-12-07：分区键那一族（`PartitionKey` / `BuildKey` / `partition_of` /
+`same_partition` / `build_key`）与多卡波次编排（`can_measure_parallel` /
+`plan_leases` / `lease_waves`）因无产品调用方已从模块删除，对应用例一并移除。
+设计判据仍在 §9.3 / §11，删的是没有消费者的实现。
 """
 import unittest
 
 from operator_agent.execute.placement import (LEASE_CLEAN, LEASE_CONTENDED, LEASE_UNOBSERVED,
-                                      BuildKey, DeviceKey, DeviceLease, PartitionKey,
-                                      build_key, can_measure_parallel,
-                                      device_of_payload, lease_evidence, lease_waves,
-                                      observed_lease, pairing_conflict, partition_of,
-                                      plan_leases, same_partition)
+                                      DeviceKey, DeviceLease,
+                                      device_of_payload, lease_evidence,
+                                      observed_lease, pairing_conflict)
 
 
 def _dev(uuid, domain="", arch="sm90"):
     return DeviceKey(uuid=uuid, node="n1", arch=arch, interference_domain=domain)
-
-
-class TestInterferenceDomain(unittest.TestCase):
-    def test_same_domain_cannot_measure_in_parallel(self):
-        a, b = _dev("u1", "l2-a"), _dev("u2", "l2-a")
-        self.assertFalse(can_measure_parallel(a, b), "同域并行会互相污染 cv")
-
-    def test_different_domain_can_parallel(self):
-        a, b = _dev("u1", "l2-a"), _dev("u2", "l2-b")
-        self.assertTrue(can_measure_parallel(a, b))
-
-    def test_unknown_domain_fails_closed_to_serial(self):
-        """§1.3 歧义失败关闭: 不知道是不是同域就当同域"""
-        a, b = _dev("u1", ""), _dev("u2", "l2-b")
-        self.assertFalse(can_measure_parallel(a, b))
-        self.assertFalse(can_measure_parallel(_dev("u1", ""), _dev("u2", "")))
-
-    def test_plan_leases_puts_same_domain_in_one_wave(self):
-        devs = [_dev("u1", "l2-a"), _dev("u2", "l2-a"),
-                _dev("u3", "l2-b"), _dev("u4", "l2-b")]
-        waves = plan_leases(devs, n=4)
-        for wave in waves:
-            domains = [d.interference_domain for d in wave]
-            self.assertEqual(len(domains), len(set(domains)),
-                             f"同域进了同一波并行: {wave}")
-
-    def test_plan_direction_more_domains_more_parallelism(self):
-        two_domains = plan_leases([_dev("a", "d1"), _dev("b", "d2")], n=2)
-        one_domain = plan_leases([_dev("a", "d1"), _dev("b", "d1")], n=2)
-        self.assertGreaterEqual(max(len(w) for w in two_domains),
-                                max(len(w) for w in one_domain))
 
 
 class TestSameDevicePairing(unittest.TestCase):
@@ -131,25 +101,10 @@ class TestTheObservedLease(unittest.TestCase):
         # 读失败 (没有 selected_gpu) ⇒ index 记 -1, 不许编一个 0 出来
         self.assertEqual(-1, device_of_payload({"device": "cuda:0"}).index)
 
-    def test_unknown_interference_domain_still_fails_closed(self):
-        """租约的身份来自观测, 而干扰域今天观测不到 ⇒ 空串 ⇒ 保守串行"""
+    def test_unknown_interference_domain_is_recorded_as_unobserved(self):
+        """租约的身份来自观测, 而干扰域今天观测不到 ⇒ 空串"""
         key = device_of_payload({"selected_gpu": 1})
         self.assertEqual("", key.interference_domain)
-        self.assertFalse(can_measure_parallel(key, _dev("u2", "d2")))
-
-    def test_lease_waves_carries_leases_with_the_observed_loads(self):
-        """设计的 `Placement.lease(contract, n)` 形状: 波次里装租约"""
-        waves = lease_waves([_dev("a", "d1"), _dev("b", "d2")], n=2,
-                            loads={"a": 0.5})
-        self.assertEqual(2, len(waves))
-        first = waves[0][0]
-        self.assertIsInstance(first, DeviceLease)
-        self.assertIsNone(first.exclusive, "不租卡 ⇒ 不许声称独占")
-        self.assertAlmostEqual(0.5, first.external_load)
-        # 没有 load 记录的那张卡是「未观测」, 不是 0
-        b = [l for w in waves for l in w if l.device.uuid == "b"][0]
-        self.assertIsNone(b.external_load)
-        self.assertEqual(LEASE_UNOBSERVED, lease_evidence(b)[1])
 
     def test_the_lease_serialises_its_own_tri_state(self):
         d = observed_lease({"gpu_util_pct": 12.0}, source="L3").as_dict()
@@ -178,29 +133,6 @@ class TestTheObservedLease(unittest.TestCase):
         self.assertIsNone(lease.harness_peers)
         self.assertIsNone(lease.as_dict()["harness_peers"])
         self.assertEqual(LEASE_CLEAN, lease_evidence(lease)[1])
-
-
-class TestBuildKeyIsNotPartitionKey(unittest.TestCase):
-    def test_same_source_different_arch_different_build_key(self):
-        """§9.3: 编译产物按 arch 共享, 测量结果绝不共享"""
-        a = build_key("triton", "sm90", "abc")
-        b = build_key("triton", "sm80", "abc")
-        self.assertNotEqual(a, b)
-
-    def test_partition_includes_driver_runtime(self):
-        p1 = partition_of(_dev("u1", "d1"), driver="550.54", runtime="cu12")
-        p2 = partition_of(_dev("u1", "d1"), driver="550.90", runtime="cu12")
-        self.assertNotEqual(p1.as_tuple(), p2.as_tuple(),
-                            "驱动变了分区没变 —— 跨漂移记忆会被误用")
-
-    def test_build_and_partition_are_different_types(self):
-        self.assertNotIsInstance(build_key("t", "sm90", "h"), PartitionKey)
-        self.assertNotIsInstance(partition_of(_dev("u1")), BuildKey)
-
-    def test_heterogeneous_arch_not_same_partition(self):
-        p1 = partition_of(_dev("u1", "d1", arch="sm90"))
-        p2 = partition_of(_dev("u1", "d1", arch="sm80"))
-        self.assertFalse(same_partition(p1, p2))
 
 
 if __name__ == "__main__":

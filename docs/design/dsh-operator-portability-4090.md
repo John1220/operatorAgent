@@ -31,7 +31,7 @@
 | 认不出就报错 | [hardware_caps.py:545](../../operator_agent/core/hardware_caps.py) | `get_caps_for_target()` 未命中直接抛 `UnknownHardware`，不兜底成 A100 的规格 |
 | 型号混淆守卫 | [hardware_caps.py:328](../../operator_agent/core/hardware_caps.py) | `_match_known_key` 要求键前后不紧跟数字，"nvidia h200" 不会吃到 `h20` 的 4.0 TB/s |
 | 资源预检 | [resource_check.py:254](../../operator_agent/decide/resource_check.py) | smem 未知时返回"上界未知，交由原生检查"，既不误拒也不假装剪枝 |
-| Hopper 专属配方 | [optimization_planner.py:103](../../operator_agent/generate/optimization_planner.py) | TMA / warp specialization / PDL / FP8 由 `requires_caps` 门控，Ada 上判 False 就选不出来 |
+| Hopper 专属配方 | — | ⚠️ **2026-12-08**：那层配方表住在 `generate/optimization_planner.py`，随旧内层循环退役删除。**能力门本身还在**（`requires_caps` 的判定在 `core/hardware_caps.py`），只是没有「按能力选配方」的那一层了 —— 见[退役记录](../architecture/legacy-loop-retirement-20261208.md) §8.3 |
 | 卡号固定 | [remote_executor.py:747](../../operator_agent/execute/remote_executor.py) | 通过 `nvidia-smi` 选卡并钉住，单卡机器同样成立（索引 0） |
 | LLM / 控制面 | — | 模型走远端 API，控制机只需 Python，不需要本地 GPU |
 
@@ -70,7 +70,7 @@
 | [s5_ruler_preflight.py:75](../../benchmarks/experiments/s5/s5_ruler_preflight.py) | 固定 GPU 索引/UUID/型号 | 换 UUID 与型号 |
 | [workload_codegen_h20.py:291](../../benchmarks/drivers/workload_codegen_h20.py) | `'H20' not in name` 即拒 | 同上 |
 | [s5_preflight_plan.py:34](../../benchmarks/experiments/s5/s5_preflight_plan.py) | `verify_backend` 只允许 `mock`/`h20` | 同 s5_verify_service |
-| [test_nvidia_matmul.py:109](../../test_nvidia_matmul.py) | 驱动里写死 `compute_units=78` | 只影响这三个历史驱动，不属插件路径 |
+| ⚠️ **2026-12-08**：`test_nvidia_matmul.py:109`（驱动里写死 `compute_units=78`） | 那个根目录脚本随旧内层循环**物理删除**；只影响三个历史驱动，不属插件路径 | 无需迁移动作 |
 | [config.yaml](../../config.yaml) | 注释即规格索引，**全仓无模块读取** | 仅需同步注释，改它不会生效 |
 
 ### 3.3 标定产物
@@ -96,11 +96,14 @@ H20 上小形状会被 `uninformative` 拦掉；同一份代码在未标定的�
 
 ### G2 共享内存未知时被解析成 128 KiB
 
-[agents.py:117](../../operator_agent/generate/agents.py) 把 `memory.local.size`（未知时为字符串
-`"unknown"`）解析成 128 KiB，再乘 0.9 作为 Designer 的 tile 预算。Ada 量级约 100 KiB，
-即提示值偏高约 28%。后果是编译失败多烧几轮（L1 会拒，不会静默错值），但会直接烧预算。
-同源的隐患是 [agents.py:111](../../operator_agent/generate/agents.py) 只有 `8.0`/`9.0` 两个分支，
-Ada（8.9）落到 else 分支。
+⚠️ **2026-12-08：这一条已经不存在了**。那个 128 KiB 的兜底住在
+`generate/agents.py`（Designer 的 tile 预算），随旧内层循环退役物理删除。
+`generate/` 下现在**没有**「按硬件算 tile 预算」的那一层 ——
+宿主路径把 `memory.local.size` 这类事实当作**契约事实**交给外层模型，
+由外层自己决定怎么用；仓里不再有一个「替它猜 128 KiB」的兜底。
+所以 Ada 上的提示值偏高约 28% 这个隐患**不再由本仓引入**，
+但「谁来定 tile 预算」这个问题变成了**外层模型的责任** ——
+那正是[外层裸写](hitl-generation-boundary.md) §3-1 记的那份已知代价。
 
 ### G3 峰值行口径未核，roofline 轴向不参与筛选
 
@@ -195,12 +198,13 @@ attention 的参考实现走 `F.scaled_dot_product_attention`
    **读不到就省键**，另给一条 `hardware_report_missing` 说明「不许改用兜底常量」。
    验收（未知卡不再落进 G2 的 128 KiB 兜底）由 `tests/unit/test_smem_budget.py` 的
    runner↔Designer 键名守卫与变异表 M17 钉住。
-2. **修 G2 的解析分支。** ✅ 已做（同一批）：Designer 侧提出
-   [`smem_budget()`](../../operator_agent/generate/agents.py#L51)，顺序为
-   **实测 > 按 cc 的常量表 > 被显式申报的 legacy 字段 > 抛 `HardwareProbeFailed`**；
-   两处 `128` 兜底（else 分支与 legacy 字符串解析失败的 `else 128`）一起删掉。
-   验收：未知卡上 Designer 拿到的是**拒绝**而不是一个偏大的数——`{}`、cc 8.9 无实测、
-   以及 CPU 回退那句 `"N/A"` 三条输入各自都红过（变异表 M10–M12）。
+2. **修 G2 的解析分支。** ✅ 已做（同一批），但 **2026-12-08 随旧内层循环退役一并消失**：
+   `smem_budget()` 住在 `generate/agents.py`，那个文件已经删除。
+   当年它确实把两处 `128` 兜底删掉了（顺序是
+   **实测 > 按 cc 的常量表 > 被显式申报的 legacy 字段 > 抛 `HardwareProbeFailed`**），
+   验收是「未知卡上 Designer 拿到的是**拒绝**而不是一个偏大的数」；
+   现在**没有 Designer 了**，那条拒绝也随它一起退役 ——
+   宿主路径把这个决定交给外层模型（见上面 G2 那一段的更新）。
    副作用要写在脸上：**老 runner 在 cc 8.9 上现在会抛**，换卡必须连 runner 一起部署。
 3. **加目标卡的硬件条目并实测峰值。** 用 `peak_probe` 实测替代 ⚠️ 行；验收：
    `peak_trusted=True` 且出处字符串不再以 ⚠️ 开头。

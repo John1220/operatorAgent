@@ -40,7 +40,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
-from operator_agent import Conductor, KernelDatabase, MockGPU
+from operator_agent import KernelDatabase, MockGPU
 from operator_agent.core.contract import (BaselineDef, ContractError, DTypeSemantics,
                                      ShapeDist, case_key, freeze,
                                      freeze_from_task, load_dict)
@@ -306,97 +306,6 @@ class TestTheTwoJudgingFaces(unittest.TestCase):
         missing, _ = required_cases_ok((CASE_A,), {case_key(None): False})
         self.assertIsNone(missing, "评测侧没给输入 ⇒ 空 case 不顶上必判 case")
 
-class TestThroughARealRun(unittest.TestCase):
-    """E 组: 模块写好了 ≠ 接上了（I45/I48 那一族的守卫）"""
-
-    CODE = "import numpy as np\n\ndef kernel(A, B):\n    return A @ B\n"
-    SKETCH = {"algorithm": "matmul",
-              "tiling": {"block_m": 16, "block_n": 16, "block_k": 16},
-              "memory_plan": {}, "pipeline": [], "optimization_hints": []}
-
-    class _Llm:
-        def chat(self, messages, **kw):
-            return TestThroughARealRun.CODE
-
-        def chat_json(self, messages, **kw):
-            return dict(TestThroughARealRun.SKETCH)
-
-    def _run(self, *, declare: bool):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        c = Conductor(backend=MockGPU(), kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=self._Llm(), max_optimize_rounds=1)
-        c.store.output_dir = Path(tmp.name)
-        inputs = _inputs()
-        case = case_key(inputs)
-        task = _task(required_cases=(case,) if declare else (),
-                     # 上限故意宽到不可能越界（同 `tests/unit/test_case_ledger.py` 的 LOOSE_LIMIT）:
-                     # MockGPU 的读数是墙钟量级的，紧上限会让这条断言在机器忙时随机变红 ——
-                     # 这一组钉的是「两条证据被**确立**」，不是「这条 case 真的没退」。
-                     max_regression={case: 5.0} if declare else None)
-        with contextlib.redirect_stdout(io.StringIO()):
-            art = c.execute(task, inputs, None, target_gflops=0.0)
-        return art, case
-
-    def test_the_run_publishes_the_case_it_evaluated(self):
-        art, case = self._run(declare=True)
-        self.assertEqual(case, art.benchmark_data.get("case_key"),
-                         "「本次评了哪条 case」必须与 L3 读数同处发布")
-
-    def test_a_declared_case_makes_both_evidence_established(self):
-        """声明了 + 评过 + L2 通过 ⇒ 这一条第一次不是 `None`（I91 时它恒未确立）"""
-        art, _ = self._run(declare=True)
-        d = art.benchmark_data["implementation_decision"]
-        self.assertIs(True, d["required_cases_ok"])
-        self.assertIsNotNone(d["regression_over_limit"], "声明了上限 ⇒ 该有 True/False")
-        self.assertIn("都评过且都正确", " ".join(d["reasons"]))
-
-    def test_an_undeclared_task_leaves_both_unestablished(self):
-        art, _ = self._run(declare=False)
-        d = art.benchmark_data["implementation_decision"]
-        self.assertIsNone(d["required_cases_ok"])
-        self.assertIsNone(d["regression_over_limit"])
-        text = " ".join(d["reasons"])
-        self.assertIn("没有声明 required_cases", text)
-        self.assertIn("没有声明 max_regression", text)
-        self.assertEqual("inconclusive", d["decision"],
-                         "证据未确立 ⇒ 门 1 挡住: 提不出「用自定义」的建议")
-
-    def test_the_case_key_comes_from_the_inputs_not_from_the_contract(self):
-        """两处空间今天不是同一个（§3.4 的欠账）: case 身份是**输入签名**
-
-        拿契约里那个 kernel 级 shape（`freeze_from_task` 的 64x64x64 单点代表）冒充
-        「本次评过」就是假证据 —— 这一条同时钉住「键从哪来」与「契约 shape 不参与」。
-        """
-        art, case = self._run(declare=True)
-        self.assertEqual("A=32x32|B=32x32", case)
-        self.assertEqual(case, art.benchmark_data.get("case_key"))
-        self.assertNotIn("64x64x64", str(art.benchmark_data.get("case_key")))
-
-    def test_a_declared_case_reaches_use_custom_and_stops_at_corpus_admission(self):
-        """本片的可见后果: 三条证据**真的成立** ⇒ §17.1 阶梯的顶部第一次够得着
-
-        两个方向都要钉住:
-
-          * `use_custom` —— I91 时它**不可达**（两条证据恒 `None`）;
-          * 它跨过的**不是**永久后果那条线: 同一次运行的 `corpus_admission.kept` 仍是
-            False（执行侧没声明 REAL_DEVICE ⇒ 数字不能当语料）。裁决只对「怎么实现」给
-            建议, 不改入库判定 —— 两条判据各读各的证据, 这一条防的是把它们并成一个开关。
-        """
-        art, _ = self._run(declare=True)
-        d = art.benchmark_data["implementation_decision"]
-        self.assertEqual("use_custom", d["decision"])
-        self.assertIs(True, d["required_cases_ok"])
-        self.assertIs(False, d["regression_over_limit"])
-        self.assertIn("三条证据全中", " ".join(d["reasons"]))
-        self.assertIs(False, (art.metadata or {})["corpus_admission"]["kept"],
-                      "「建议用自定义核」不许顺手把这条读数变成语料")
-
-    def test_the_report_carries_the_evidence_states(self):
-        art, _ = self._run(declare=True)
-        txt = (Path(art.saved_dir) / REPORT_NAME).read_text(encoding="utf-8")
-        self.assertIn("实现裁决 (§17.1)", txt)
-        self.assertIn("必判 case 全对 `是`", txt)
 
 
 class TestOneProducerPerFact(unittest.TestCase):
@@ -421,35 +330,42 @@ class TestOneProducerPerFact(unittest.TestCase):
         self.assertEqual(1, el.count("def required_cases_ok("))
         self.assertEqual(1, el.count("def regression_over_limit("))
 
-    def test_the_conductor_publishes_the_case_once_and_derives_both(self):
-        # Stage1: 收尾阶段改从运行状态对象读 (RunState), 参数因此变成 state.test_inputs。
-        # 断言跟着改成新形状 —— 而不是抹掉前缀: 这条守卫要的就是「读的是本次运行的输入」
-        # 这个结构事实, 结构变了它就该红一次, 由人确认。
-        cu = self._src("operator_agent/app/conductor.py")
-        self.assertEqual(1, cu.count("case_key(state.test_inputs)"))
-        self.assertEqual(1, cu.count("required_cases_ok(contract.required_cases"))
-        self.assertEqual(1, cu.count("regression_over_limit(contract.max_regression"))
-        self.assertIn("artifact.benchmark_data[\"case_key\"]", cu)
+    def test_the_case_key_has_no_production_publisher_after_the_retirement(self):
+        """2026-12-08：旧内层循环退役 —— 这条守卫原来的对象**没了**。
+
+        原来钉的是「`Conductor` 发布 `benchmark_data["case_key"]` 恰好一次，并且与
+        L3 读数同处」。`Conductor` 随旧内层循环退役，于是**生产里没有人再发布这一格**。
+        两个纯函数（`required_cases_ok` / `regression_over_limit`）仍在判据层，
+        只是没有调用点。
+
+        ⚠️ 这里**不**把守卫改成「断言没人发布」—— 那是把「缺一块」写成「设计如此」。
+        这一格现在的状态是**覆盖缺口**，记在
+        `docs/architecture/legacy-loop-retirement-20261208.md`（「覆盖缺口」一节）。
+        本条只留一句可执行的断言：判据层那两个函数仍只有一处定义。
+        """
+        el = self._src("operator_agent/decide/eligibility.py")
+        self.assertEqual(1, el.count("def required_cases_ok("))
+        self.assertEqual(1, el.count("def regression_over_limit("))
 
     def test_the_reporter_does_not_derive_the_evidence(self):
         rp = self._src("operator_agent/core/report.py")
         for forbidden in ("required_cases_ok(", "regression_over_limit(", "case_key("):
             self.assertNotIn(forbidden, rp, forbidden)
 
-    def test_the_case_verdict_is_read_through_the_shared_l2_helper(self):
-        """§4.4 的 `correctness_verified` 与 §6.2 条款 2 读的是**同一份 L2 结果**
+    def test_the_case_verdict_helper_survived_as_a_local_harness(self):
+        """2026-12-08：旧内层循环退役 —— `_l2_verdict` 的两个生产读者随 `Conductor` 一起没了。
 
-        今天这条守卫是**结构**的: 裁决只在 `all_passed` 那一支写（L2 必然通过）⇒ 行为上
-        区分不出「调用点自己写 True」与「读 L2 判定」，所以按结构钉 —— 调用点必须走
-        `_l2_verdict`，而它只有一处定义、两个读者（两处各挑一次就会漂）。
+        那段判据没有跟着删：它被搬进 `tests/unit/test_corpus_commit.py` 当**本地 harness**
+        （判据链 claim_level → admit_to_corpus → prepare → commit → publish 一条不少）。
+        缺的是「谁在调用它」那一层 —— 覆盖缺口记在
+        `docs/architecture/legacy-loop-retirement-20261208.md`。
+
+        本条钉的是搬过去的那份还在、且只搬了一份。
         """
-        cu = self._src("operator_agent/app/conductor.py")
-        self.assertEqual(1, cu.count("def _l2_verdict("))
-        self.assertEqual(2, cu.count("self._l2_verdict(artifact)"),
+        cc = self._src("tests/unit/test_corpus_commit.py")
+        self.assertEqual(1, cc.count("def _l2_verdict("))
+        self.assertEqual(2, cc.count("_l2_verdict("),
                          "两个读者: correctness_verified 与条款 2 的 case 正确性")
-        self.assertIn("l2_verdict = self._l2_verdict(artifact)", cu,
-                      "证据侧必须**通过这个助手**读 L2, 而不是自己再挑一次")
-        self.assertIn("evaluated = {c: l2_verdict for c in speedups}", cu)
     def test_the_harness_declares_the_case_it_evaluates(self):
         """真实通过率驱动: 声明与输入必须来自**同一次**构造（同一个 case_key）"""
         hp = self._src("benchmarks/drivers/harness_pass_rate.py")

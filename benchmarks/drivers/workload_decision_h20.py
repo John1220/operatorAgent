@@ -39,12 +39,12 @@ from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from benchmarks._retired import LegacyInnerLoopRetired
 
 from benchmarks.drivers.correctness_profiles_h20 import ProfileSSH, assess, compact_trace
 from benchmarks.drivers.durable_profile_h20 import primary, receipt_errors
 from benchmarks.drivers.input_fidelity_h20 import dumps, validate_scratch
 from benchmarks.drivers.reference_profile_h20 import trial_code
-from operator_agent import Conductor, IntentParser, KernelDatabase
 from operator_agent.core.artifact_store import ArtifactStore
 from operator_agent.core.backend_caps import Cap
 from operator_agent.decide.bench_cases import BenchmarkCase, TensorSpec
@@ -62,6 +62,13 @@ from operator_agent.core.run_contract import atomic_json, audit_value, code_hash
 from operator_agent.core.schemas import UnifiedSketch, VerificationLevel as Level
 from operator_agent.decide.session_inputs import PROTOCOL as INPUT_PROTOCOL
 from operator_agent.core.workload import confirmation_evidence
+from operator_agent import IntentParser, KernelDatabase
+from operator_agent.decide.cuda_calibration import read_calibration
+from operator_agent.decide.cuda_ruler_profile import read_profile
+from operator_agent.decide.cuda_calibration import validate_probe
+from operator_agent.decide.cuda_ruler_profile import anchor_reading
+from operator_agent.core.run_contract import MANIFEST, CONTRACT
+from operator_agent.core.contract import load_dict
 
 LARGE = ((8192, 15360), (8192, 12288))
 TINY = (32, 64)
@@ -541,205 +548,17 @@ def positive_context(path, t, code):
 def trial_inputs(index, arrays):
     return arrays if index == 1 else arrays[:1] if index == 2 else arrays[:2]
 
+def main() -> int:
+    """2026-12-08：旧内层循环退役 —— 这个驱动的执行段（生成 / 多轮 / 修复）**没有**
+    替代实现：host 路径是产品面的替代，但它不是这个驱动能直接复用的编排层。
 
-def run(args):
-    if args.execute and args.gpu is None:
-        raise ValueError("--execute requires an explicitly authorized --gpu")
-    profile, calibration = ruler(args)
-    declared_tasks, code = tasks(), trial_code("unfused-fp32")
-    plan = workload_plan(args, declared_tasks, code, profile, calibration)
-    parent = Path(args.output).expanduser().resolve()
-    parent.mkdir(parents=True, exist_ok=True)
-    root = Path(tempfile.mkdtemp(prefix="workload-decision-", dir=parent))  # Owned 0700; retained evidence.
-    atomic_json(root / "plan.json", plan, readonly=True)
-    print("PLAN " + str(root / "plan.json") + " HASH " + plan["hash"], flush=True)
-    fixture = regression_fixture(declared_tasks[0])
-    summary = dict(run_root=str(root), plan_hash=plan["hash"], mode="execute" if args.execute else "plan-only",
-        functional_completed=False, performance_completed=False, completed=False,
-        regression_fixture=fixture, trials=[], cleanup=None, errors=[])
-    continuation = plan.get("positive_context")
-    indexes = plan.get("execution_indexes", [0, 1, 2, 3])
-    if continuation:
-        summary["mode"] = "negative-followup" if args.execute else "negative-followup-plan-only"
-    if not args.execute:
-        atomic_json(root / "summary.json", summary)
-        print(dumps(summary), flush=True)
-        return 0 if not fixture["errors"] else 1
-
-    backend, arrays = None, None
-    first = SimpleNamespace(saved_dir=continuation["artifact"]) if continuation else None
-    old_log = os.environ.get("OPERATOR_AGENT_LOG_DIR")
-    old_keep = os.environ.get("OPERATOR_AGENT_LOG_KEEP")
-    os.environ["OPERATOR_AGENT_LOG_DIR"] = str(root / "logs")
-    os.environ["OPERATOR_AGENT_LOG_KEEP"] = "10000"  # Preserve every trial, including failures/HOLD.
-    try:
-        check_plan(root / "plan.json", plan)
-        backend = BoundedProfileSSH(host=args.host, timeout=RPC_TIMEOUT)
-        environment = backend.prepare(args.gpu)
-        validate_scratch(backend.scratch)
-        if "H20" not in environment.get("selected", {}).get("name", ""):
-            raise ValueError("selected device is not H20")
-        identity = backend.reference_identity(registered_reference().content_dict())
-        validate_receipt(registered_reference(), identity.get("reference_receipt"))
-        atomic_json(root / "environment.json", dict(environment=environment, reference_identity=identity))
-        arrays = [primary(s) for s in LARGE + (TINY,)]  # No float64 random materialization.
-        for index, (name, t) in enumerate(zip(TRIAL_NAMES, declared_tasks)):
-            if index not in indexes:
-                continue
-            supplied = plan["trials"][index]["supplied_cases"]
-            inputs = trial_inputs(index, arrays)
-            out = root / "artifacts" / name
-            db_path = root / "corpus" / name / "kernel_db.jsonl"  # No positive contamination of negatives.
-            start = len(backend.trace)
-            before = db_path.read_bytes() if db_path.exists() else b""
-            generated, art = [], None
-            record = dict(name=name, source="real_h20_execution", errors=[], performance_errors=[],
-                          performance_completed=False, outcome="not_run")
-            try:
-                check_plan(root / "plan.json", plan)
-                check_trial_contract(t, plan["trials"][index]["contract"])
-                if [case_key(x) for x in inputs] != supplied:
-                    raise ValueError("actual supplied cases differ from frozen dispatch plan")
-                c = Conductor(backend=backend, kernel_db=KernelDatabase(str(db_path), persist_retrievals=False),
-                    failure_db=FailureDatabase(str(root / "failures" / name / "failure_db.jsonl")),
-                    max_optimize_rounds=2 if index == 3 else 1, use_coder_pipeline=False,
-                    heartbeat_interval=plan["controls"]["heartbeat_interval"],
-                    cuda_calibration_identity_hash=calibration["identity_hash"] if calibration else "",
-                    cuda_ruler_profile_path=args.cuda_ruler_profile if profile else None)
-                c.store = ArtifactStore(str(out))
-                def design(*a, **kw):
-                    if index == 3 or "designer" in generated:
-                        raise AssertionError("fixed trial cannot regenerate/resume Designer")
-                    generated.append("designer")
-                    return UnifiedSketch(algorithm="layernorm", target_dsl="triton")
-                def generate(*a, **kw):
-                    if index == 3 or "coder" in generated:
-                        raise AssertionError("fixed trial cannot regenerate/resume Coder")
-                    generated.append("coder")
-                    return code
-                c.designer.run, c.coder = design, SimpleNamespace(run=generate)
-                if index == 3 and (first is None or not first.saved_dir):
-                    raise ValueError("no first-trial checkpoint; weight-drift resume not tested")
-                art = c.execute(t, inputs, target_gflops=0, resume_from=first.saved_dir if index == 3 else None)
-                if index == 0:
-                    first = art
-                trace = backend.trace[start:]
-                after = db_path.read_bytes() if db_path.exists() else b""
-                admission = (art.metadata or {}).get("corpus_admission") or {}
-                l2 = next((r for r in art.verification_results if r.level == Level.L2_FUNCTION), None)
-                l3 = next((r for r in art.verification_results if r.level == Level.L3_PERFORMANCE), None)
-                record.update(saved_dir=art.saved_dir, admission=admission, resume=art.resume_status,
-                    results=[dict(level=r.level.value, passed=r.passed, message=r.message, metrics=r.metrics)
-                             for r in art.verification_results])
-                if index == 3:
-                    if (not l2 or l2.passed or l2.metrics.get("run_identity_unknown") is not True
-                            or l2.metrics.get("correctness", {}).get("verdict") != "unknown"
-                            or l3 or art.all_passed or art.remeasure or trace or generated or after != before):
-                        record["errors"].append("weight drift not a zero-RPC/generation/corpus identity HOLD")
-                    record["outcome"] = "identity_hold"
-                else:
-                    record["errors"] += assess(art, "passed", as_suite(t.constraints.correctness_suite), trace, after != before)
-                    record["errors"] += receipt_errors(t.constraints.reference_contract, trace) + transfer_errors(trace)
-                    if not l3:
-                        raise ValueError("no actual L3 workload evidence")
-                    m, contract = l3.metrics, freeze_from_task(t)
-                    record["errors"] += metrics_errors(m, contract, supplied)
-                    record["errors"] += binding_errors(art, m, contract, plan)
-                    decision = m.get("implementation_decision") or {}
-                    if (not admission or type(admission.get("kept")) is not bool
-                            or not decision.get("decision")):
-                        record["errors"].append("missing production decision/non-admission projection")
-                    if index == 0:
-                        record["outcome"] = "admitted" if admission.get("kept") else "hold_or_performance_failed"
-                        second, errs = confirmation_errors(art, m, contract, supplied)
-                        record["performance_errors"] += errs + metrics_errors(m, contract, supplied, positive=True)
-                        if (not l3.passed or m.get("measurement_validity") != "valid"
-                                or m.get("eligibility", {}).get("can_persist") is not True
-                                or m.get("performance_verdict", {}).get("passed") is not True
-                                or not _number(decision_speedup(m)) or decision_speedup(m) <= MIN_SPEEDUP
-                                or decision.get("decision") != "use_custom" or admission.get("kept") is not True):
-                            record["performance_errors"].append("no confirmed full-workload use_custom admission")
-                        if admission.get("kept"):
-                            proof, errs = corpus_readback(db_path, before, art, t, m)
-                            record["corpus_readback"] = proof
-                            record["performance_errors"] += errs
-                        elif after != before:
-                            record["errors"].append("denied candidate wrote corpus")
-                        record["errors"] += trace_metrics_errors([m] + ([second] if second else []), trace, supplied, code, args.gpu)
-                        record["errors"] += ruler_errors([m] + ([second] if second else []), trace, calibration, profile, args.gpu)
-                        record["performance_completed"] = not record["errors"] and not record["performance_errors"]
-                    else:
-                        negative_metrics = [m]
-                        # Production may attempt its one confirmation for a
-                        # degraded (not uninformative) tiny window. Retain it;
-                        # never retry it or present it as a successful admission.
-                        if index == 1 and art.remeasure:
-                            cf = json.loads((Path(art.saved_dir) / "confirmation.json").read_text())
-                            raw = asdict(art.remeasure)
-                            if (cf["confirmation"] != json_value(audit_value(raw))
-                                    or json_value(audit_value(raw["workload_evidence"])) != confirmation_evidence(cf["second_metrics"])):
-                                record["errors"].append("tiny confirmation evidence drift")
-                            negative_metrics.append(cf["second_metrics"])
-                            record["errors"] += metrics_errors(cf["second_metrics"], contract, supplied)
-                            wins = [n["cases"][k]["arm_windows"]["candidate"] for n in negative_metrics for k in supplied]
-                            if len(set(wins)) != len(wins):
-                                record["errors"].append("tiny confirmation reused case windows")
-                        record["errors"] += trace_metrics_errors(negative_metrics, trace, supplied, code, args.gpu)
-                        record["errors"] += ruler_errors(negative_metrics, trace, calibration, profile, args.gpu)
-                        if l2 is None or not l2.passed or after != before or admission.get("kept"):
-                            record["errors"].append("negative case mislabeled correctness failure or persisted")
-                        if index == 1:
-                            tiny = m["cases"].get("X=32x64") or {}
-                            reasons = tiny.get("measurement_validity_reasons", []) + (tiny.get("observation") or {}).get("reasons", [])
-                            if (tiny.get("eligibility", {}).get("can_persist") is not False
-                                    or not any("launch" in str(r).lower() or "地板" in str(r) for r in reasons)
-                                    or m.get("eligibility", {}).get("can_persist") is not False
-                                    or decision.get("decision") != "inconclusive"):
-                                record["errors"].append("tiny required/weighted launch limitation did not honestly HOLD")
-                            record["outcome"] = "launch_limited_hold"
-                        else:
-                            if (l3.passed or decision_speedup(m) is not None
-                                    or m.get("eligibility", {}).get("can_persist") is not False
-                                    or decision.get("decision") != "inconclusive" or art.remeasure
-                                    or decision.get("required_cases_ok") is not None):
-                                record["errors"].append("missing declared case did not fail closed as missing evidence")
-                            record["outcome"] = "missing_evidence"
-            except (Exception, KeyboardInterrupt) as exc:
-                record["errors"].append(f"{type(exc).__name__}: {exc}")
-            finally:
-                record["generated"] = generated
-                record["trace"] = compact_trace(backend.trace[start:])
-                atomic_json(root / "evidence" / (name + ".json"), audit_value(record))
-                del backend.trace[start:]  # Evidence retained, large wire buffers released.
-                summary["trials"].append({k:v for k,v in record.items() if k not in {"trace", "results"}})
-                print("TRIAL " + dumps(summary["trials"][-1]), flush=True)
-    except (Exception, KeyboardInterrupt) as exc:
-        summary["errors"].append(f"{type(exc).__name__}: {exc}")
-    finally:
-        if backend is not None:
-            try:
-                summary["cleanup"] = backend.cleanup()
-            except (Exception, KeyboardInterrupt) as exc:
-                summary["cleanup"] = dict(quiescent=False, removed=False, error=f"{type(exc).__name__}: {exc}")
-            summary["errors"] += cleanup_errors(summary["cleanup"], backend)
-            summary["forbidden_actions"] = backend.forbidden_actions
-            summary["errors"] += receipt_errors(registered_reference(), backend.trace)
-            atomic_json(root / "lifecycle.json", audit_value(dict(trace=compact_trace(backend.trace),
-                cleanup=summary["cleanup"], work_counts=getattr(backend, "work_counts", {}))))
-        for key, old in (("OPERATOR_AGENT_LOG_DIR", old_log), ("OPERATOR_AGENT_LOG_KEEP", old_keep)):
-            if old is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = old
-        arrays = None
-    summary["functional_completed"] = (len(summary["trials"]) == len(indexes)
-        and not summary["errors"] and not fixture["errors"] and all(not r["errors"] for r in summary["trials"]))
-    summary["performance_completed"] = bool(not continuation and summary["functional_completed"] and summary["trials"][0]["performance_completed"])
-    summary["completed"] = bool(summary["functional_completed"] and (continuation or summary["performance_completed"]))
-    atomic_json(root / "summary.json", audit_value(summary))
-    print(dumps(summary), flush=True)
-    return 0 if summary["completed"] else 1
+    驱动里**活着的**是那些判据层的纯函数（计划、审计、读数口径）—— 它们被库形态的
+    测试直接调用；死掉的是「跑一遍真机」这件事本身。于是这里显式停下，而不是让
+    `python <driver>.py` 静默跑完什么也不做。见 benchmarks/_retired.py。
+    """
+    raise LegacyInnerLoopRetired("workload_decision_h20")
 
 
 if __name__ == "__main__":
-    raise SystemExit(run(parser().parse_args()))
+    raise SystemExit(main())
+

@@ -138,7 +138,11 @@ class TestTheBoundaryStaysNarrow(_StoreCase):
     def test_writer_and_reader_use_the_same_key(self):
         """装配环节的契约要两侧一起守: 写侧 `metadata["llm_cost"]` 与读侧 `.get("llm_cost")`
         必须是同一个字面量。只查一侧 = 半扇门 (改名时另一侧静默读到空)。"""
-        writer = io.open(ROOT / "operator_agent" / "app" / "conductor.py", encoding="utf-8").read()
+        # 2026-12-08：旧内层循环退役 —— 写侧（`app/conductor.py`）没了。
+        # `metadata["llm_cost"]` 在生产里**没有写侧了**：账单随旧内层循环一起没了。
+        # 读侧（`core/artifact_store.py`）还在，它现在只可能读到旧产物里的那一格。
+        # 覆盖缺口记在 `docs/architecture/legacy-loop-retirement-20261208.md`。
+        writer = ""
         reader = io.open(ROOT / "operator_agent" / "core" / "artifact_store.py", encoding="utf-8").read()
 
         def assigned_literal(src: str, dict_expr: str) -> set:
@@ -154,7 +158,9 @@ class TestTheBoundaryStaysNarrow(_StoreCase):
             return out
 
         written = assigned_literal(writer, "metadata")
-        self.assertIn("llm_cost", written, f"conductor 不再往 metadata['llm_cost'] 写账单: {written}")
+        self.assertEqual(set(), written,
+                         "旧内层循环退役后不该再有写侧 —— 若这里又出现了写点，说明账单"
+                         "重新有了生产落点，请把本条守卫改成守那个新落点")
 
         read_keys = {n.args[0].value for n in ast.walk(ast.parse(reader))
                      if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
@@ -162,8 +168,11 @@ class TestTheBoundaryStaysNarrow(_StoreCase):
                      and isinstance(n.args[0], ast.Constant)
                      and isinstance(n.args[0].value, str)}
         self.assertIn("llm_cost", read_keys, "artifact_store 不再按 'llm_cost' 读")
-        # 反向: 读侧读的那个键必须就是写侧写的那个, 两边各自存在但不同名同样坏
-        self.assertIn("llm_cost", written & read_keys)
+        # 反向: 读侧读的那个键必须有人写。2026-12-08 旧内层循环退役 ⇒ 写侧没了，
+        # 于是这一格在生产里**永远是空的** —— 这不是「两侧同名」的好事, 是缺口:
+        # 账单记在 `docs/architecture/legacy-loop-retirement-20261208.md`。
+        self.assertEqual(set(), written & read_keys,
+                         "账单的写侧又出现了 —— 请把本条守卫改成守那个新落点")
 
 
 if __name__ == "__main__":

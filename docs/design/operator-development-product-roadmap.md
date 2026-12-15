@@ -4,7 +4,7 @@
 |---|---|
 | 文档性质 | 以可用版本为单位的产品路线与架构取舍；未来版本均为计划 |
 | 文档修订 | v0.6（不同于下文的产品发布版本） |
-| 创建 / 最近更新 | 2026-10-30 / 2026-11-02 |
+| 创建 / 最近更新 | 2026-10-30 / 2026-11-27 |
 | 来源 | 本轮关于用户价值、招聘与一线需求、独立 Agent 与插件形式的讨论 |
 | 核心方向 | DSH 作为首个产品入口，核心能力保持宿主无关，以真实用户收益决定后续扩展 |
 
@@ -132,7 +132,7 @@ flowchart TB
 
 领域知识和生成规约应具备可复用接口。“某份知识只注入内层”不能单独证明内层更优。对照不同生成方式时，要明确模型、可见上下文、工具、采样与预算差异。
 
-现有 `operator_run`、`operator_repair` 继续按既有契约使用。单候选生成、独立性能剖析等新接口属于候选演进项，需分别设计与验收；本文不把它们当成现有工具，也不重开既有暂停实验决定。
+~~现有 `operator_run`、`operator_repair` 继续按既有契约使用。~~ **2026-12-08：这两个工具已随旧内层循环退役**（`operator_bench` 一并退役），写核回到外层模型 —— 见[退役记录](../architecture/legacy-loop-retirement-20261208.md)。单候选生成、独立性能剖析等新接口属于候选演进项，需分别设计与验收；本文不把它们当成现有工具，也不重开既有暂停实验决定。
 
 ## 4. 演进起点与现有文档的关系
 
@@ -144,7 +144,7 @@ flowchart TB
 | 了解内外层分工、共享生成上下文与证据限制 | [分工边界](hitl-generation-boundary.md)、[方案评审](operator-development-review-20261026.md)、[共享生成上下文](shared-generation-context.md) |
 | 核对插件整体价值是否已经建立 | [S5 结项记录](../status/dsh-operator-s5-closeout-20261030.md)、[性能 A/C 记录](../status/dsh-operator-s5-kernel-performance-results-20261030.md) |
 | 核对安装与交付范围 | [S6 交付验收](../status/dsh-operator-s6-acceptance-20261030.md) |
-| 查看技术不变量与工程优化顺序 | [设计规范](autonomous-operator-agent-design.md)、[技术优化路线](autonomous-operator-agent-optimization-directions.md) |
+| 查看技术不变量与工程优化顺序 | [设计规范](autonomous-operator-agent-design.md)、[技术优化路线](archive/autonomous-operator-agent-optimization-directions.md) |
 | 核对 v0.7 交付范围与对照准备顺序 | [一期执行清单](../phase1/operator-development-phase1-execution-20261031.md)、[阶段 A 台账与基线](../phase1/stage-a-ledger-20261031.md) |
 | 评估异步、事件与任务恢复方案 | [事件驱动与持久任务架构提案](dsh-operator-event-driven-architecture.md)；属于候选技术路线，启用条件见本文 §5.5 与 §7.1 |
 
@@ -209,6 +209,23 @@ v0.7 同时提供 [FakeBackend 离线组件检查](../testing/fake-backend.md)�
 - 提供回退到已验证实现的路径并检查其可用性；回归失败时保留失败与未知结果，不自动放宽精度或性能目标。
 
 以开发提效为主要价值时，端到端目标可以是预先约定的性能和质量不回退；不要求每项任务都提升模型吞吐，但必须实际验证其接入结果。
+
+当前已提供 `benchmarks/drivers/v09_model_forward.py` 验收量具：工程师适配器分别暴露
+`kernel` / `forward` / `synchronize` / `compare` / `identity`，量具记录每批输出核对、kernel
+与 forward 的 p50/p95、输入哈希和 reference 回退。仓库内尚无真实模型源码、权重和调用点，
+因此这只是接入量具，不构成业务验收；完成真实替换前必须补齐模型身份、代表性输入、质量阈值
+与回退上限，不能用合成 fixture 代替。
+
+```bash
+.venv/bin/python -m benchmarks.drivers.v09_model_forward \
+  --adapter <model_module>:<factory> --inputs <manifest.json> \
+  --impl candidate --check-fallback --out <forward-acceptance.json>
+```
+
+单候选/双候选的同预算汇总入口为 `benchmarks/drivers/v09_candidate_ab.py`：它核对契约与
+预算一致，报告正确候选数、验证/采样墙钟、模型 token 与 PTX 重复证据；没有 provider
+GPU-time 回执时 GPU 秒保持 unknown，不把墙钟冒充设备时间。成本查看始终可用；收益比较
+另要求 `comparable_for_gain=true`，即不同 run、相同起点/模型/硬件/预算和明确单双策略。
 
 ### 5.4 继续、转向与停止条件
 
@@ -338,7 +355,7 @@ v1.1 形成宿主一致性验收包，至少覆盖：
 | 有界委托 | 冻结目标、预算和允许范围后后台执行 | 单一执行所有者、状态与取消、预算及证据留存可核对 |
 | 事件驱动主动执行 | 对预先允许的事件执行限定动作 | 事件来源与触发准入、去重、防重复执行、凭据隔离、资源预算和动作审计通过验证 |
 
-事件数据不能直接变成任意代码或命令执行入口，触发事件不能扩大既有授权。控制面更自主不扩大验证器的通过标准，也不意味着候选已处于完整沙箱。候选执行隔离按实际威胁模型单独建设与验收；长期轨道不改变一期已经确定的交付范围。
+事件数据不能直接变成任意代码或命令执行入口，触发事件不能扩大既有授权。验证器继续按现有契约和测量有效性规则判断候选。2026-11-27 起，候选执行采用 KernelAgent 式 runner 进程，权限与多租户隔离由部署环境负责。逐候选容器沙箱已封存。[候选执行方式](candidate-sandbox.md)
 
 ### 7.4 团队知识生命周期
 

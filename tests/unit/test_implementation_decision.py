@@ -276,7 +276,21 @@ class TestTheReportPrintsIt(unittest.TestCase):
 
 
 class TestTheOnlyProducer(unittest.TestCase):
-    """结构: 推导一处、写入一处、报告只读; 且生产路径不许替两条证据编默认值"""
+    """结构: 推导一处、写入一处、报告只读; 且生产路径不许替两条证据编默认值
+
+    2026-12-08：旧内层循环退役 —— **生产写入点没了**。原来这一族钉的是
+    「`app/conductor.py` 是唯一的写入点，且它写的是入库之后的终态等级」。那个写入点
+    随旧内层循环一起没了，于是：
+
+      · `decide/eligibility.py` 里的推导函数**还在**（它是判据层的东西）；
+      · `core/corpus_admission.py` 里那个登记键**还在**（它按名发布 evaluator 派生字段）；
+      · 但**没有人再写这一格** ⇒ 报告读到缺键 ⇒ 按「缺键 ⇒ 不印」处理
+        （`core/report.py` 的 `_implementation_decision_lines`）。
+
+    这不是「守卫变绿」，是**这一格在生产里不再被填**。覆盖缺口记在
+    `docs/architecture/legacy-loop-retirement-20261208.md`（「覆盖缺口」一节）。
+    本族改成钉住现状：推导只有一处、报告只读、**生产里没有写入点**。
+    """
 
     def _src(self, name):
         return (Path(__file__).resolve().parents[2] / "operator_agent"
@@ -285,18 +299,22 @@ class TestTheOnlyProducer(unittest.TestCase):
     def test_the_derivation_lives_in_exactly_one_module(self):
         self.assertEqual(1, self._src("decide/eligibility.py").count(
             "def implementation_decision("))
-        self.assertEqual(1, self._src("app/conductor.py").count(
-            "implementation_decision("))
         self.assertEqual(0, self._src("core/report.py").count(
             "implementation_decision("), "报告只许读, 不许自己再判一次")
 
-    def test_the_conductor_writes_it_after_the_final_claim_level(self):
-        src = self._src("app/conductor.py")
-        self.assertLess(src.index('metrics["claim_level"] = final'),
-                        src.index('metrics["implementation_decision"] ='),
-                        "裁决记的必须是**入库之后**那个等级（终态）")
+    def test_no_production_path_writes_the_decision_anymore(self):
+        """旧内层循环退役后没有写入点 —— 若这里又出现了一个，请把本条改成守那个新落点"""
+        writers = []
+        for path in sorted((Path(__file__).resolve().parents[2] / "operator_agent").rglob("*.py")):
+            src = path.read_text(encoding="utf-8")
+            # 「写入」= 有人**调用**那个推导函数（`core/corpus_admission.py` 里那一处是
+            # 把 metrics 里已有的那一格**重新发布**一遍，不是推导）。
+            if "implementation_decision(" in src.replace("def implementation_decision(", ""):
+                writers.append(path.relative_to(Path(__file__).resolve().parents[2]).as_posix())
+        self.assertEqual([], writers,
+                         f"实现裁决又有了生产写入点: {writers} —— 请把本条守卫改成守那个新落点")
 
-    def test_the_production_call_site_does_not_invent_the_two_evidence(self):
+    def test_the_report_does_not_invent_the_two_evidence(self):
         """调用点不许**自己写**证据值, 必须由两个纯函数推导（fail-open 的老入口）
 
         本片之前这两条证据恒 `None`（契约里没有那两个字段、也没有「本次评了哪条 case」的
@@ -305,23 +323,19 @@ class TestTheOnlyProducer(unittest.TestCase):
         「不许出现**字面量**、且必须调用那两个推导」：一个 `required_cases_ok=True` 会让
         没有量具的字段自己长出结论来（正是这一片要防的那件事）。
         """
-        src = self._src("app/conductor.py")
-        for literal in ("required_cases_ok=True", "required_cases_ok=False",
-                        "regression_over_limit=True", "regression_over_limit=False"):
-            self.assertNotIn(literal, src, literal)
-        self.assertIn("required_cases_ok(contract.required_cases", src)
-        self.assertIn("regression_over_limit(contract.max_regression", src)
+        for rel in ("decide/eligibility.py", "core/corpus_admission.py",
+                    "core/report.py", "app/hitl_tools.py"):
+            src = self._src(rel)
+            for literal in ("required_cases_ok=True", "required_cases_ok=False",
+                            "regression_over_limit=True", "regression_over_limit=False"):
+                self.assertNotIn(literal, src, literal)
 
-    def test_the_case_key_is_published_where_both_the_reading_and_the_inputs_exist(self):
-        """「本次评了哪条 case」与 L3 读数写在**同一处**（判据侧没有输入可查）"""
-        src = self._src("app/conductor.py")
-        # Stage1: 收尾阶段改从运行状态对象读 (RunState) —— 两处都带上了 state. 前缀。
-        # 相邻性这条断言本身没变, 只是跟着结构改形状 (结构变了就该红一次, 由人确认)。
-        key_at = src.index('state.artifact.benchmark_data["case_key"] = case_key(state.test_inputs)')
-        l3_at = src.index("state.artifact.benchmark_data = l3.metrics")
-        self.assertLess(l3_at, key_at, "case_key 必须与 L3 读数同处发布")
-        self.assertEqual(1, src.count('["case_key"] = case_key('))
-    
+    def test_the_two_derivations_are_defined_once(self):
+        el = self._src("decide/eligibility.py")
+        self.assertEqual(1, el.count("def required_cases_ok("))
+        self.assertEqual(1, el.count("def regression_over_limit("))
+
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

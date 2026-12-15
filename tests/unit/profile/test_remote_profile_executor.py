@@ -42,7 +42,8 @@ def test_profile_success_fetches_artifacts_and_publishes_transport(monkeypatch, 
     executor = SSHExecutor(host='h20', work_dir='/root/x')
     executor._deployed = True
     monkeypatch.setattr(executor, '_pinned_gpu', lambda: 7)
-    monkeypatch.setattr(executor, '_ssh_exec', lambda cmd, **kwargs: '')
+    commands = []
+    monkeypatch.setattr(executor, '_ssh_exec', lambda cmd, **kwargs: commands.append(cmd) or '')
     captured = {}
 
     def capture(payload, command, *, timeout):
@@ -64,6 +65,9 @@ def test_profile_success_fetches_artifacts_and_publishes_transport(monkeypatch, 
     assert result['gpu'] == 7 and result['ncu_version'] == 'Version 2025.3'
     assert captured['payload']['action'] == 'profile'
     assert captured['payload']['result_path'].endswith('/result.json')
+    # Auto-scaled Gbyte rounds away hundreds of bytes at re-import.
+    assert '--print-units base' in captured['command']
+    assert any('--import' in cmd and '--print-units base' in cmd for cmd in commands)
     assert '--nvtx-include candidate/' in captured['command']
     assert '--cache-control none --clock-control none' in captured['command']
     assert 'export TMPDIR=' in captured['command'] and '/tmp;' in captured['command']

@@ -242,6 +242,9 @@ def test_mcp_dispatch_reaches_the_host_only_profile_tool(tmp_path, monkeypatch):
     body = json.loads(reply['content'][0]['text'])
     assert body['ok'] is True and body['profile_id'] == 1
     assert body['profiles']['used'] == 1
+    assert body['launch_count'] == len(json.loads(Path(body['receipt']).read_text())['launches'])
+    assert len(body['launches']) == 1 and 'nvtx' not in body['launches'][0]
+    assert 'profile_detail' in body['detail_hint']
     assert body['range_ok'] is True and body['decoy_seen'] is False
     host_tools = {tool['name']: tool for tool in mcp._tool_definitions(host_mode=True)}
     legacy_tools = {tool['name'] for tool in mcp._tool_definitions(host_mode=False)}
@@ -252,3 +255,54 @@ def test_mcp_dispatch_reaches_the_host_only_profile_tool(tmp_path, monkeypatch):
 
 def test_profile_is_a_long_tool():
     assert 'operator_profile' in LONG_TOOLS
+
+
+def test_timeline_permission_denial_separate_budget(tmp_path, monkeypatch):
+    class Denied:
+        capabilities = {Cap.NSYS_PROFILE}
+
+        def profile(self, *args, **kwargs):
+            assert kwargs['kind'] == 'nsys'
+            return dict(ok=False, error='nsys_permission', detail='permission denied')
+
+    run, contract = prepared(tmp_path)
+    install(monkeypatch, Denied())
+    monkeypatch.setattr(hw, '_verification_materials',
+                        lambda *args, **kwargs: (SEED, verification(contract), run / 'verify-1'))
+    with pytest.raises(ht.ToolError, match='nsys_permission'):
+        ht.profile(run, 1, kind='nsys', host='h20')
+    ledger = pb.ProfileBudget(run).snapshot()
+    assert ledger['remaining'] == 2 and ledger['nsys_remaining'] == 0
+    assert not ledger['in_flight']
+
+
+def test_nsys_mcp_preview_and_detail(tmp_path, monkeypatch):
+    from operator_agent.execute.profiling import nsys_profile
+
+    class Timeline:
+        capabilities = {Cap.NSYS_PROFILE}
+
+        def profile(self, *args, artifact_dir, **kwargs):
+            for name in ('report.sqlite', 'report.nsys-rep', 'rc', 'export.rc', 'version.txt'):
+                (artifact_dir/name).write_text('0')
+            (artifact_dir/'result.json').write_text('{"success": true}')
+            return dict(ok=True, version='fixture', command=['nsys', 'profile'])
+
+    candidate = dict(range='candidate', attribution='matched', kernel_count=1)
+    monkeypatch.setattr(nsys_profile, 'analyze', lambda path: [candidate, dict(range='decoy')])
+    run, contract = prepared(tmp_path)
+    install(monkeypatch, Timeline())
+    monkeypatch.setattr(hw, '_verification_materials',
+                        lambda *args, **kwargs: (SEED, dict(verification(contract), round=1, backend='mock'), run / 'verify-1'))
+    monkeypatch.setenv('OPERATOR_AGENT_WORKFLOW', 'host')
+    reply = mcp._call_tool('operator_profile', dict(kind='nsys', host='h20',
+                           run_dir=str(run), verification_round=1, backend='ssh'))
+    body = json.loads(reply['content'][0]['text'])
+    assert body['candidate'] == candidate and body['range_count'] == 2
+    assert body['receipt_sha256'] and 'launches' not in body
+    assert body['profiles']['remaining'] == 2 and body['profiles']['nsys_remaining'] == 0
+    args = dict(phase='profile_detail', verification_round=1, profile_id=1)
+    assert hw.context(run, **args)['context']['profile']['launches'][0] == candidate
+    (run/'profile-1'/'report.sqlite').write_bytes(b'changed')
+    with pytest.raises(ht.ToolError, match='profile_evidence_refused'):
+        hw.context(run, **args)

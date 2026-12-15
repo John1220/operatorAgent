@@ -1,0 +1,219 @@
+{
+  "wheel": "6dbf49522cf24d7d93a94895cfa827174982d0e21a775fadf10e776e027b56eb",
+  "gpu": "GPU-13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+  "trials": [
+    {
+      "name": "cancel",
+      "accepted": true,
+      "exit_code": 130,
+      "active_gpu_witness": true,
+      "candidate_sha256": "d7ad9ae5e2c74fb9bb644909e841b490e4575c57ac0fe3848ecdbf596b018809",
+      "production_cleanup": {
+        "all_descendants_proven": false,
+        "groups_observed": 1,
+        "provider_call": "unknown",
+        "remote_execution": "quiescent",
+        "stale_groups_skipped": 0,
+        "status": "observed_groups_terminated",
+        "worker_reaped": true
+      },
+      "resume": {
+        "phase": "awaiting_host",
+        "reason": null,
+        "next_action": "generate",
+        "reserved": 1,
+        "remaining": 5
+      },
+      "owned_after": 0,
+      "owned_sm_pct": [
+        0,
+        8,
+        99
+      ],
+      "incomplete": true
+    },
+    {
+      "name": "normal-after-cancel",
+      "accepted": true,
+      "exit_code": 0,
+      "active_gpu_witness": false,
+      "candidate_sha256": "73300e4d4e822a651ddd08f9d84fd06c845d9a9ae36ff1d0b522cbbb8e2c0de9",
+      "production_cleanup": {
+        "all_descendants_proven": false,
+        "groups_observed": 1,
+        "provider_call": "unknown",
+        "remote_execution": "quiescent",
+        "stale_groups_skipped": 0,
+        "status": "observed_groups_terminated",
+        "worker_reaped": true
+      },
+      "resume": {
+        "phase": "awaiting_host",
+        "reason": null,
+        "next_action": "final_verify",
+        "reserved": 1,
+        "remaining": 5
+      },
+      "owned_after": 0,
+      "result_sha256": "701a262980c59433aa6ef044adc5cca74796eccda74db87e222a0f76b2d90e0e",
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "passed": true
+    },
+    {
+      "name": "timeout",
+      "accepted": true,
+      "exit_code": 0,
+      "active_gpu_witness": true,
+      "candidate_sha256": "d7ad9ae5e2c74fb9bb644909e841b490e4575c57ac0fe3848ecdbf596b018809",
+      "production_cleanup": {
+        "all_descendants_proven": false,
+        "groups_observed": 1,
+        "provider_call": "unknown",
+        "remote_execution": "quiescent",
+        "stale_groups_skipped": 0,
+        "status": "observed_groups_terminated",
+        "worker_reaped": true
+      },
+      "resume": {
+        "phase": "exhausted",
+        "reason": "exploration_exhausted_without_correct_candidate",
+        "next_action": "report_stopped",
+        "reserved": 1,
+        "remaining": 1
+      },
+      "owned_after": 0,
+      "owned_sm_pct": [
+        0,
+        39,
+        81
+      ],
+      "result_sha256": "3232324c03ee13879a272314d1c043da7c997d8d2b04b73de82fad87696b7b2c",
+      "levels": {
+        "L1": true,
+        "L2": false
+      },
+      "passed": false,
+      "session_phase": "response",
+      "session_state": "timeout",
+      "transport_outcome": "outcome_unknown"
+    },
+    {
+      "name": "normal-after-timeout",
+      "accepted": true,
+      "exit_code": 0,
+      "active_gpu_witness": false,
+      "candidate_sha256": "73300e4d4e822a651ddd08f9d84fd06c845d9a9ae36ff1d0b522cbbb8e2c0de9",
+      "production_cleanup": {
+        "all_descendants_proven": false,
+        "groups_observed": 1,
+        "provider_call": "unknown",
+        "remote_execution": "quiescent",
+        "stale_groups_skipped": 0,
+        "status": "observed_groups_terminated",
+        "worker_reaped": true
+      },
+      "resume": {
+        "phase": "awaiting_host",
+        "reason": null,
+        "next_action": "final_verify",
+        "reserved": 1,
+        "remaining": 5
+      },
+      "owned_after": 0,
+      "result_sha256": "f08fd24e7caa96d85687d2ca726904c34c76d8cf349e16f42402faf42437edb1",
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "passed": true
+    },
+    {
+      "name": "disconnect",
+      "accepted": true,
+      "exit_code": 0,
+      "active_gpu_witness": true,
+      "candidate_sha256": "d7ad9ae5e2c74fb9bb644909e841b490e4575c57ac0fe3848ecdbf596b018809",
+      "production_cleanup": {
+        "all_descendants_proven": false,
+        "groups_observed": 1,
+        "provider_call": "unknown",
+        "remote_execution": "quiescent",
+        "stale_groups_skipped": 0,
+        "status": "observed_groups_terminated",
+        "worker_reaped": true
+      },
+      "resume": {
+        "phase": "awaiting_host",
+        "reason": null,
+        "next_action": "repair",
+        "reserved": 1,
+        "remaining": 5
+      },
+      "owned_after": 0,
+      "owned_sm_pct": [
+        1,
+        65
+      ],
+      "stdin_eof": true,
+      "result_sha256": "8bd5411d3d32e2413a5920553a92f1e080624c2526185cc8d1d00c47e16a1f18",
+      "levels": {
+        "L1": true,
+        "L2": false
+      },
+      "passed": false,
+      "session_phase": "response",
+      "session_state": "timeout",
+      "transport_outcome": "outcome_unknown"
+    },
+    {
+      "name": "normal-after-disconnect",
+      "accepted": true,
+      "exit_code": 0,
+      "active_gpu_witness": false,
+      "candidate_sha256": "73300e4d4e822a651ddd08f9d84fd06c845d9a9ae36ff1d0b522cbbb8e2c0de9",
+      "production_cleanup": {
+        "all_descendants_proven": false,
+        "groups_observed": 1,
+        "provider_call": "unknown",
+        "remote_execution": "quiescent",
+        "stale_groups_skipped": 0,
+        "status": "observed_groups_terminated",
+        "worker_reaped": true
+      },
+      "resume": {
+        "phase": "awaiting_host",
+        "reason": null,
+        "next_action": "final_verify",
+        "reserved": 1,
+        "remaining": 5
+      },
+      "owned_after": 0,
+      "result_sha256": "c2b584d7cfccbc7b7a10ebfaf72379a2dd4b7000dbd78dc1f2eafd09bd8cb2c4",
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "passed": true
+    }
+  ],
+  "cleanup": {
+    "quiescent": true,
+    "removed": true,
+    "session_cleanup": {
+      "quiescent": true,
+      "session_created": false
+    }
+  },
+  "before_fix": {
+    "all_descendants_proven": false,
+    "groups_observed": 1,
+    "provider_call": "unknown",
+    "remote_execution": "unknown",
+    "stale_groups_skipped": 0,
+    "status": "observed_groups_terminated",
+    "worker_reaped": true
+  }
+}

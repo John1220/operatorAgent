@@ -1,0 +1,1 @@
+[["        qk = tl.dot(q, tl.trans(k)) * qk_scale\n        if STAGE == 2:\n", "        qk = tl.dot(q, tl.trans(k)) * qk_scale\n        if STAGE == 3 and not EVEN_N:\n            qk = tl.where((start_n + offs_n)[None, :] < N, qk, float(\"-inf\"))\n        if STAGE == 2:\n"]]

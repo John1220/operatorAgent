@@ -31,6 +31,8 @@ from operator_agent.core.schemas import (ConstraintSpec, DSLEnum, Precision, Sou
                                     TargetSpec, TaskComplexity, TaskSchema, TaskType,
                                     TilingStrategy, UnifiedSketch)
 from operator_agent.decide.verifier import Verifier  # noqa: E402
+import yaml
+from benchmarks.leetcuda_bench.evaluate import classify_failure
 
 
 def llm_from_config() -> LLMClient:
@@ -106,51 +108,5 @@ def generate_one(p: Problem, coder, llm, pin_signature: bool = False) -> dict:
     return rec
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--only", default="", help="逗号分隔 pid (默认全部 test 题)")
-    ap.add_argument("--include-dev", action="store_true",
-                    help="连 dev 题一起跑 (dev 分数不代表泛化)")
-    ap.add_argument("--pin-signature", action="store_true",
-                    help="提示词里钉死 def kernel(参数名) —— 接口 A/B 的第二臂")
-    ap.add_argument("--out", default="", help="结果 JSON 落盘")
-    args = ap.parse_args()
-
-    only = {s.strip() for s in args.only.split(",") if s.strip()}
-    pool = [p for p in PROBLEMS if (not only or p.pid in only)
-            and (args.include_dev or p.split == "test" or only)]
-    if not pool:
-        print("没有可跑的题")
-        return 2
-
-    llm = llm_from_config()
-    print(f"[leetcuda] model={getattr(llm, 'model', '?')}  题数={len(pool)}")
-    from operator_agent.generate.agents import CoderAgent
-    coder = CoderAgent(kernel_db=KernelDatabase(), llm=llm)
-
-    runs = []
-    for i, p in enumerate(pool, 1):
-        print(f"\n{'=' * 62}\n[{i}/{len(pool)}] {p.pid} {p.title} "
-              f"({p.difficulty} / {p.split})\n{'=' * 62}")
-        rec = generate_one(p, coder, llm, pin_signature=args.pin_signature)
-        runs.append(rec)
-        mark = "✅" if rec["passed"] else "❌"
-        print(f"  {mark} {rec['message'][:140]}")
-        print(f"  chars={rec['code_chars']}  wall={rec['wall_s']}s")
-
-    agg = aggregate(runs)
-    print(format_curve(agg))
-
-    out = args.out or str(ROOT / "output" / "leetcuda_bench"
-                          / time.strftime("%Y%m%d_%H%M%S") / "results.json")
-    Path(out).parent.mkdir(parents=True, exist_ok=True)
-    Path(out).write_text(json.dumps({"runs": runs, "aggregate": agg},
-                                    ensure_ascii=False, indent=2, default=str),
-                         encoding="utf-8")
-    print(f"\n结果已落盘: {out}")
-    print(f"离线复现曲线: python3 -m benchmarks.leetcuda_bench --from-json {out}")
-    return 0
 
 
-if __name__ == "__main__":
-    raise SystemExit(main())

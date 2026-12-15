@@ -328,7 +328,8 @@ class TestOneProducerPerFact(unittest.TestCase):
         return (Path(__file__).resolve().parents[2] / rel).read_text(encoding="utf-8")
 
     def test_the_verdict_has_one_definition(self):
-        for rel in ("operator_agent/decide/verifier.py", "operator_agent/app/conductor.py",
+        # 2026-12-08：旧内层循环退役 —— `app/conductor.py` 从名单里去掉（文件已不存在）。
+        for rel in ("operator_agent/decide/verifier.py",
                     "operator_agent/core/report.py"):
             self.assertNotIn("def performance_verdict(", self._src(rel), rel)
         self.assertEqual(1, self._src("operator_agent/decide/eligibility.py")

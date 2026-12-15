@@ -63,6 +63,31 @@ S2 起阶段为 `running / done / failed / cancelled / lost`。`done` 只表示�
 
 本机超时终止不证明服务商停止推理或远端 GPU 已取消执行；远端行为仍受后端自身的执行保护约束。报告明确保留 `remote_cancellation_proven=false`、`provider_billing_cap=false`、`gpu_seconds=null`。监督时限不包含 MCP 的前置契约准备和 Python 启动开销，退出后的进程发现/清理也可能有短暂开销。
 
+## 账本索引的方向（2026-12-06）
+
+账本在盘上是**两处写**：`call-00N.json` 逐调用记录（原子写、编号连续、带 `request_sha256`），
+`summary.json` 是 worker 每次变动后整份重写的**派生索引**。两次写之间没有跨文件原子性，
+于是「索引落后」与「记录缺了」会呈现为同一句 `unknown_or_inconsistent` —— 方向却是相反的：
+
+| 形状 | 含义 | 处置 |
+|---|---|---|
+| 索引里同一笔还停在 `reserved`，记录已写成 failed/timeout | 结局没赶上（worker 死在两次写之间） | 信任记录：`reserved=len(records)`、`journal_index='behind'` |
+| 索引少一笔（记录多了） | 同上 | 同上 |
+| 索引比记录长 / 同一调用号的 `request_sha256` 不同 | 记录被删或被换 | 保持 unknown（**防退款**） |
+
+判「同一笔」只认预留时就不变的身份：调用号 + 请求摘要（`_same_reservation`）。结局字段
+（status / completed_at / usage）允许落后，因为那条路径只能让计数不变或变大 —— 容忍它换
+不到退款。
+
+**为什么会有这个窗口。** worker 的调用超时原本等于墙钟：`call_timeout = min(llm_timeout,
+wall_clock_s)`，而 `_timeout_seconds` 又取 `min(..., remaining)` ⇒ HTTP 侧超时与监督侧截止
+落在同一毫秒，`_stop_worker(graceful_s=0)` 直接 SIGKILL 进程组，正好切在 `finish()` 的
+「写记录 → 刷新索引」之间。实测 1/8 概率（`test_remaining_deadline_interrupts_blocked_model_request`
+连跑三次 pass/fail/pass）。现在 worker 的调用超时留 margin（`min(0.25, wall_clock*0.1)`），
+监督者的 kill 回到兜底角色；但 margin 只让窗口变窄（实测仍 4/20 有撕裂），真正的修复是上面
+那条方向化判据（有判据、无 margin：0/20；只有 margin、无判据：4/20；两者都有：0/20 且索引
+通常为 `equal`）。
+
 ## 验收
 
 本地替身覆盖：调用额度在 Designer 与 Coder 之间耗尽、预检重试共享账本、失败请求不退款、最终确认预留、输入组计数、阻塞 HTTP 超时、独立 session 后代清理、缺失日志保持未知、普通失败完成时点、配置透传和旧状态兼容。真实模型质量、GPU 性能和 Q1 内外层对照不在本次变更范围。

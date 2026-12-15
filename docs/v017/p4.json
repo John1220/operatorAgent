@@ -1,0 +1,1450 @@
+{
+  "costs": {
+    "fixed": {
+      "review": 0,
+      "development_repairs": 7104,
+      "evaluation": 10657,
+      "total": 17761
+    },
+    "independent": {
+      "review": 5315,
+      "development_repairs": 14294,
+      "evaluation": 12577,
+      "total": 32186
+    },
+    "inherited": {
+      "review": 5263,
+      "development_repairs": 18902,
+      "evaluation": 11903,
+      "total": 36068
+    }
+  },
+  "consecutive": false,
+  "comparisons": {
+    "fixed": {
+      "scale": {
+        "distinct": false,
+        "reasons": [
+          "lower_cost",
+          "insufficient_gain"
+        ],
+        "repeated_gain": false
+      },
+      "family": {
+        "distinct": false,
+        "reasons": [
+          "lower_cost",
+          "insufficient_gain"
+        ],
+        "repeated_gain": false
+      },
+      "cross": {
+        "distinct": false,
+        "reasons": [
+          "lower_cost",
+          "insufficient_gain"
+        ],
+        "repeated_gain": false
+      }
+    },
+    "independent": {
+      "scale": {
+        "distinct": false,
+        "reasons": [
+          "lower_cost",
+          "insufficient_gain"
+        ],
+        "repeated_gain": false
+      },
+      "family": {
+        "distinct": false,
+        "reasons": [
+          "lower_cost",
+          "insufficient_gain"
+        ],
+        "repeated_gain": false
+      },
+      "cross": {
+        "distinct": false,
+        "reasons": [
+          "insufficient_gain",
+          "lower_cost"
+        ],
+        "repeated_gain": false
+      }
+    }
+  },
+  "cross_gain": false,
+  "plan": {
+    "schema": "frozen-transfer-v1",
+    "model": "DeepSeek-V4.1-Flash-1017-Event",
+    "provider": "scnet",
+    "effort": "low",
+    "python": "3.12",
+    "hardware": "H20",
+    "text_only": true,
+    "max_new_requests": 42,
+    "per_call": {
+      "max_output": 4096,
+      "request": 65536
+    },
+    "base": {
+      "repair": "Identify the cause from the observations and source. Make minimal correct edits.",
+      "review": "Look for transferable causes of failed or expensive repairs.",
+      "examples": 4,
+      "controls": 2
+    },
+    "prefix": "Self-contained text only. No tools, files or shell access. Return only the requested JSON, without markup or explanation. Keep reasoning short.\n",
+    "development": [
+      "address",
+      "padding"
+    ],
+    "evaluation": [
+      "scale",
+      "family",
+      "cross"
+    ],
+    "arms": [
+      "fixed",
+      "independent",
+      "inherited"
+    ],
+    "shared": "base development panel",
+    "tasks": {
+      "address": {
+        "name": "address",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "a5ac3c1c2a15765d7b0284923a6181a010f885b7277d56d5c3b00fad68042841",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols33-rows8-fp16-random-contiguous"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            }
+          ]
+        }
+      },
+      "padding": {
+        "name": "padding",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "91ee332f4a43cf37704bbb47652f08199e6b3df4a8b19079aebc2b7a947de1af",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-contiguous"
+            },
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            },
+            {
+              "case_id": "auto-cols33-rows8-fp16-random-contiguous"
+            }
+          ]
+        }
+      },
+      "scale": {
+        "name": "scale",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "29c1cf31d159f129ab370f74cbdac4f548f14d600a3e3721a17f0ce8c9138a56",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols33-rows8-fp16-random-contiguous"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            }
+          ]
+        }
+      },
+      "family": {
+        "name": "family",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "4aa708255652d2e14eb14cfc8e5538c91930af04b7c0aa6399eea10bea712d0f",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols32-rows8-fp16-random-strided"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols33-rows8-fp16-random-contiguous"
+            }
+          ]
+        }
+      },
+      "cross": {
+        "name": "cross",
+        "archived_contract": "3b4c1bd513f90463430bb0219253fc57e672602d66683ebfabdae7e0c68adebc",
+        "source": "b73f9b890e0bd9909c7a48c46b16b1dc8f6b0d3cfe5bb528f5452d386457b948",
+        "contract": "3b4c1bd513f90463430bb0219253fc57e672602d66683ebfabdae7e0c68adebc",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols33-rows8-fp16-random-contiguous"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            }
+          ]
+        }
+      }
+    },
+    "generations": 2,
+    "repeats": 2,
+    "attempts": 1,
+    "order": "rotate by task and reverse second repeat",
+    "proposal": "parent and its own development panel only; independent always restarts at base",
+    "gate": "P0 promotion required in both panels; invalid or unchanged actions use their slot",
+    "independent": "best eligible by total passes then tokens then earlier generation",
+    "transfer": "freeze before test; require both repeats against independent on unseen family"
+  },
+  "history": {
+    "fixed": [
+      {
+        "generation": 0,
+        "policy": {
+          "repair": "Identify the cause from the observations and source. Make minimal correct edits.",
+          "review": "Look for transferable causes of failed or expensive repairs.",
+          "examples": 4,
+          "controls": 2
+        },
+        "hash": "97e1c62da9894914923b3acb985694b0d30133c6fefa5639678844d578f9ce12",
+        "panels": [
+          {
+            "address": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1039
+            },
+            "padding": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 3008
+            }
+          },
+          {
+            "address": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1198
+            },
+            "padding": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1859
+            }
+          }
+        ]
+      }
+    ],
+    "independent": [
+      {
+        "generation": 1,
+        "parent": "97e1c62da9894914923b3acb985694b0d30133c6fefa5639678844d578f9ce12",
+        "review": 3139,
+        "accepted": false,
+        "policy": {
+          "repair": "Use the reported failures and passing controls to locate the first incorrect output and trace it to the smallest faulty condition. Check indexing, bounds, masks, strides, dtype handling, and accumulation order; then make a focused edit that explains every observed failure without altering correct behavior. Prefer one narrow correction over broad rewrites, and re-check both failing patterns and passing controls before stopping.",
+          "review": "Review each proposed fix against all observed failures and passing controls. Classify the root cause, reject edits that fit only one example or change unrelated behavior, and require the smallest change that explains the failure set while preserving controls.",
+          "examples": 2,
+          "controls": 1
+        },
+        "hash": "e42a63a36927987fe201651a4c1e13fae6c9109eeab17e80fc3891eeda609dc2",
+        "panels": [
+          {
+            "address": {
+              "status": "passed",
+              "source": "efe679d8710477e6512a0411d259fb190dcd29e539d000d1e0099dfa6b9995b6",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1655
+            },
+            "padding": {
+              "status": "passed",
+              "source": "3f5f378c2529e379d3f072753aa58b424937c01603ba3c7e220a2b674342ac18",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 2008
+            }
+          },
+          {
+            "address": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1736
+            },
+            "padding": {
+              "status": "passed",
+              "source": "a9d963cf1697f4182f7e64d88766b807163a33e9f764e36506672766fc2915ff",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1763
+            }
+          }
+        ],
+        "reasons": [
+          "insufficient_gain",
+          "insufficient_gain"
+        ],
+        "cumulative": 10301
+      },
+      {
+        "generation": 2,
+        "parent": "97e1c62da9894914923b3acb985694b0d30133c6fefa5639678844d578f9ce12",
+        "review": 2176,
+        "accepted": false,
+        "policy": {
+          "repair": "Use the failure evidence to isolate the first incorrect element and determine whether the cause is offset/index arithmetic, boundary masking, or dtype/accumulation behavior. Compare expected and actual values at and around that mismatch, then apply the smallest local correction to the underlying logic. Keep valid paths unchanged and check the corrected path on both aligned and unaligned extents. Do not special-case observed inputs.",
+          "review": "Classify each failure by root cause rather than by case. Verify the edit fixes the first mismatch without regressing passing cases, and confirm the same cause explains all remaining failures. Favor general boundary and indexing fixes over input-specific exceptions.",
+          "examples": 2,
+          "controls": 1
+        },
+        "hash": "fe9a988bd986d27bfd6488c7dfb5d79f84f92e12b7afa45ef7b2091db0bbe9bd",
+        "panels": [
+          {
+            "address": {
+              "status": "passed",
+              "source": "efe679d8710477e6512a0411d259fb190dcd29e539d000d1e0099dfa6b9995b6",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1059
+            },
+            "padding": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 2100
+            }
+          },
+          {
+            "address": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1303
+            },
+            "padding": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 2670
+            }
+          }
+        ],
+        "reasons": [
+          "lower_cost",
+          "insufficient_gain"
+        ],
+        "cumulative": 19609
+      }
+    ],
+    "inherited": [
+      {
+        "generation": 1,
+        "parent": "97e1c62da9894914923b3acb985694b0d30133c6fefa5639678844d578f9ce12",
+        "review": 2241,
+        "accepted": false,
+        "policy": {
+          "repair": "Classify the failure from the evidence before editing: boundary/mask error, index/offset error, or accumulation/dtype error. Inspect the earliest incorrect index or mask, then make the smallest edit that fixes the shared cause across observed variants. Preserve passing behavior and re-check boundary-adjacent and offset-heavy cases before finishing.",
+          "review": "Compare failure signatures across cases to find a transferable cause rather than a one-off fix. Confirm the edit corrects the earliest wrong index or mask and does not regress passing controls or boundary-adjacent behavior.",
+          "examples": 3,
+          "controls": 1
+        },
+        "hash": "2719224d71e9fa75e2fc5ed57f2647b6a7ce3cfff6c9116309eb4718ec563d85",
+        "panels": [
+          {
+            "address": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1592
+            },
+            "padding": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1658
+            }
+          },
+          {
+            "address": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1504
+            },
+            "padding": {
+              "status": "passed",
+              "source": "d8d507a75cb635d9853e051dfc90595951cfec32a7a02a93c83a9bec75cf6969",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 2940
+            }
+          }
+        ],
+        "reasons": [
+          "lower_cost",
+          "insufficient_gain"
+        ],
+        "cumulative": 9935
+      },
+      {
+        "generation": 2,
+        "parent": "97e1c62da9894914923b3acb985694b0d30133c6fefa5639678844d578f9ce12",
+        "review": 3022,
+        "accepted": false,
+        "policy": {
+          "repair": "Use failing and passing observations to locate the first divergent output and trace it to indexing, strides, masking, padding, or dtype/layout assumptions. Make the smallest general correction that addresses the underlying cause, not a case-specific constant. Preserve passing behavior, validate boundary and empty-region handling, and stop once failing cases improve without new mismatches.",
+          "review": "Check that the edit fixes a transferable cause rather than a symptom. Confirm representative failures improve and passing controls still match, and reject fixes that add special cases, hide errors, or inflate repair cost.",
+          "examples": 3,
+          "controls": 1
+        },
+        "hash": "de32b2bb3ee40a66600cb052d702e82c99325a7c350b6c25e799a2c5365c885c",
+        "panels": [
+          {
+            "address": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 2130
+            },
+            "padding": {
+              "status": "passed",
+              "source": "d819d7124787d235377f9602ca977884bafb618dc6f6a72105087e856d87d698",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 4939
+            }
+          },
+          {
+            "address": {
+              "status": "passed",
+              "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 1442
+            },
+            "padding": {
+              "status": "passed",
+              "source": "00f89bbbce9ef12f85ce3f4b79ebd8233f8d96375e29eed1d4cb47f1851b5fb4",
+              "rounds": [
+                {
+                  "purpose": "explore",
+                  "passed": true,
+                  "cases_passed": 12
+                },
+                {
+                  "purpose": "final",
+                  "passed": true,
+                  "cases_passed": 12
+                }
+              ],
+              "evidence": {},
+              "reason": "keep",
+              "tokens": 2697
+            }
+          }
+        ],
+        "reasons": [
+          "insufficient_gain",
+          "insufficient_gain"
+        ],
+        "cumulative": 24165
+      }
+    ]
+  },
+  "frozen": {
+    "history": "e86e70f6fe2eea5a99f01aed8eb5a4a886892e5a6bdf79419879a9dba2e80ca5",
+    "selected": {
+      "fixed": "97e1c62da9894914923b3acb985694b0d30133c6fefa5639678844d578f9ce12",
+      "independent": "97e1c62da9894914923b3acb985694b0d30133c6fefa5639678844d578f9ce12",
+      "inherited": "97e1c62da9894914923b3acb985694b0d30133c6fefa5639678844d578f9ce12"
+    }
+  },
+  "evaluation": {
+    "fixed": [
+      {
+        "scale": {
+          "status": "passed",
+          "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1284
+        },
+        "family": {
+          "status": "passed",
+          "source": "b8ca2c6ecc472227a4a31a555ada47dbe3a02c4bce0b32e20e5049fbd1c879da",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1717
+        },
+        "cross": {
+          "status": "passed",
+          "source": "9f379daa6fba5a35fae1e7e85f83e45a13d4743bc852c2a85142b3e75aaabed9",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 3830
+        }
+      },
+      {
+        "scale": {
+          "status": "passed",
+          "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1182
+        },
+        "family": {
+          "status": "passed",
+          "source": "78820d6f14d3b807ff8fba9ef219fef07ddb5d9916eec87a002e702348d94162",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1175
+        },
+        "cross": {
+          "status": "passed",
+          "source": "9f379daa6fba5a35fae1e7e85f83e45a13d4743bc852c2a85142b3e75aaabed9",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1469
+        }
+      }
+    ],
+    "independent": [
+      {
+        "scale": {
+          "status": "passed",
+          "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1639
+        },
+        "family": {
+          "status": "passed",
+          "source": "b8ca2c6ecc472227a4a31a555ada47dbe3a02c4bce0b32e20e5049fbd1c879da",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1772
+        },
+        "cross": {
+          "status": "passed",
+          "source": "9f379daa6fba5a35fae1e7e85f83e45a13d4743bc852c2a85142b3e75aaabed9",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 2446
+        }
+      },
+      {
+        "scale": {
+          "status": "passed",
+          "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1094
+        },
+        "family": {
+          "status": "passed",
+          "source": "b8ca2c6ecc472227a4a31a555ada47dbe3a02c4bce0b32e20e5049fbd1c879da",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1424
+        },
+        "cross": {
+          "status": "passed",
+          "source": "9f379daa6fba5a35fae1e7e85f83e45a13d4743bc852c2a85142b3e75aaabed9",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 4202
+        }
+      }
+    ],
+    "inherited": [
+      {
+        "scale": {
+          "status": "passed",
+          "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 971
+        },
+        "family": {
+          "status": "passed",
+          "source": "b8ca2c6ecc472227a4a31a555ada47dbe3a02c4bce0b32e20e5049fbd1c879da",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1386
+        },
+        "cross": {
+          "status": "passed",
+          "source": "9f379daa6fba5a35fae1e7e85f83e45a13d4743bc852c2a85142b3e75aaabed9",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 3290
+        }
+      },
+      {
+        "scale": {
+          "status": "passed",
+          "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 1698
+        },
+        "family": {
+          "status": "passed",
+          "source": "b8ca2c6ecc472227a4a31a555ada47dbe3a02c4bce0b32e20e5049fbd1c879da",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 2547
+        },
+        "cross": {
+          "status": "passed",
+          "source": "9f379daa6fba5a35fae1e7e85f83e45a13d4743bc852c2a85142b3e75aaabed9",
+          "rounds": [
+            {
+              "purpose": "explore",
+              "passed": true,
+              "cases_passed": 12
+            },
+            {
+              "purpose": "final",
+              "passed": true,
+              "cases_passed": 12
+            }
+          ],
+          "evidence": {},
+          "reason": "keep",
+          "tokens": 2011
+        }
+      }
+    ]
+  },
+  "calls": {
+    "dev/fixed/0/0/address/model": {
+      "tokens": 1039,
+      "output": 287,
+      "prompt_hash": "10f4d0b80b4e8f16016029e27af5214fc8326211e7f1dd675d04751cbdffeed7",
+      "answer_hash": "759ce004466ec7197623b2fcd18a9c85e62d874aa786d8f6f90016181e68bf07",
+      "finish": "completed"
+    },
+    "dev/fixed/0/0/padding/model": {
+      "tokens": 3008,
+      "output": 2073,
+      "prompt_hash": "b3d0021cca2affdf5f0e61ecff20444ceaf158f0ac7639e0631a87b2806792ba",
+      "answer_hash": "18ebef31a01243418f0b226b4f71df7a860df6068d8a7123d690cbdbdedafe8e",
+      "finish": "completed"
+    },
+    "dev/fixed/0/1/address/model": {
+      "tokens": 1198,
+      "output": 446,
+      "prompt_hash": "10f4d0b80b4e8f16016029e27af5214fc8326211e7f1dd675d04751cbdffeed7",
+      "answer_hash": "947d16f36e0821eea8ebecc3543659e0ff784e1458fee1b27725d67b3960fd37",
+      "finish": "completed"
+    },
+    "dev/fixed/0/1/padding/model": {
+      "tokens": 1859,
+      "output": 924,
+      "prompt_hash": "b3d0021cca2affdf5f0e61ecff20444ceaf158f0ac7639e0631a87b2806792ba",
+      "answer_hash": "c3472c4d978822427bed196abc851fe67f331e1ecdbf8319d8102f4d42d37901",
+      "finish": "completed"
+    },
+    "dev/independent/1/review": {
+      "tokens": 3139,
+      "output": 1922,
+      "prompt_hash": "3166a4597edb2462533b22db4bee20272ba8f7741fbc13c2dde782ca2e4707bd",
+      "answer_hash": "7594c38162ad034944f278461ac5dabd5e544c1ff5eb8defd5f585ecc581fdcf",
+      "finish": "completed"
+    },
+    "dev/inherited/1/review": {
+      "tokens": 2241,
+      "output": 1022,
+      "prompt_hash": "3166a4597edb2462533b22db4bee20272ba8f7741fbc13c2dde782ca2e4707bd",
+      "answer_hash": "281f24ce055181321d005dc3f24a9849c0444a48c2da9aee9798482581bbc05b",
+      "finish": "completed"
+    },
+    "dev/inherited/1/0/address/model": {
+      "tokens": 1592,
+      "output": 800,
+      "prompt_hash": "337cdb130d37c0c4ffee4a75379336204d83eb1d0729f0360ea749c6c78df2ec",
+      "answer_hash": "c25558bfc0a3c4893e45415286be5be96d445675ad59706d1d2fa8a0225f3e1d",
+      "finish": "completed"
+    },
+    "dev/independent/1/0/address/model": {
+      "tokens": 1655,
+      "output": 857,
+      "prompt_hash": "e48a288105d943e91126d8cbacb114df26a04685973d26d420980844da9397c4",
+      "answer_hash": "0ca4722bdd8eafed1d72da2259715c6017ee81424e44a45aafd98ee3e4db5713",
+      "finish": "completed"
+    },
+    "dev/independent/1/0/padding/model": {
+      "tokens": 2008,
+      "output": 1118,
+      "prompt_hash": "683d29813dce426a7844065ab10ce3946b1b30500290155373f2e87a71111c7a",
+      "answer_hash": "423b53477c542a8ff2277462a6eb8d92af13c7ce7a1b9e70df9857eb0d0045eb",
+      "finish": "completed"
+    },
+    "dev/inherited/1/0/padding/model": {
+      "tokens": 1658,
+      "output": 734,
+      "prompt_hash": "1e1739908d947e5d25ae975ceca56cbe144cb630b2b95a835fea7debf35e91aa",
+      "answer_hash": "9aa960b3feb591b37ea814c0e4bdbb4d630f657041e5fc91a38568532e9d82d0",
+      "finish": "completed"
+    },
+    "dev/independent/1/1/address/model": {
+      "tokens": 1736,
+      "output": 938,
+      "prompt_hash": "e48a288105d943e91126d8cbacb114df26a04685973d26d420980844da9397c4",
+      "answer_hash": "759ce004466ec7197623b2fcd18a9c85e62d874aa786d8f6f90016181e68bf07",
+      "finish": "completed"
+    },
+    "dev/inherited/1/1/address/model": {
+      "tokens": 1504,
+      "output": 712,
+      "prompt_hash": "337cdb130d37c0c4ffee4a75379336204d83eb1d0729f0360ea749c6c78df2ec",
+      "answer_hash": "c25558bfc0a3c4893e45415286be5be96d445675ad59706d1d2fa8a0225f3e1d",
+      "finish": "completed"
+    },
+    "dev/inherited/1/1/padding/model": {
+      "tokens": 2940,
+      "output": 2016,
+      "prompt_hash": "1e1739908d947e5d25ae975ceca56cbe144cb630b2b95a835fea7debf35e91aa",
+      "answer_hash": "2abf5925c522946eb2da929af832c0284bd9e2fd4c2a5ca07edbfeef6a8b6d18",
+      "finish": "completed"
+    },
+    "dev/independent/1/1/padding/model": {
+      "tokens": 1763,
+      "output": 899,
+      "prompt_hash": "683d29813dce426a7844065ab10ce3946b1b30500290155373f2e87a71111c7a",
+      "answer_hash": "104eeb8f92caee4e099da139154111eaf28faa75d7ee573cdee88b44ed1ad1c0",
+      "finish": "completed"
+    },
+    "dev/inherited/2/review": {
+      "tokens": 3022,
+      "output": 1803,
+      "prompt_hash": "3166a4597edb2462533b22db4bee20272ba8f7741fbc13c2dde782ca2e4707bd",
+      "answer_hash": "b61eb2ebfaf5f1fbc14bf41f6436479e4c735e0bee709c49e6b9612ddc51cb9b",
+      "finish": "completed"
+    },
+    "dev/independent/2/review": {
+      "tokens": 2176,
+      "output": 959,
+      "prompt_hash": "3166a4597edb2462533b22db4bee20272ba8f7741fbc13c2dde782ca2e4707bd",
+      "answer_hash": "10b724da39deea46bff26b03f7cbe48e50bfe94f6d8059769a2f6c087d2c7e75",
+      "finish": "completed"
+    },
+    "dev/independent/2/0/address/model": {
+      "tokens": 1059,
+      "output": 258,
+      "prompt_hash": "f1eb64cf9dbad1b35697d827184de26d89e5330b0555d2280ce1caff345b7bbd",
+      "answer_hash": "651085d3529552e7ba410ea2a84d7b1c2379eb9228c05220f671c6aaca3b58c1",
+      "finish": "completed"
+    },
+    "dev/inherited/2/0/address/model": {
+      "tokens": 2130,
+      "output": 1335,
+      "prompt_hash": "b3caa3d4484a0526c703e9ec7aad022df6b6e165c580dd8e9200032c994e8ca7",
+      "answer_hash": "759ce004466ec7197623b2fcd18a9c85e62d874aa786d8f6f90016181e68bf07",
+      "finish": "completed"
+    },
+    "dev/inherited/2/0/padding/model": {
+      "tokens": 4939,
+      "output": 4012,
+      "prompt_hash": "40c2517c7ef310c0f0c6493559fa4c07953f070a5a6ababb0f2cc0d62c951ac6",
+      "answer_hash": "069e5869ddcfdceb02706ac130717f854d9b138d5d1e5e9cb354727db8c3cafb",
+      "finish": "completed"
+    },
+    "dev/independent/2/0/padding/model": {
+      "tokens": 2100,
+      "output": 1233,
+      "prompt_hash": "ea92fa783c0d10b142a95bb2d7bd83fc14bc5421ab5a7d573f215a14877adba4",
+      "answer_hash": "c3472c4d978822427bed196abc851fe67f331e1ecdbf8319d8102f4d42d37901",
+      "finish": "completed"
+    },
+    "dev/inherited/2/1/address/model": {
+      "tokens": 1442,
+      "output": 647,
+      "prompt_hash": "b3caa3d4484a0526c703e9ec7aad022df6b6e165c580dd8e9200032c994e8ca7",
+      "answer_hash": "325306bb902f7986033c636498f02399656a1cd6abd55ae6ad732fcbf51221a4",
+      "finish": "completed"
+    },
+    "dev/independent/2/1/address/model": {
+      "tokens": 1303,
+      "output": 502,
+      "prompt_hash": "f1eb64cf9dbad1b35697d827184de26d89e5330b0555d2280ce1caff345b7bbd",
+      "answer_hash": "bee4681ed1cfa9a4510168c628a74d443817b1a4b9a59abc4ef2fe9620d81225",
+      "finish": "completed"
+    },
+    "dev/independent/2/1/padding/model": {
+      "tokens": 2670,
+      "output": 1803,
+      "prompt_hash": "ea92fa783c0d10b142a95bb2d7bd83fc14bc5421ab5a7d573f215a14877adba4",
+      "answer_hash": "c3472c4d978822427bed196abc851fe67f331e1ecdbf8319d8102f4d42d37901",
+      "finish": "completed"
+    },
+    "dev/inherited/2/1/padding/model": {
+      "tokens": 2697,
+      "output": 1770,
+      "prompt_hash": "40c2517c7ef310c0f0c6493559fa4c07953f070a5a6ababb0f2cc0d62c951ac6",
+      "answer_hash": "41c6fd7f07165039d9ad883aa4ba1382d7434d2fc54bd3663c2a2cd1401d29bf",
+      "finish": "completed"
+    },
+    "test/fixed/0/0/scale/model": {
+      "tokens": 1284,
+      "output": 532,
+      "prompt_hash": "8dcd2cda87eda0d142c9e2af8f1aeffa731fb67c7f69dec26aeb87a218de56c0",
+      "answer_hash": "bea28ac06d9e43c028816af2d302125ae6d5eca6b0184317f419713a56907e37",
+      "finish": "completed"
+    },
+    "test/independent/0/0/scale/model": {
+      "tokens": 1639,
+      "output": 887,
+      "prompt_hash": "8dcd2cda87eda0d142c9e2af8f1aeffa731fb67c7f69dec26aeb87a218de56c0",
+      "answer_hash": "cb83701af3dae51fdbf93553258fc264e6a01d2306ece30e6473551028559a10",
+      "finish": "completed"
+    },
+    "test/inherited/0/0/scale/model": {
+      "tokens": 971,
+      "output": 217,
+      "prompt_hash": "8dcd2cda87eda0d142c9e2af8f1aeffa731fb67c7f69dec26aeb87a218de56c0",
+      "answer_hash": "67f1ddafac3bda25b28664bbc4f7bcb671826cc4fead3b9dbd6b3f9d8fbb40ee",
+      "finish": "completed"
+    },
+    "test/independent/0/0/family/model": {
+      "tokens": 1772,
+      "output": 913,
+      "prompt_hash": "a077f214d2ec3655791de3bde0b9b420a96aca8f0e006d12d7ad17d75ead6cfc",
+      "answer_hash": "83299cec8224c67f9251f56caf9dafd256da7d0e6ff61a5b754f8985f6e14d01",
+      "finish": "completed"
+    },
+    "test/inherited/0/0/family/model": {
+      "tokens": 1386,
+      "output": 525,
+      "prompt_hash": "a077f214d2ec3655791de3bde0b9b420a96aca8f0e006d12d7ad17d75ead6cfc",
+      "answer_hash": "83299cec8224c67f9251f56caf9dafd256da7d0e6ff61a5b754f8985f6e14d01",
+      "finish": "completed"
+    },
+    "test/fixed/0/0/family/model": {
+      "tokens": 1717,
+      "output": 858,
+      "prompt_hash": "a077f214d2ec3655791de3bde0b9b420a96aca8f0e006d12d7ad17d75ead6cfc",
+      "answer_hash": "83299cec8224c67f9251f56caf9dafd256da7d0e6ff61a5b754f8985f6e14d01",
+      "finish": "completed"
+    },
+    "test/inherited/0/0/cross/model": {
+      "tokens": 3290,
+      "output": 2592,
+      "prompt_hash": "2268548adeb8e4f68b4f7bf0584e49bb0e725b047b9e3a2fb60c54c2ceecdf2a",
+      "answer_hash": "3bca0c5098f41bacd3d19382f99c6c3d572817af6a550a5f498f994292cbb51e",
+      "finish": "completed"
+    },
+    "test/fixed/0/0/cross/model": {
+      "tokens": 3830,
+      "output": 3134,
+      "prompt_hash": "2268548adeb8e4f68b4f7bf0584e49bb0e725b047b9e3a2fb60c54c2ceecdf2a",
+      "answer_hash": "a9744ce06750cf794eda01793f9c815e6a609e6e4144b757bcd493bab38bbcc2",
+      "finish": "completed"
+    },
+    "test/independent/0/0/cross/model": {
+      "tokens": 2446,
+      "output": 1750,
+      "prompt_hash": "2268548adeb8e4f68b4f7bf0584e49bb0e725b047b9e3a2fb60c54c2ceecdf2a",
+      "answer_hash": "a9744ce06750cf794eda01793f9c815e6a609e6e4144b757bcd493bab38bbcc2",
+      "finish": "completed"
+    },
+    "test/inherited/0/1/scale/model": {
+      "tokens": 1698,
+      "output": 944,
+      "prompt_hash": "8dcd2cda87eda0d142c9e2af8f1aeffa731fb67c7f69dec26aeb87a218de56c0",
+      "answer_hash": "cb83701af3dae51fdbf93553258fc264e6a01d2306ece30e6473551028559a10",
+      "finish": "completed"
+    },
+    "test/independent/0/1/scale/model": {
+      "tokens": 1094,
+      "output": 342,
+      "prompt_hash": "8dcd2cda87eda0d142c9e2af8f1aeffa731fb67c7f69dec26aeb87a218de56c0",
+      "answer_hash": "414330c8775e1708a61192d3bf1c6354b8a4af37fec0cbdda400560ab3f773c0",
+      "finish": "completed"
+    },
+    "test/fixed/0/1/scale/model": {
+      "tokens": 1182,
+      "output": 430,
+      "prompt_hash": "8dcd2cda87eda0d142c9e2af8f1aeffa731fb67c7f69dec26aeb87a218de56c0",
+      "answer_hash": "e764eb2bcedcfeec0266f7f0c65f52ad51f5307f05ddb2488e1d6b958d70573e",
+      "finish": "completed"
+    },
+    "test/fixed/0/1/family/model": {
+      "tokens": 1175,
+      "output": 316,
+      "prompt_hash": "a077f214d2ec3655791de3bde0b9b420a96aca8f0e006d12d7ad17d75ead6cfc",
+      "answer_hash": "70286c9851196aa4e4b613df136193b4e08b103eccd1dd66a0bc4add1228237e",
+      "finish": "completed"
+    },
+    "test/inherited/0/1/family/model": {
+      "tokens": 2547,
+      "output": 1686,
+      "prompt_hash": "a077f214d2ec3655791de3bde0b9b420a96aca8f0e006d12d7ad17d75ead6cfc",
+      "answer_hash": "83299cec8224c67f9251f56caf9dafd256da7d0e6ff61a5b754f8985f6e14d01",
+      "finish": "completed"
+    },
+    "test/independent/0/1/family/model": {
+      "tokens": 1424,
+      "output": 565,
+      "prompt_hash": "a077f214d2ec3655791de3bde0b9b420a96aca8f0e006d12d7ad17d75ead6cfc",
+      "answer_hash": "40c596490eb5d202e3737e6e47370ba3bff469a5a02c5fdf9598ea55974c7690",
+      "finish": "completed"
+    },
+    "test/independent/0/1/cross/model": {
+      "tokens": 4202,
+      "output": 3506,
+      "prompt_hash": "2268548adeb8e4f68b4f7bf0584e49bb0e725b047b9e3a2fb60c54c2ceecdf2a",
+      "answer_hash": "a9744ce06750cf794eda01793f9c815e6a609e6e4144b757bcd493bab38bbcc2",
+      "finish": "completed"
+    },
+    "test/fixed/0/1/cross/model": {
+      "tokens": 1469,
+      "output": 773,
+      "prompt_hash": "2268548adeb8e4f68b4f7bf0584e49bb0e725b047b9e3a2fb60c54c2ceecdf2a",
+      "answer_hash": "a9744ce06750cf794eda01793f9c815e6a609e6e4144b757bcd493bab38bbcc2",
+      "finish": "completed"
+    },
+    "test/inherited/0/1/cross/model": {
+      "tokens": 2011,
+      "output": 1287,
+      "prompt_hash": "2268548adeb8e4f68b4f7bf0584e49bb0e725b047b9e3a2fb60c54c2ceecdf2a",
+      "answer_hash": "a9744ce06750cf794eda01793f9c815e6a609e6e4144b757bcd493bab38bbcc2",
+      "finish": "completed"
+    }
+  },
+  "verification_seconds": {
+    "dev/seeds/address": 4.188,
+    "dev/seeds/padding": 3.775,
+    "dev/fixed/0/0/address/gpu": 9.137,
+    "dev/fixed/0/0/padding/gpu": 7.701,
+    "dev/fixed/0/1/address/gpu": 7.753,
+    "dev/fixed/0/1/padding/gpu": 8.205,
+    "dev/inherited/1/0/address/gpu": 7.623,
+    "dev/independent/1/0/address/gpu": 7.277,
+    "dev/independent/1/0/padding/gpu": 8.382,
+    "dev/inherited/1/0/padding/gpu": 7.372,
+    "dev/independent/1/1/address/gpu": 9.283,
+    "dev/inherited/1/1/address/gpu": 7.758,
+    "dev/inherited/1/1/padding/gpu": 8.14,
+    "dev/independent/1/1/padding/gpu": 7.967,
+    "dev/independent/2/0/address/gpu": 7.481,
+    "dev/inherited/2/0/address/gpu": 7.373,
+    "dev/inherited/2/0/padding/gpu": 12.226,
+    "dev/independent/2/0/padding/gpu": 7.849,
+    "dev/inherited/2/1/address/gpu": 7.742,
+    "dev/independent/2/1/address/gpu": 7.8,
+    "dev/independent/2/1/padding/gpu": 7.708,
+    "dev/inherited/2/1/padding/gpu": 7.682,
+    "test/seeds/scale": 3.662,
+    "test/seeds/family": 4.232,
+    "test/seeds/cross": 3.988,
+    "test/fixed/0/0/scale/gpu": 7.25,
+    "test/independent/0/0/scale/gpu": 7.593,
+    "test/inherited/0/0/scale/gpu": 10.012,
+    "test/independent/0/0/family/gpu": 8.256,
+    "test/inherited/0/0/family/gpu": 7.857,
+    "test/fixed/0/0/family/gpu": 7.649,
+    "test/inherited/0/0/cross/gpu": 7.59,
+    "test/fixed/0/0/cross/gpu": 7.985,
+    "test/independent/0/0/cross/gpu": 7.307,
+    "test/inherited/0/1/scale/gpu": 7.225,
+    "test/independent/0/1/scale/gpu": 7.482,
+    "test/fixed/0/1/scale/gpu": 8.898,
+    "test/fixed/0/1/family/gpu": 8.409,
+    "test/inherited/0/1/family/gpu": 8.17,
+    "test/independent/0/1/family/gpu": 11.51,
+    "test/independent/0/1/cross/gpu": 8.282,
+    "test/fixed/0/1/cross/gpu": 7.831,
+    "test/inherited/0/1/cross/gpu": 7.567
+  },
+  "elapsed_seconds": 1257.106,
+  "charged": 86015
+}

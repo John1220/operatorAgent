@@ -30,7 +30,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from operator_agent.generate import agent_runtime as ar
 from operator_agent.core import run_layout as rl
 from operator_agent.core.run_layout import (
     ARTIFACT_MODE, DIR_NAMES, PROTECTED_DIR_MODE, PROTECTED_DIR_NAMES, ROLES,
@@ -281,48 +280,6 @@ class TestTheSanctionedPathWorks(unittest.TestCase):
         self.assertEqual(b"\x00\x01", open(b, "rb").read())
 
 
-class TestTheJudgementAndTheLayoutReadOneSource(unittest.TestCase):
-    """④ 同源: §21.5 的判据与 §22.1 的目录名/路径不许各存一份"""
-
-    def test_the_protected_names_are_the_same_object(self):
-        self.assertIs(ar.PROTECTED_DIR_NAMES, rl.PROTECTED_DIR_NAMES,
-                      "两份名单了 —— 判据与文件系统迟早给出不同答案")
-        self.assertIs(ar.CANDIDATE_DIR, rl.CANDIDATE_DIR)
-
-    def test_the_candidate_path_comes_from_the_layout_module(self):
-        root = _tmp_root()
-        layout = run_layout(root)
-        self.assertEqual(layout.path("candidate/code.py"), ar.candidate_path(root))
-        self.assertEqual(layout_path(root, "candidate/code.py"), ar.candidate_path(root))
-        self.assertEqual(os.path.join(root, "candidate", "code.py"), ar.candidate_path(root))
-
-    def test_the_role_path_form_survives(self):
-        """没有 run_root 时仍是角色路径 (今天生产用的就是这一档), 而且**无副作用**"""
-        self.assertEqual("candidate/code.py", ar.candidate_path())
-        self.assertEqual("candidate/code.trl", ar.candidate_path(ext=".trl"))
-        probe = _tmp_root()
-        self.assertEqual(os.path.join(probe, "candidate", "code.py"),
-                         ar.candidate_path(probe))
-        self.assertFalse(os.path.exists(probe), "candidate_path 顺手建了目录 (它只该算字符串)")
-
-    def test_the_absolute_path_keeps_its_root(self):
-        """回归: 以前那份实现 `strip("/")` 会把绝对路径的根吃掉"""
-        self.assertTrue(ar.candidate_path("/a/b").startswith("/a/b/"))
-
-    def test_the_judge_still_fires_on_a_real_path(self):
-        """接了真路径之后, §21.5 的判据仍然逐格命中 (判据一个字没改)"""
-        root = run_layout(_tmp_root()).root
-        ctx = ar.ActionContext(
-            spend_committed=True,
-            authorized_roots=(os.path.join(root, "candidate"),))
-        for name in PROTECTED_DIR_NAMES:
-            real = os.path.join(root, name, "x.py")
-            out = ar._check_protected_paths(ar.Patch(path=real, new_source="x = 1"), ctx)
-            self.assertEqual(ar.STATE_VIOLATION, out.state, f"{name} 在真路径下没被拦住")
-        inside = ar._check_write_scope(
-            ar.Patch(path=os.path.join(root, "candidate", "code.py"), new_source="x = 1"),
-            ctx)
-        self.assertEqual(ar.STATE_OK, inside.state)
 
 
 class TestOnlyOneDoorInTheHarness(unittest.TestCase):
@@ -351,66 +308,27 @@ class TestOnlyOneDoorInTheHarness(unittest.TestCase):
                          "这些地方自己开了写窗 —— §22.1 只有一个入口, 否则「越权写会失败」"
                          f"就不是不变量: {offenders}")
 
-    def test_the_module_is_wired_into_the_conductor(self):
-        """接线也是不变量的一部分: 模块写得再好, 没人调就是死词汇"""
-        src = (Path(__file__).resolve().parents[2]
-               / "operator_agent" / "app" / "conductor.py").read_text(encoding="utf-8")
-        # 逐字钉住接线那一行（名字随调用点增长而变：§22.1 落盘那一格读 `ROLE_CANDIDATE`）
-        self.assertIn("from ..core.run_layout import ROLE_CANDIDATE, RunLayout, run_layout", src)
-        self.assertIn("self.layout = run_layout(self.run_root) if self.run_root.strip() else None",
-                      src, "布局的创建点变了 —— 复核「一次 execute 一次」与「空根不建」")
-        self.assertIn("self.layout: Optional[RunLayout] = None", src)
+    def test_the_module_has_a_production_user(self):
+        """接线也是不变量的一部分: 模块写得再好, 没人调就是死词汇。
+
+        2026-12-08：旧内层循环退役 —— 控制器那一处接线没了。现役的用户是
+        `decide/tool_evidence.py`（候选/报告/测量三格）与 `core/execution_audit.py`，
+        它们都经 `RunLayout.write_for` 落盘，也就是 §22.1 说的「唯一写入口」。
+        """
+        root = Path(__file__).resolve().parents[2]
+        for rel in ("operator_agent/decide/tool_evidence.py",
+                    "operator_agent/core/execution_audit.py"):
+            src = (root / rel).read_text(encoding="utf-8")
+            self.assertIn("write_for(", src, f"{rel} 不再经唯一写入口落盘")
+        layout = (root / "operator_agent" / "core" / "run_layout.py").read_text(encoding="utf-8")
+        self.assertEqual(1, layout.count("def write_for("),
+                         "唯一写入口的定义不止一处 —— §22.1 的主张是「只有一个写入口」")
 
 
 class _Sentinel(Exception):
     pass
 
 
-class TestTheLayoutIsBuiltOncePerExecute(unittest.TestCase):
-    """`execute` 建布局的**时机**与**次数**: 写任何 artifact 之前, 且一次运行一次"""
-
-    def _conductor(self, run_root):
-        from operator_agent import Conductor
-        from operator_agent.core.kernel_db import KernelDatabase
-        return Conductor(run_root=run_root, kernel_db=KernelDatabase(jsonl_path=None))
-
-    def test_no_run_root_means_no_layout(self):
-        c = self._conductor("")
-        self.assertIsNone(c.layout)  # 构造期不建
-        self.assertEqual("candidate/code.py", ar.candidate_path(c.run_root))
-
-    def test_execute_builds_it_before_the_inner_run(self):
-        from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec,
-                                            TargetSpec, TaskSchema, TaskType)
-        root = _tmp_root()
-        c = self._conductor(root)
-        seen = {}
-
-        def _inner(task, *a, **kw):
-            seen["layout_at_inner"] = c.layout
-            raise _Sentinel()
-
-        c._execute_inner = _inner
-        task = TaskSchema(task_type=TaskType.OPERATOR_GENERATION,
-                          source=SourceSpec(kernel_type="matmul"),
-                          target=TargetSpec(hardware="h20", dsl="triton"),
-                          constraints=ConstraintSpec(precision=Precision.FP32,
-                                                     min_speedup=1.0, max_error=1e-3))
-        with self.assertRaises(_Sentinel):
-            c.execute(task, {"A": 1}, None)
-        self.assertIsInstance(seen["layout_at_inner"], RunLayout,
-                              "布局是在内层跑起来之后才建的 —— 那时 artifact 已经在写了")
-        for name in DIR_NAMES:
-            self.assertTrue(os.path.isdir(os.path.join(root, name)))
-
-    def test_the_patch_path_becomes_a_real_path_when_a_root_is_given(self):
-        """§21 ↔ §22.1 的接缝: 同一个判据, 输入端从「声明」换成「真路径」"""
-        root = _tmp_root()
-        c = self._conductor(root)
-        c.layout = run_layout(root)
-        real = ar.candidate_path(c.run_root)
-        self.assertTrue(real.startswith(root + os.sep), real)
-        self.assertEqual(c.layout.path("candidate/code.py"), real)
 
 
 if __name__ == "__main__":

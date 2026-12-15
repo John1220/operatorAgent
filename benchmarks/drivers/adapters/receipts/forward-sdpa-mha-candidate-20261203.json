@@ -1,0 +1,101 @@
+{
+  "schema": "operator-v09-forward-acceptance-v1",
+  "ok": true,
+  "implementation": "candidate",
+  "inputs": "/data3/v09-src/benchmarks/drivers/adapters/sdpa_mha-inputs.json",
+  "inputs_sha256": "f9af28094ed06b17a098cd30e1913020e4a8bfc3c0f5e5cc4528a5eb9909aaf5",
+  "batches": 2,
+  "adapter": {
+    "module": "benchmarks.drivers.adapters.sdpa_mha",
+    "function": "make",
+    "identity": {
+      "torch": "2.13.0+cu130",
+      "device": "cuda",
+      "dtype": "torch.float16",
+      "heads": 8,
+      "embed_dim": 512,
+      "implementation": "candidate",
+      "call_site": "torch.nn.MultiheadAttention / F.scaled_dot_product_attention",
+      "gpu": "NVIDIA H20",
+      "candidate_kernel": "benchmarks.repro.attention_causal_20261109.historical_fix",
+      "causal": true
+    }
+  },
+  "environment": {
+    "platform": "Linux-5.15.0-144-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12"
+  },
+  "kernel_ms": {
+    "n": 60,
+    "p50": 0.04720443394035101,
+    "p95": 0.052306102588772774,
+    "min": 0.04447810351848602,
+    "max": 0.07639103569090366
+  },
+  "forward_ms": {
+    "n": 60,
+    "p50": 4.024386988021433,
+    "p95": 5.266047781333327,
+    "min": 2.6770869735628366,
+    "max": 5.438352935016155
+  },
+  "quality": [
+    {
+      "batch": 0,
+      "passed": true,
+      "max_abs_error": 0.0,
+      "bad_elements": 0,
+      "compared_elements": 65536,
+      "atol": 0.01,
+      "rtol": 0.01
+    },
+    {
+      "batch": 1,
+      "passed": true,
+      "max_abs_error": 0.0,
+      "bad_elements": 0,
+      "compared_elements": 131072,
+      "atol": 0.01,
+      "rtol": 0.01
+    }
+  ],
+  "kernel_quality": [
+    {
+      "batch": 0,
+      "passed": true,
+      "max_abs_error": 0.0,
+      "bad_elements": 0,
+      "compared_elements": 65536,
+      "atol": 0.01,
+      "rtol": 0.01
+    },
+    {
+      "batch": 1,
+      "passed": true,
+      "max_abs_error": 0.0001220703125,
+      "bad_elements": 0,
+      "compared_elements": 131072,
+      "atol": 0.01,
+      "rtol": 0.01
+    }
+  ],
+  "fallback": {
+    "available": true,
+    "passed": true,
+    "comparison": {
+      "passed": true,
+      "max_abs_error": 0.0,
+      "bad_elements": 0,
+      "compared_elements": 65536,
+      "atol": 0.01,
+      "rtol": 0.01
+    },
+    "restored_implementation": "reference"
+  },
+  "limits": {
+    "kernel_p95_max_ms": 50.0,
+    "forward_p95_max_ms": 80.0
+  },
+  "limit_failures": [],
+  "note": "Kernel and forward timings are separate; NCU replay time is not forward latency."
+}

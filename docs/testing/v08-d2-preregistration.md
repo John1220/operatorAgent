@@ -1,5 +1,9 @@
 # D2 预登记草案：确定性参数扫描单独能不能把冻结起点核改快（Q1）
 
+> **2026-12-08 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/app/conductor.py`、`operator_agent/generate/` 下的模块等
+> 路径已随旧内层循环退役**物理删除**（这是第二批的事，见[退役记录](../architecture/legacy-loop-retirement-20261208.md)）。
+> 本文作为**历史记录**保留，不按新形态改写。
+
 **2026-11-17 起草。** 方向2「autotune 拆分」的首轮。量具已落地并本地 mock 标定全绿，
 冻结计划已生成（`output/v08-d2-20261117/sweep-plan.json`，哈希 `d6f57589b4c8…`），真机未跑。
 身份与终评校验复用 [P2 预登记](v08-p2-preregistration.md) 的冻结件（同一起点核、同一契约）。

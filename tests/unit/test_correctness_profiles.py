@@ -6,13 +6,25 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from operator_agent import (Conductor, IntentParser, MockGPU, TestInputGenerator,
-    TaskSchema, SourceSpec, TargetSpec, ConstraintSpec, Verifier, with_default_correctness)
+from operator_agent import (
+    IntentParser,
+    MockGPU,
+    TestInputGenerator,
+    TaskSchema,
+    SourceSpec,
+    TargetSpec,
+    ConstraintSpec,
+    Verifier,
+    with_default_correctness,
+)
 from operator_agent.decide.correctness import as_suite, credential
 from operator_agent.decide.correctness_profiles import PROFILE_VERSION, default_policy, profile_check
 from operator_agent.core.contract import ContractError, freeze_from_task, load_dict
 from operator_agent.decide.failure_route import classify, ROUTE_HOLD
 from operator_agent.core.schemas import Precision, UnifiedSketch, VerificationLevel as Level, VerificationResult
+from operator_agent.core.report import build_report
+from operator_agent.core.schemas import KernelArtifact
+from operator_agent.core.artifact_store import ArtifactStore
 
 GOOD = {
     "relu": "import numpy as np\ndef kernel(X):\n    return np.maximum(X, 0)\n",
@@ -56,38 +68,9 @@ def test_llm_cannot_supply_policy_or_disable_the_formal_default():
     assert t.constraints.correctness_profile == PROFILE_VERSION
 
 
-@pytest.mark.parametrize("mutation", ("suite", "policy", "pattern", "deterministic", "version", "source", "fusion", "reference", "code_path", "framework"))
-def test_requirement_cannot_fall_back_to_legacy_on_mutation(mutation, tmp_path):
-    t = task()
-    if mutation == "suite": t.constraints.correctness_suite = None
-    if mutation == "policy": t.constraints.correctness_suite = as_suite(t.constraints.correctness_suite).content_dict(); t.constraints.correctness_suite.pop("coverage_policy")
-    if mutation == "pattern": t.constraints.correctness_suite["coverage_policy"]["patterns"] = ["random"]
-    if mutation == "deterministic": t.constraints.correctness_suite["deterministic"] = False
-    if mutation == "version": t.constraints.correctness_profile = "builtin-l2-v99"
-    if mutation == "source": t.source.kernel_type = "log_softmax"
-    if mutation == "fusion": t.source.fused_ops = ["add"]
-    if mutation == "reference": t.source.reference_source = "def reference(X): return X"
-    if mutation == "code_path": t.source.code_path = "custom.py"
-    if mutation == "framework": t.source.framework = "tensorflow"
-    v = Verifier(MockGPU())
-    v._verify_compile = Mock(side_effect=AssertionError("compiled"))
-    v._verify_performance = Mock(side_effect=AssertionError("benchmarked"))
-    rs = v.verify(GOOD["relu"], t, {"X": np.ones((8, 8), np.float32)})
-    assert rs[0].metrics["correctness"]["verdict"] == "unknown"
-    assert credential(rs) is None
-    assert classify(rs).route == ROUTE_HOLD
-    v.verify_l3_only(GOOD["relu"], {}, 0, t, correctness_verified=True)
-    assert v._verify_function(GOOD["relu"], {}, None, t).metrics["correctness"]["verdict"] == "unknown"
-    v._verify_compile.assert_not_called(); v._verify_performance.assert_not_called()
-    with pytest.raises(ContractError): freeze_from_task(t)
-    c = Conductor(backend=MockGPU(), llm=Mock())
-    c.designer.run = Mock(side_effect=AssertionError("LLM"))
-    a = c.execute(t, {"X": np.ones((8, 8), np.float32)})
-    assert a.verification_results[0].metrics["correctness"]["verdict"] == "unknown"
-    c.designer.run.assert_not_called()
 
 
-@pytest.mark.parametrize("op,dtype", [("attention","fp32"),("log_softmax","fp32"),("gemm","fp32"),("conv2d","fp32"),("relu","bf16"),("matmul","int8"),("layernorm","fp16")])
+@pytest.mark.parametrize("op,dtype", [("attention","fp32"),("log_softmax","fp16"),("gemm","fp32"),("conv2d","fp32"),("relu","bf16"),("matmul","int8"),("layernorm","fp16")])
 def test_unsupported_is_unknown_not_an_empty_passing_suite(op, dtype):
     t = task(op, dtype)
     if (op, dtype) == ("layernorm", "fp16"):
@@ -176,7 +159,7 @@ def test_unknown_custom_semantics_are_not_filled_from_the_builtin_name(attribute
 
 @pytest.mark.parametrize("prompt",("layernorm eps=1e-3","layernorm affine=True","softmax dim=0",
                                     "matmul transpose B","fused matmul relu","matmul+relu",
-                                    "log_softmax","custom_softmax"))
+                                    "log_softmax dim=0","custom_softmax"))
 @pytest.mark.parametrize("use_llm",(False,True))
 def test_explicit_nondefault_requests_cannot_be_erased_by_llm_or_rules(prompt,use_llm):
     llm=Mock() if use_llm else None
@@ -200,20 +183,37 @@ def test_unknown_profile_report_names_reason_and_default_requirement():
     assert "unknown" in report and "builtin-l2-v1" in report and "attention" in report
 
 
-@pytest.mark.parametrize("op", tuple(GOOD))
-def test_conductor_defaults_run_and_save_suite_not_performance_workload(op, tmp_path):
-    t = task(op); inputs = TestInputGenerator.generate(t, (8,8), seed=11)
-    from operator_agent.core.artifact_store import ArtifactStore
-    c = Conductor(backend=MockGPU(), max_optimize_rounds=1, use_coder_pipeline=False)
-    c.store = ArtifactStore(str(tmp_path))
-    c.designer.run = lambda *a: UnifiedSketch(algorithm=op, target_dsl="python")
-    c.coder.run = lambda *a, **k: GOOD[op]
-    c.verifier._verify_performance = Mock(return_value=VerificationResult(Level.L3_PERFORMANCE, True))
-    a = c.execute(t, inputs)
-    assert next(r for r in a.verification_results if r.level == Level.L2_FUNCTION).passed
-    args = c.verifier._verify_performance.call_args_list[0].args
-    assert args[1] is inputs or (isinstance(args[1], list) and args[1][0] is inputs)
-    result = json.loads(next(tmp_path.rglob("result.json")).read_text())
-    assert result["task"]["constraints"]["correctness_profile"] == PROFILE_VERSION
-    assert as_suite(result["task"]["constraints"]["correctness_suite"]).digest() == as_suite(t.constraints.correctness_suite).digest()
-    assert "builtin-l2-v1" in next(tmp_path.rglob("report.md")).read_text()
+
+
+def test_log_softmax_distinguishes_probabilities():
+    t = IntentParser().parse("log_softmax fp32 python mock")
+    assert t.source.kernel_type == "log_softmax"
+    assert "signed_large" in as_suite(t.constraints.correctness_suite).coverage_policy.patterns
+    inputs = {"X": np.array([[1000, -1000, 0], [3, 3, 3]], dtype=np.float32)}
+    code = """import numpy as np
+def kernel(X):
+    z = X - np.max(X, axis=-1, keepdims=True)
+    return z - np.log(np.sum(np.exp(z), axis=-1, keepdims=True))
+"""
+    for candidate, expected in ((code, True), (GOOD["softmax"], False)):
+        result = Verifier(MockGPU()).verify(candidate, t, inputs, stop_after=Level.L2_FUNCTION)[-1]
+        assert result.passed == expected, result.message
+
+
+def test_matmul_repair_hint_scope():
+    from operator_agent.decide.verifier import _matmul_repair_hint
+    code = "pid = tl.program_id(0)"
+    for ratio in (0.5188, 0.0708, 0.0027):
+        assert "pid //" in _matmul_repair_hint("matmul", code, ratio, 128)
+    assert not _matmul_repair_hint("softmax", code, 0.1, 128)
+    assert not _matmul_repair_hint("matmul", code, 0.9999, 128)
+    assert not _matmul_repair_hint("matmul", code, None, None)
+
+
+def test_log_softmax_frozen_interface_and_context():
+    from operator_agent.generate.host_context import _reference_semantics
+    t = task("log_softmax")
+    t.constraints.shapes = [[32, 393216]]
+    contract = freeze_from_task(t)
+    assert [x.name for x in contract.cases[0].tensors] == ["X"]
+    assert "log-softmax" in _reference_semantics(t, contract)["definition"]

@@ -46,7 +46,7 @@
 ### Occupancy 约束
 - 每 SM 最大线程数: {{max_threads_per_sm}}
 - 最大 thread blocks per SM: {{max_blocks_per_sm}}
-- 每个 block 的线程数: BLOCK_M * BLOCK_N / (warp_size=32) * 32
+- 每个 block 的线程数: BLOCK_M * BLOCK_N / (warp_size={{warp_size}}) * {{warp_size}}
 - 建议每个 block 至少 128 线程 (4 warps) 以隐藏延迟
 
 ### A100 参考值 (compute_capability 8.0)

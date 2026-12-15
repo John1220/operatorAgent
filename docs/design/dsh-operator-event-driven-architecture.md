@@ -1,5 +1,9 @@
 # DSH 算子开发插件：事件驱动与持久任务架构设计
 
+> **2026-12-08 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/app/conductor.py`、`operator_agent/generate/` 下的模块等
+> 路径已随旧内层循环退役**物理删除**（这是第二批的事，见[退役记录](../architecture/legacy-loop-retirement-20261208.md)）。
+> 本文作为**历史记录**保留，不按新形态改写。
+
 日期：2026-10-31  
 状态：设计提案，尚未实现  
 参考：DeepSeek《Super-agent 设计探索：迈向更自主的 Agent 系统》

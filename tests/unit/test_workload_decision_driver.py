@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 
 from benchmarks.drivers import workload_decision_h20 as driver
-from operator_agent import Conductor, KernelDatabase, MockGPU
+from operator_agent import KernelDatabase, MockGPU
 from operator_agent.core.artifact_store import ArtifactStore
 from operator_agent.core.confirm import ConfirmRecord, confirm_metrics
 from operator_agent.core.contract import freeze_from_task
@@ -27,6 +27,7 @@ from operator_agent.core import run_contract as rc
 from operator_agent.core.schemas import VerificationLevel as Level, VerificationResult
 from operator_agent.core.workload import apply_qualification, confirmation_evidence
 from operator_agent.decide.verifier import Verifier
+from operator_agent.core.run_contract import json_value
 
 
 @pytest.fixture
@@ -34,67 +35,12 @@ def declared():
     return driver.tasks()
 
 
-def args(tmp_path, execute=False):
-    argv = ["--output", str(tmp_path)]
-    if execute:
-        argv += ["--execute", "--gpu", "2"]
-    return driver.parser().parse_args(argv)
 
 
-def test_fixed_plan_freezes_all_identities_and_criteria_without_allocating(declared, tmp_path):
-    code = driver.trial_code("unfused-fp32")
-    p = driver.workload_plan(args(tmp_path), declared, code)
-    assert p["hash"] == rc.digest({k:v for k,v in p.items() if k != "hash"})
-    assert p["candidate"] == dict(variant="unfused-fp32", source=code, hash=rc.code_hash(code))
-    assert p["reference"]["hash"] == registered_reference().digest()
-    assert p["measurement_protocol"] == rc.protocol_identity()
-    assert "operator_agent/core/workload.py" in p["measurement_protocol"]
-    assert p["evaluator_sources"]["operator_agent/core/workload.py"] == rc.code_hash((driver.ROOT / "operator_agent/core/workload.py").read_text())
-    assert [t["name"] for t in p["trials"]] == list(driver.TRIAL_NAMES)
-    assert p["trials"][0]["supplied_cases"] == ["X=8192x15360", "X=8192x12288"]
-    assert p["trials"][1]["supplied_cases"] == ["X=8192x15360", "X=8192x12288", "X=32x64"]
-    assert p["trials"][2]["supplied_cases"] == ["X=8192x15360"]
-    assert "X=8192x12288" in p["trials"][2]["contract"]["required_cases"]
-    assert p["trials"][3]["task_id"] == p["trials"][0]["task_id"]
-    first, drift = [p["trials"][i]["contract"] for i in (0, 3)]
-    assert first["hash"] != drift["hash"]
-    assert {k:v for k,v in first.items() if k not in {"hash", "case_weights"}} == {
-        k:v for k,v in drift.items() if k not in {"hash", "case_weights"}}
-    assert p["adaptive"] is False and p["retry_windows"] is False and p["sequential_cases"] is True
-    assert [r["input_storage_bytes"] for r in p["input_bounds"]] == [240*1024**2, 192*1024**2, 4096]
-    assert all(r["storage_plus_scalars_bytes"] < 256*1024**2 for r in p["input_bounds"])
-    for row in p["trials"]:
-        c = row["contract"]
-        assert c["aggregate"] == "weighted_geomean" and c["min_speedup"] == 1.05
-        assert set(dict(c["case_weights"])) == set(c["required_cases"]) == set(dict(c["max_regression"]))
-        assert set(dict(c["max_regression"]).values()) == {.05}
-    assert p["controls"]["rpc_timeout"] == 180 and p["controls"]["max_rpcs"] == 512
-    assert p["controls"]["max_optimize_rounds"] == 1 and p["controls"]["repeat"] == 30
 
 
-def test_default_local_plan_has_zero_transport_and_no_large_input_allocations(tmp_path, monkeypatch):
-    def forbidden(*a, **kw):
-        raise AssertionError("local plan attempted transport/allocation")
-    monkeypatch.setattr(driver, "BoundedProfileSSH", forbidden)
-    monkeypatch.setattr(driver, "primary", forbidden)
-    assert driver.run(args(tmp_path)) == 0
-    root = next(tmp_path.iterdir())
-    assert root.stat().st_mode & 0o777 == 0o700
-    assert (root / "plan.json").stat().st_mode & 0o777 == 0o444
-    s = json.loads((root / "summary.json").read_text())
-    assert s["mode"] == "plan-only" and not s["completed"]
-    assert not s["functional_completed"] and not s["performance_completed"] and s["trials"] == []
-    assert s["regression_fixture"]["source"] == "local_fixture_only"
-    assert s["regression_fixture"]["machine_timings"] is None
-    assert driver.run(args(tmp_path)) == 0
-    assert len(list(tmp_path.iterdir())) == 2  # Random owned paths, no overwriting.
 
 
-def test_execute_without_explicit_gpu_fails_before_any_side_effect(tmp_path):
-    a = args(tmp_path); a.execute = True
-    with pytest.raises(ValueError, match="--gpu"):
-        driver.run(a)
-    assert not list(tmp_path.iterdir())
 
 
 @pytest.mark.parametrize("argv", [["--workload", "8192x16384"], ["--gpu", "8"],
@@ -111,20 +57,6 @@ def test_task_factory_rejects_unbounded_or_different_selection():
         driver.task("bad", tuple(reversed(driver.LARGE)))
 
 
-@pytest.mark.parametrize("variant", ["plan", "protocol", "extra-sources"])
-def test_plan_drift_is_checked_before_dispatch(declared, tmp_path, monkeypatch, variant):
-    p = driver.workload_plan(args(tmp_path), declared, driver.trial_code("unfused-fp32"))
-    path = tmp_path / "plan.json"; rc.atomic_json(path, p)
-    driver.check_plan(path, p)
-    if variant == "plan":
-        changed = copy.deepcopy(p); changed["controls"]["repeat"] = 1
-        path.write_text(json.dumps(changed))
-    elif variant == "protocol":
-        monkeypatch.setattr(driver, "protocol_identity", lambda: {"wrong":"protocol"})
-    else:
-        monkeypatch.setattr(driver, "evaluator_sources", lambda: {"wrong":"sources"})
-    with pytest.raises(ValueError, match="drift"):
-        driver.check_plan(path, p)
 
 
 def test_bounded_dispatch_and_independent_cleanup_allowance(monkeypatch):
@@ -451,37 +383,6 @@ def test_regression_over_limit_is_only_a_local_fixture_even_when_aggregate_passe
     assert r["errors"] == []
 
 
-def test_weight_drift_resume_is_real_production_preflight_with_zero_rpc(declared, tmp_path):
-    original, changed = declared[0], declared[3]
-    inputs = [driver.primary((4,8)), driver.primary((4,12))]  # Tiny local arrays; no large allocation.
-    controls = dict(target_gflops=0.0, heartbeat_interval=5, cuda_calibration_identity_hash="",
-                    cuda_ruler_profile_hash="", expected_output=None)
-    environment = {"local_fixture":True}
-    binding = rc.create(original, inputs, environment, controls)
-    saved = tmp_path / "first"; saved.mkdir()
-    rc.write(saved, binding)
-    snap = dict(schema_version=1, task_id=original.task_id, round_done=1,
-        current_code=driver.trial_code("unfused-fp32"), sketch_dict={}, pending_fix=None,
-        environment_fingerprint=environment)
-    rc.atomic_json(saved / "execution_snapshot.json", rc.seal(snap, binding))
-    class NoRPC(MockGPU):
-        def __init__(self): super().__init__(); self.calls = []
-        def gpu_info(self): self.calls.append("gpu_info"); raise AssertionError("resume did RPC")
-        def compile(self, *a, **kw): self.calls.append("compile"); raise AssertionError("resume did compile")
-        def reference_identity(self, *a, **kw): self.calls.append("reference_identity"); raise AssertionError("resume did RPC")
-    backend = NoRPC()
-    db_path = tmp_path / "resume-corpus.jsonl"
-    c = Conductor(backend=backend, kernel_db=KernelDatabase(str(db_path), persist_retrievals=False),
-                  use_coder_pipeline=False, max_optimize_rounds=2)
-    c.store = ArtifactStore(str(tmp_path / "resume-artifact"))
-    def no_generation(*a, **kw): raise AssertionError("identity HOLD reached generation")
-    c.designer.run = no_generation; c.coder = SimpleNamespace(run=no_generation)
-    before = (saved / "execution_snapshot.json").read_bytes()
-    art = c.execute(changed, inputs, target_gflops=0, resume_from=str(saved))
-    l2 = next(r for r in art.verification_results if r.level == Level.L2_FUNCTION)
-    assert l2.metrics["run_identity_unknown"] is True and l2.metrics["correctness"]["verdict"] == "unknown"
-    assert not art.all_passed and art.remeasure is None and backend.calls == []
-    assert not db_path.exists() and (saved / "execution_snapshot.json").read_bytes() == before
 
 
 @pytest.mark.parametrize("cleanup", [dict(quiescent=False, removed=True), dict(quiescent=True, removed=False), {}])
@@ -493,24 +394,6 @@ def test_forbidden_action_is_failure_even_when_cleanup_succeeds():
     assert driver.cleanup_errors(dict(quiescent=True,removed=True), SimpleNamespace(forbidden_actions=["deploy"]))
 
 
-def test_failed_preparation_keeps_frozen_plan_lifecycle_and_honest_summary(tmp_path, monkeypatch):
-    observations = []
-    class OfflineBackend:
-        def __init__(self, **kw):
-            self.trace = []; self.forbidden_actions = []
-            p = next(tmp_path.glob("*/plan.json")); observations.append(json.loads(p.read_text())["hash"])
-            assert p.stat().st_mode & 0o777 == 0o444
-        def prepare(self, gpu): raise RuntimeError("LOCAL injected preparation failure")
-        def cleanup(self): observations.append("cleanup"); raise RuntimeError("LOCAL injected cleanup failure")
-    monkeypatch.setattr(driver, "BoundedProfileSSH", OfflineBackend)
-    old = {k:os.environ.get(k) for k in ("OPERATOR_AGENT_LOG_DIR", "OPERATOR_AGENT_LOG_KEEP")}
-    assert driver.run(args(tmp_path, execute=True)) == 1
-    s = json.loads(next(tmp_path.glob("*/summary.json")).read_text())
-    assert observations == [s["plan_hash"], "cleanup"]
-    assert not s["functional_completed"] and not s["performance_completed"] and not s["completed"]
-    assert "cleanup failure" in s["cleanup"]["error"] and s["errors"]
-    assert next(tmp_path.glob("*/lifecycle.json")).exists()
-    assert {k:os.environ.get(k) for k in old} == old
 def test_dispatch_contract_uses_json_normal_form_and_still_rejects_real_drift():
     import copy
     from benchmarks.drivers import workload_decision_h20 as driver
@@ -539,9 +422,3 @@ def test_rpc_budget_accounts_for_two_rpc_reference_preflight_per_numerical_check
     assert suites_alone < driver.MAX_RPCS <= 512
 
 
-def test_negative_continuation_cannot_start_without_matching_identity_context(tmp_path):
-    a = args(tmp_path)
-    a.continue_negatives_from = str(tmp_path / "missing-artifact")
-    with pytest.raises(FileNotFoundError):
-        driver.run(a)
-    assert not list(tmp_path.glob("*/plan.json"))

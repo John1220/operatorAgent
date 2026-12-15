@@ -102,10 +102,9 @@ def request_cancel(run_dir, invocation):
             cleanup=status.get('cleanup'), stopped_reason=status.get('stopped_reason'), **context)
     owner = status if status.get('pid') else (read_json(run/'supervisor.json') or {})
     if owner.get('pid'):
-        from ..execute.exec_guard import process_identity
-        from ..app.hitl_tools import _pid_alive
+        from .worker_supervision import process_identity, pid_alive
         actual = process_identity(owner['pid'])
-        if (not _pid_alive(owner['pid']) or (actual and owner.get('pid_identity')
+        if (not pid_alive(owner['pid']) or (actual and owner.get('pid_identity')
                 and actual != owner['pid_identity'])):
             return dict(ok=True, accepted=False, phase='lost', invocation_id=invocation,
                 run_dir=str(run), reason='owner_unavailable', cleanup=dict(status='cleanup_unknown',

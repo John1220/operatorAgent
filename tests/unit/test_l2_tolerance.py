@@ -253,16 +253,15 @@ class TestRunnerUsesSharedRule(unittest.TestCase):
 
     def test_runner_imports_tolerance(self):
         self.assertIn("import tolerance", self.runner)
-        self.assertIn("tolerance.effective_atol", self.runner)
+        self.assertIn("tolerance.l2_ruler(frozen_tolerance,", self.runner)
         self.assertIn("tolerance.evaluate", self.runner)
 
     def test_runner_no_longer_gates_on_absolute_error_alone(self):
         self.assertNotIn('"success": max_abs_error <= max_error', self.runner,
                          "纯绝对容差门禁又回来了 (docs/research/12 第一节)")
 
-    def test_runner_uses_and_form(self):
-        self.assertIn("(abs_error > atol) & (rel_error > rtol)", self.runner,
-                      "必须是 AND 形式; 换成 OR 会误杀近零参考处的正确核")
+    def test_runner_uses_shared_elementwise_comparison(self):
+        self.assertIn("tolerance.compare_arrays(", self.runner)
 
     def test_runner_checks_nonfinite(self):
         self.assertIn("isfinite", self.runner)

@@ -360,65 +360,10 @@ class TestSharedPathRatchet(unittest.TestCase):
         strings = _string_constants(ROOT / "benchmarks" / "verify" / "verify_interleaved_ab.py")
         self.assertIn("chmod 600", strings, "远端上传后要显式收权限 (scp 保留源 mode)")
 
-
-class TestSmokeBurnerArm(unittest.TestCase):
-    """smoke_spine_h20.py 的竞争臂 —— #69 纪律在它身上的落法
-
-    旧写法两处违规 (ratchet 撞出来的): 固定名 `/tmp/burner_gpu{gpu}.log`
-    (世界可写区的可预测路径) 与拆除用内容模式 `pkill -f '2048,2048'`
-    (会误伤任何恰好带着这串的进程, 且只请求不读回)。这条钉住新写法的形状。
-    """
-
-    def test_burner_command_carries_its_random_path_as_the_kill_marker(self):
-        """MARK = 落点本体: pkill/pgrep/rm 三个动作对着同一个不可预测路径。
-
-        burner 是 `python -c` 内联代码, 落点本身不在它的 argv 里 —— 所以必须
-        显式把落点塞进 argv (MARK= 赋值), `pkill -f <落点>` 才指得到它。
-        """
-        import sys as _sys
-        _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "benchmarks" / "demos"))
-        try:
-            import smoke_spine_h20 as smoke
-        finally:
-            _sys.path.pop(0)
-        log = "/tmp/burner-1a2b3c4d.log"
-        cmd = smoke._burner_command(3, log, 30)
-        self.assertIn(f'MARK="{log}"', cmd)
-        self.assertIn(f"> {log} 2>&1", cmd)
-        # 第二处违规是**更安静**的那个: 老写法用 numpy 当占位负载, 而
-        # `CUDA_VISIBLE_DEVICES` 对 numpy 无效 ⇒ 它占的是 CPU 核, 不是卡。于是 §14-4
-        # 那一臂"造出的竞争"是假的 (util 没涨), 而脚本只会打印一句"这一臂不算数" ——
-        # 真机复跑 (2026-10-01) 才把它和"占位还没起来"分开。
-        # 启动命令必须**真脱离**: `nohup ... &` 仍占着 ssh 通道, 实测卡 30 秒直到超时
-        # (而那次超时把整个冒烟脚本掀翻了)。判据: setsid + stdin 归 /dev/null + 子 shell。
-        self.assertIn("setsid", cmd, "后台进程没另起会话, ssh 通道会被它占住")
-        # `CUDA_VISIBLE_DEVICES=N cd X && ... python` 是**前缀赋值**, 只作用于内建的 `cd`
-        # ⇒ 变量没进环境, python 落在 GPU 0 上 (真机实测: 卡 2 的 util 序列 23 个 0, 而
-        # 拆除还报 quiescent —— 一切自洽, 就是没测到东西)。判据: 用 `env` 显式传, 且占位
-        # 自己把 device_count() 打进日志 (钉住=1, 没钉住=8)。
-        self.assertIn("env CUDA_VISIBLE_DEVICES=", cmd, "前缀赋值钉不住卡")
-        self.assertFalse(cmd.lstrip().startswith("CUDA_VISIBLE_DEVICES="),
-                         "赋值又被写成只作用于某一条命令的前缀形态")
-        self.assertIn("cuda_devices", cmd, "占位没自报钉到了几张卡")
-        self.assertIn("< /dev/null", cmd, "stdin 没断开, ssh 仍会等这条通道")
-        self.assertTrue(cmd.rstrip().endswith("echo launched"), "启动没有回执, 调用方分不清起没起")
-        self.assertIn("torch", cmd, "占位负载不占卡 (numpy 不认 CUDA_VISIBLE_DEVICES)")
-        self.assertNotIn("numpy", cmd, "占位负载又退回 CPU 核了")
-        # 第三处 (真机实测): 循环体经 ssh → bash 单引号 → `python -c` 之后, `\n` 会变成
-        # **字面换行**, 而 Python 不许单行字符串字面量里有真换行 ⇒ 远端 SyntaxError, 占位
-        # 一启动就死, 而现场只剩「util 序列 23 个 0」。这条离线就能拦: 把 `-c` 那一段
-        # 抠出来交给 `ast.parse`。判据是**语法**, 所以不必真去连那台机器。
-        body = cmd.split("python -c '", 1)[1].rsplit("' >", 1)[0]
-        ast.parse(body)   # 语法错 → SyntaxError, 用例红
-
-    def test_smoke_uses_the_helpers_not_ad_hoc_paths(self):
-        """驱动不许绕开 helper 自己拼路径/拆除 (判据 = AST 里的调用, 非文本)"""
-        called = _called_names(ROOT / "benchmarks" / "demos" / "smoke_spine_h20.py")
-        self.assertIn("remote_scratch_path", called,
-                      "落点不再从 _scratch 拿随机名了")
-        self.assertIn("stop_interferer", called,
-                      "拆除退回成裸 pkill —— 没有读回的拆除只是请求")
-
+# 2026-12-08：`TestSmokeBurnerArm` 整族删除 —— 被测的 `benchmarks/demos/smoke_spine_h20.py` 随旧内层循环退役一并删除，
+# 而它守的那条形状（竞争臂的落点不可预测）随被测文件一起没了。
+# 留一条红着的守卫不如把这件事写进案：见
+# `docs/architecture/legacy-loop-retirement-20261208.md`。
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

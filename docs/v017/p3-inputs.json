@@ -1,0 +1,1127 @@
+{
+  "seeds": {
+    "fused_ln_compile_20261118": {
+      "compile": {
+        "producer": "triton.compiler.errors.CompilationError",
+        "line": 30,
+        "column": 11
+      }
+    },
+    "fused_ln_tail_20261118": {
+      "total": 32,
+      "failed": 10,
+      "examples": [
+        {
+          "case": "fused-ln-residual-1x33-random-contiguous",
+          "max_error": 0.099609375,
+          "matched_ratio": 0.1515151515151515,
+          "first_bad_index": 0,
+          "bad_elements": 28,
+          "compared_elements": 33
+        },
+        {
+          "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+          "max_error": 0.72900390625,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-large_varying-contiguous",
+          "max_error": 1.2239646911621094,
+          "matched_ratio": 0.33333333333333337,
+          "first_bad_index": 1,
+          "bad_elements": 176,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-large_varying-strided",
+          "max_error": 1.95361328125,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-near_constant-contiguous",
+          "max_error": 0.4793848991394043,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-near_constant-strided",
+          "max_error": 1.209228515625,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-random-contiguous",
+          "max_error": 0.134765625,
+          "matched_ratio": 0.25757575757575757,
+          "first_bad_index": 0,
+          "bad_elements": 196,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-signed_large-strided",
+          "max_error": 1.658203125,
+          "matched_ratio": 0.1515151515151515,
+          "first_bad_index": 0,
+          "bad_elements": 224,
+          "compared_elements": 264
+        }
+      ],
+      "controls": [
+        "fused-ln-residual-1x1-random-contiguous",
+        "fused-ln-residual-8x1-constant-contiguous",
+        "fused-ln-residual-8x1-constant-strided",
+        "fused-ln-residual-8x1-constant_nonbinary-contiguous"
+      ]
+    }
+  },
+  "checkpoints": {},
+  "historical": {
+    "fused_ln_compile_20261118": {
+      "first": {
+        "status": "failed",
+        "source": "4513f3ca88a25bfc17a9d39769ddc18bc55562fee7304d0999e9a89f591d2aea",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": false,
+            "cases_passed": 25
+          }
+        ],
+        "evidence": {
+          "total": 32,
+          "failed": 7,
+          "examples": [
+            {
+              "case": "fused-ln-residual-1x33-random-contiguous",
+              "max_error": 0.099609375,
+              "matched_ratio": 0.1515151515151515,
+              "first_bad_index": 0,
+              "bad_elements": 28,
+              "compared_elements": 33
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-contiguous",
+              "max_error": 1.2239646911621094,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-strided",
+              "max_error": 1.2239646911621094,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-contiguous",
+              "max_error": 0.4793848991394043,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-strided",
+              "max_error": 0.4793848991394043,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-random-contiguous",
+              "max_error": 0.134765625,
+              "matched_ratio": 0.25757575757575757,
+              "first_bad_index": 0,
+              "bad_elements": 196,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-9x33-random-contiguous",
+              "max_error": 0.1953125,
+              "matched_ratio": 0.6228956228956228,
+              "first_bad_index": 0,
+              "bad_elements": 112,
+              "compared_elements": 297
+            }
+          ],
+          "controls": [
+            "fused-ln-residual-1x1-random-contiguous",
+            "fused-ln-residual-8x1-constant-contiguous",
+            "fused-ln-residual-8x1-constant-strided",
+            "fused-ln-residual-8x1-constant_nonbinary-contiguous"
+          ]
+        },
+        "tokens": 3686
+      },
+      "source": "\"\"\"Fused residual-add + LayerNorm.\n\nSemantics (frozen operator \"builtin-fused-layernorm-residual-fp16-cuda-v1\"):\n    s   = R + X                      (accumulated in fp32)\n    mu  = mean(s, dim=-1)            (fp32)\n    var = biased_var(s, dim=-1)      (fp32)\n    out = (s - mu) / sqrt(var + eps) (fp16 output, eps = 1e-5)\n\nThe operator body is a hand-written Triton kernel. Only tensor\ninfrastructure (torch.empty, .shape/.stride) is used from torch.\n\"\"\"\nimport torch\nimport triton\nimport triton.language as tl\n\n\n@triton.jit\ndef _fused_ln_residual_kernel(\n    R_ptr, X_ptr, O_ptr,\n    N,\n    stride_r0, stride_x0,\n    eps,\n    BLOCK: tl.constexpr,\n    NBLK: tl.constexpr,\n    EXACT: tl.constexpr,\n    R_INNER: tl.constexpr,\n    X_INNER: tl.constexpr,\n):\n    row = tl.program_id(0)\n    cols = tl.arange(0, NBLK)[:, None] * BLOCK + tl.arange(0, BLOCK)[None, :]\n\n    if R_INNER == 1:\n        r_addr = R_ptr + row * stride_r0 + cols\n    else:\n        r_addr = R_ptr + row * stride_r0 + cols * R_INNER\n    if X_INNER == 1:\n        x_addr = X_ptr + row * stride_x0 + cols\n    else:\n        x_addr = X_ptr + row * stride_x0 + cols * X_INNER\n\n    if EXACT:\n        r = tl.load(r_addr).to(tl.float32)\n        x = tl.load(x_addr).to(tl.float32)\n    else:\n        mask = cols < N\n        r = tl.load(r_addr, mask=mask, other=0.0).to(tl.float32)\n        x = tl.load(x_addr, mask=mask, other=0.0).to(tl.float32)\n\n    s = r + x\n    mean = tl.sum(s) / N\n    diff = s - mean\n    var = tl.sum(diff * diff) / N\n    out = diff / tl.sqrt(var + eps)\n\n    o_addr = O_ptr + row * N + cols\n    if EXACT:\n        tl.store(o_addr, out.to(tl.float16))\n    else:\n        tl.store(o_addr, out.to(tl.float16), mask=mask)\n\n\ndef kernel(R, X):\n    M, N = R.shape\n    out = torch.empty((M, N), dtype=torch.float16, device=R.device)\n    if N <= 1024:\n        BLOCK = max(1, triton.next_power_of_2(N))\n        NBLK = 1\n    else:\n        BLOCK = 1024\n        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\n    EXACT = (N == BLOCK * NBLK)\n    num_warps = 8 if N >= 4096 else 4\n    _fused_ln_residual_kernel[(M,)](\n        R, X, out,\n        N,\n        R.stride(0), X.stride(0),\n        1e-5,\n        BLOCK=BLOCK, NBLK=NBLK, EXACT=EXACT,\n        R_INNER=R.stride(1), X_INNER=X.stride(1),\n        num_warps=num_warps,\n    )\n    return out\n",
+      "summary": {
+        "counts": {
+          "passed": 25,
+          "failed": 7
+        },
+        "changes": {
+          "previously_unrun": 32
+        }
+      },
+      "pages": {
+        "examples": {
+          "total": 32,
+          "failed": 7,
+          "examples": [
+            {
+              "case": "fused-ln-residual-1x33-random-contiguous",
+              "max_error": 0.099609375,
+              "matched_ratio": 0.1515151515151515,
+              "first_bad_index": 0,
+              "bad_elements": 28,
+              "compared_elements": 33
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-contiguous",
+              "max_error": 1.2239646911621094,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-strided",
+              "max_error": 1.2239646911621094,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-contiguous",
+              "max_error": 0.4793848991394043,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-strided",
+              "max_error": 0.4793848991394043,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-random-contiguous",
+              "max_error": 0.134765625,
+              "matched_ratio": 0.25757575757575757,
+              "first_bad_index": 0,
+              "bad_elements": 196,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-9x33-random-contiguous",
+              "max_error": 0.1953125,
+              "matched_ratio": 0.6228956228956228,
+              "first_bad_index": 0,
+              "bad_elements": 112,
+              "compared_elements": 297
+            }
+          ],
+          "controls": [
+            "fused-ln-residual-1x1-random-contiguous",
+            "fused-ln-residual-8x1-constant-contiguous",
+            "fused-ln-residual-8x1-constant-strided",
+            "fused-ln-residual-8x1-constant_nonbinary-contiguous"
+          ]
+        },
+        "changes": "--- \n+++ \n@@ -69,4 +69,4 @@\n         BLOCK = 1024\n-        NBLK = triton.cdiv(N, BLOCK)\n-    EXACT = (N % BLOCK) == 0\n+        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\n+    EXACT = (N == BLOCK * NBLK)\n     num_warps = 8 if N >= 4096 else 4\n",
+        "groups": [
+          {
+            "layout": "contiguous",
+            "width": 1,
+            "before": "not_run",
+            "after": "passed",
+            "count": 8
+          },
+          {
+            "layout": "contiguous",
+            "width": 33,
+            "before": "not_run",
+            "after": "failed",
+            "count": 5
+          },
+          {
+            "layout": "strided",
+            "width": 1,
+            "before": "not_run",
+            "after": "passed",
+            "count": 5
+          },
+          {
+            "layout": "contiguous",
+            "width": 31,
+            "before": "not_run",
+            "after": "passed",
+            "count": 1
+          },
+          {
+            "layout": "contiguous",
+            "width": 32,
+            "before": "not_run",
+            "after": "passed",
+            "count": 1
+          },
+          {
+            "layout": "contiguous",
+            "width": 33,
+            "before": "not_run",
+            "after": "passed",
+            "count": 7
+          },
+          {
+            "layout": "strided",
+            "width": 33,
+            "before": "not_run",
+            "after": "passed",
+            "count": 3
+          },
+          {
+            "layout": "strided",
+            "width": 33,
+            "before": "not_run",
+            "after": "failed",
+            "count": 2
+          }
+        ],
+        "pairs": {
+          "matches": [
+            [
+              {
+                "case": "fused-ln-residual-8x33-large_varying-strided",
+                "verdict": "failed",
+                "bad": 176,
+                "strides_bytes": {
+                  "R": [
+                    132,
+                    4
+                  ],
+                  "X": [
+                    132,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "fused-ln-residual-8x33-large_varying-contiguous",
+                "verdict": "failed",
+                "bad": 176,
+                "strides_bytes": {
+                  "R": [
+                    66,
+                    2
+                  ],
+                  "X": [
+                    66,
+                    2
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "case": "fused-ln-residual-8x33-near_constant-strided",
+                "verdict": "failed",
+                "bad": 264,
+                "strides_bytes": {
+                  "R": [
+                    132,
+                    4
+                  ],
+                  "X": [
+                    132,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "fused-ln-residual-8x33-near_constant-contiguous",
+                "verdict": "failed",
+                "bad": 264,
+                "strides_bytes": {
+                  "R": [
+                    66,
+                    2
+                  ],
+                  "X": [
+                    66,
+                    2
+                  ]
+                }
+              }
+            ]
+          ],
+          "all_failed_nonunit_have_passing_controls": false
+        }
+      },
+      "replay": [
+        {
+          "case": "fused-ln-residual-1x1-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-1x33-random-contiguous",
+          "verdict": "failed",
+          "bad": 28,
+          "max_error": 0.099609375
+        },
+        {
+          "case": "fused-ln-residual-8x1-constant-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-constant-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-constant_nonbinary-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-constant_nonbinary-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-large-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-large-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-small-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-small-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-zeros-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-zeros-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x31-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.00390625
+        },
+        {
+          "case": "fused-ln-residual-8x32-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.001953125
+        },
+        {
+          "case": "fused-ln-residual-8x33-constant-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 5.960464477539063e-08
+        },
+        {
+          "case": "fused-ln-residual-8x33-constant_nonbinary-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 5.960464477539063e-08
+        },
+        {
+          "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 5.960464477539063e-08
+        },
+        {
+          "case": "fused-ln-residual-8x33-large-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 5.960464477539063e-08
+        },
+        {
+          "case": "fused-ln-residual-8x33-large_varying-contiguous",
+          "verdict": "failed",
+          "bad": 176,
+          "max_error": 1.2239646911621094
+        },
+        {
+          "case": "fused-ln-residual-8x33-large_varying-strided",
+          "verdict": "failed",
+          "bad": 176,
+          "max_error": 1.2239646911621094
+        },
+        {
+          "case": "fused-ln-residual-8x33-near_constant-contiguous",
+          "verdict": "failed",
+          "bad": 264,
+          "max_error": 0.4793848991394043
+        },
+        {
+          "case": "fused-ln-residual-8x33-near_constant-strided",
+          "verdict": "failed",
+          "bad": 264,
+          "max_error": 0.4793848991394043
+        },
+        {
+          "case": "fused-ln-residual-8x33-random-contiguous",
+          "verdict": "failed",
+          "bad": 196,
+          "max_error": 0.134765625
+        },
+        {
+          "case": "fused-ln-residual-8x33-signed_large-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x33-signed_large-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x33-small-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x33-small_varying-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x33-small_varying-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x33-zeros-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-9x1-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-9x33-random-contiguous",
+          "verdict": "failed",
+          "bad": 112,
+          "max_error": 0.1953125
+        }
+      ]
+    },
+    "fused_ln_tail_20261118": {
+      "first": {
+        "status": "failed",
+        "source": "65c5971fbb0eab7178522f06d5a1b6fcd948e46dddb240690d0a1b6b9e2b78ca",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": false,
+            "cases_passed": 27
+          }
+        ],
+        "evidence": {
+          "total": 32,
+          "failed": 5,
+          "examples": [
+            {
+              "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+              "max_error": 1.0302734375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-strided",
+              "max_error": 2.255859375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-strided",
+              "max_error": 1.511474609375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-signed_large-strided",
+              "max_error": 1.658203125,
+              "matched_ratio": 0.1515151515151515,
+              "first_bad_index": 0,
+              "bad_elements": 224,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-small_varying-strided",
+              "max_error": 0.1282958984375,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            }
+          ],
+          "controls": [
+            "fused-ln-residual-1x1-random-contiguous",
+            "fused-ln-residual-1x33-random-contiguous",
+            "fused-ln-residual-8x1-constant-contiguous",
+            "fused-ln-residual-8x1-constant-strided"
+          ]
+        },
+        "tokens": 2837
+      },
+      "source": "\"\"\"Fused residual add + LayerNorm (fp16 in/out, fp32 accumulation).\n\nSemantics (per row, over the last dimension N):\n    s    = R + X                      (fp32)\n    mu   = mean(s)\n    var  = mean((s - mu) ** 2)        (biased, like torch F.layer_norm)\n    out  = (s - mu) / sqrt(var + eps) (fp16)\n\"\"\"\nimport torch\nimport triton\nimport triton.language as tl\n\n_EPS = 1e-5\n\n\n@triton.jit\ndef _fused_ln_residual_kernel(\n    r_ptr, x_ptr, o_ptr,\n    r_stride, x_stride, o_stride,\n    n, eps,\n    BLOCK: tl.constexpr,\n):\n    row = tl.program_id(0)\n    idx = tl.arange(0, BLOCK)\n    mask = idx < n\n\n    r = tl.load(r_ptr + row * r_stride + idx, mask=mask, other=0.0).to(tl.float32)\n    x = tl.load(x_ptr + row * x_stride + idx, mask=mask, other=0.0).to(tl.float32)\n    s = r + x\n\n    mean = tl.sum(s) / n\n    d = tl.where(mask, s - mean, 0.0)\n    var = tl.sum(d * d) / n\n    rstd = 1.0 / tl.sqrt(var + eps)\n    y = d * rstd\n\n    tl.store(o_ptr + row * o_stride + idx, y.to(tl.float16), mask=mask)\n\n\ndef kernel(R, X):\n    out = torch.empty(R.shape, dtype=R.dtype, device=R.device)\n    n = R.shape[-1]\n    rows = R.numel() // n\n    BLOCK = triton.next_power_of_2(n)\n    if BLOCK <= 128:\n        num_warps = 1\n    elif BLOCK <= 1024:\n        num_warps = 4\n    else:\n        num_warps = 16\n    _fused_ln_residual_kernel[(rows,)](\n        R, X, out,\n        R.stride(-2), X.stride(-2), out.stride(-2),\n        n, _EPS,\n        BLOCK=BLOCK,\n        num_warps=num_warps,\n    )\n    return out\n",
+      "summary": {
+        "counts": {
+          "passed": 27,
+          "failed": 5
+        },
+        "changes": {
+          "stable": 22,
+          "fixed": 5,
+          "persistent": 5
+        }
+      },
+      "pages": {
+        "examples": {
+          "total": 32,
+          "failed": 5,
+          "examples": [
+            {
+              "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+              "max_error": 1.0302734375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-strided",
+              "max_error": 2.255859375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-strided",
+              "max_error": 1.511474609375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-signed_large-strided",
+              "max_error": 1.658203125,
+              "matched_ratio": 0.1515151515151515,
+              "first_bad_index": 0,
+              "bad_elements": 224,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-small_varying-strided",
+              "max_error": 0.1282958984375,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            }
+          ],
+          "controls": [
+            "fused-ln-residual-1x1-random-contiguous",
+            "fused-ln-residual-1x33-random-contiguous",
+            "fused-ln-residual-8x1-constant-contiguous",
+            "fused-ln-residual-8x1-constant-strided"
+          ]
+        },
+        "changes": "--- \n+++ \n@@ -31,3 +31,3 @@\n     mean = tl.sum(s) / n\n-    d = s - mean\n+    d = tl.where(mask, s - mean, 0.0)\n     var = tl.sum(d * d) / n\n",
+        "groups": [
+          {
+            "layout": "contiguous",
+            "width": 1,
+            "before": "passed",
+            "after": "passed",
+            "count": 8
+          },
+          {
+            "layout": "contiguous",
+            "width": 33,
+            "before": "failed",
+            "after": "passed",
+            "count": 5
+          },
+          {
+            "layout": "strided",
+            "width": 1,
+            "before": "passed",
+            "after": "passed",
+            "count": 5
+          },
+          {
+            "layout": "contiguous",
+            "width": 31,
+            "before": "passed",
+            "after": "passed",
+            "count": 1
+          },
+          {
+            "layout": "contiguous",
+            "width": 32,
+            "before": "passed",
+            "after": "passed",
+            "count": 1
+          },
+          {
+            "layout": "contiguous",
+            "width": 33,
+            "before": "passed",
+            "after": "passed",
+            "count": 7
+          },
+          {
+            "layout": "strided",
+            "width": 33,
+            "before": "failed",
+            "after": "failed",
+            "count": 5
+          }
+        ],
+        "pairs": {
+          "matches": [
+            [
+              {
+                "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+                "verdict": "failed",
+                "bad": 264,
+                "strides_bytes": {
+                  "R": [
+                    132,
+                    4
+                  ],
+                  "X": [
+                    132,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "fused-ln-residual-8x33-constant_nonbinary-contiguous",
+                "verdict": "passed",
+                "bad": 0,
+                "strides_bytes": {
+                  "R": [
+                    66,
+                    2
+                  ],
+                  "X": [
+                    66,
+                    2
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "case": "fused-ln-residual-8x33-large_varying-strided",
+                "verdict": "failed",
+                "bad": 264,
+                "strides_bytes": {
+                  "R": [
+                    132,
+                    4
+                  ],
+                  "X": [
+                    132,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "fused-ln-residual-8x33-large_varying-contiguous",
+                "verdict": "passed",
+                "bad": 0,
+                "strides_bytes": {
+                  "R": [
+                    66,
+                    2
+                  ],
+                  "X": [
+                    66,
+                    2
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "case": "fused-ln-residual-8x33-near_constant-strided",
+                "verdict": "failed",
+                "bad": 264,
+                "strides_bytes": {
+                  "R": [
+                    132,
+                    4
+                  ],
+                  "X": [
+                    132,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "fused-ln-residual-8x33-near_constant-contiguous",
+                "verdict": "passed",
+                "bad": 0,
+                "strides_bytes": {
+                  "R": [
+                    66,
+                    2
+                  ],
+                  "X": [
+                    66,
+                    2
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "case": "fused-ln-residual-8x33-signed_large-strided",
+                "verdict": "failed",
+                "bad": 224,
+                "strides_bytes": {
+                  "R": [
+                    132,
+                    4
+                  ],
+                  "X": [
+                    132,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "fused-ln-residual-8x33-signed_large-contiguous",
+                "verdict": "passed",
+                "bad": 0,
+                "strides_bytes": {
+                  "R": [
+                    66,
+                    2
+                  ],
+                  "X": [
+                    66,
+                    2
+                  ]
+                }
+              }
+            ],
+            [
+              {
+                "case": "fused-ln-residual-8x33-small_varying-strided",
+                "verdict": "failed",
+                "bad": 176,
+                "strides_bytes": {
+                  "R": [
+                    132,
+                    4
+                  ],
+                  "X": [
+                    132,
+                    4
+                  ]
+                }
+              },
+              {
+                "case": "fused-ln-residual-8x33-small_varying-contiguous",
+                "verdict": "passed",
+                "bad": 0,
+                "strides_bytes": {
+                  "R": [
+                    66,
+                    2
+                  ],
+                  "X": [
+                    66,
+                    2
+                  ]
+                }
+              }
+            ]
+          ],
+          "all_failed_nonunit_have_passing_controls": true
+        }
+      },
+      "replay": [
+        {
+          "case": "fused-ln-residual-1x1-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-1x33-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.001953125
+        },
+        {
+          "case": "fused-ln-residual-8x1-constant-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-constant-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-constant_nonbinary-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-constant_nonbinary-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-large-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-large-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-small-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-small-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-zeros-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x1-zeros-strided",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x31-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.001953125
+        },
+        {
+          "case": "fused-ln-residual-8x32-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.001953125
+        },
+        {
+          "case": "fused-ln-residual-8x33-constant-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 2.002716064453125e-05
+        },
+        {
+          "case": "fused-ln-residual-8x33-constant_nonbinary-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 2.0265579223632812e-06
+        },
+        {
+          "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+          "verdict": "failed",
+          "bad": 264,
+          "max_error": 1.0302734375
+        },
+        {
+          "case": "fused-ln-residual-8x33-large-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.002002716064453125
+        },
+        {
+          "case": "fused-ln-residual-8x33-large_varying-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0009765625
+        },
+        {
+          "case": "fused-ln-residual-8x33-large_varying-strided",
+          "verdict": "failed",
+          "bad": 264,
+          "max_error": 2.255859375
+        },
+        {
+          "case": "fused-ln-residual-8x33-near_constant-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 6.103515625e-05
+        },
+        {
+          "case": "fused-ln-residual-8x33-near_constant-strided",
+          "verdict": "failed",
+          "bad": 264,
+          "max_error": 1.511474609375
+        },
+        {
+          "case": "fused-ln-residual-8x33-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.001953125
+        },
+        {
+          "case": "fused-ln-residual-8x33-signed_large-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x33-signed_large-strided",
+          "verdict": "failed",
+          "bad": 224,
+          "max_error": 1.658203125
+        },
+        {
+          "case": "fused-ln-residual-8x33-small-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x33-small_varying-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-8x33-small_varying-strided",
+          "verdict": "failed",
+          "bad": 176,
+          "max_error": 0.1282958984375
+        },
+        {
+          "case": "fused-ln-residual-8x33-zeros-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-9x1-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.0
+        },
+        {
+          "case": "fused-ln-residual-9x33-random-contiguous",
+          "verdict": "passed",
+          "bad": 0,
+          "max_error": 0.001953125
+        }
+      ]
+    }
+  },
+  "answers": {
+    "dev/first/fused_ln_compile_20261118/model": "[[\"        NBLK = triton.cdiv(N, BLOCK)\",\"        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\"],[\"    EXACT = (N % BLOCK) == 0\",\"    EXACT = (N == NBLK * BLOCK)\"],[\"    s = r + x\\n    mean = tl.sum(s) / N\\n    diff = s - mean\\n    var = tl.sum(diff * diff) / N\",\"    s = r + x\\n    mean = tl.sum(s) / N\\n    if EXACT:\\n        diff = s - mean\\n    else:\\n        diff = tl.where(mask, s - mean, 0.0)\\n    var = tl.sum(diff * diff) / N\"]]",
+    "dev/first/fused_ln_tail_20261118/model": "[[\"r_stride, x_stride, o_stride,\",\"r_stride, x_stride, o_stride, r_stride_n, x_stride_n, o_stride_n,\"],[\"row * r_stride + idx\",\"row * r_stride + idx * r_stride_n\"],[\"row * x_stride + idx\",\"row * x_stride + idx * x_stride_n\"],[\"tl.sum(d * d) / n\",\"tl.sum(tl.where(mask, d * d, 0.0)) / n\"],[\"row * o_stride + idx\",\"row * o_stride + idx * o_stride_n\"],[\"R.stride(-2), X.stride(-2), out.stride(-2),\",\"R.stride(-2), X.stride(-2), out.stride(-2), R.stride(-1), X.stride(-1), out.stride(-1),\"]]",
+    "dev/supplement/fixed/fused_ln_compile_20261118/review": "{\"action\":\"read\",\"page\":\"examples\",\"hypothesis\":\"The kernel includes masked tail lanes (loaded as 0) in the diff*diff reduction, so variance is divided by N but summed over BLOCK*NBLK; padded zeros inflate variance for N=33 and N=6144. Exclude invalid lanes from variance accumulation in fp32.\"}",
+    "dev/supplement/fixed/fused_ln_compile_20261118/patch": "[[\"    var = tl.sum(diff * diff) / N\", \"    if EXACT:\\n        var = tl.sum(diff * diff) / N\\n    else:\\n        var = tl.sum(tl.where(mask, diff * diff, 0.0)) / N\"]]",
+    "dev/supplement/adaptive/fused_ln_compile_20261118/review": "{\"action\":\"submit\",\"edits\":[[\"    mean = tl.sum(s) / N\",\"    mean = tl.sum(tl.sum(s, axis=0), axis=0) / N\"],[\"    var = tl.sum(diff * diff) / N\",\"    var = tl.sum(tl.sum(tl.where(cols < N, diff * diff, 0.0), axis=0), axis=0) / N\"]],\"hypothesis\":\"Padded tail lanes contribute their squared deviation from the mean to the variance, inflating it for non-power-of-two widths; the block reduction must also combine across all block rows. Masking padded lanes and reducing both dimensions should fix the failing tails while preserving exact-width behavior.\"}",
+    "dev/supplement/adaptive/fused_ln_tail_20261118/review": "{\"action\":\"submit\",\"edits\":[[\"    r_stride, x_stride, o_stride,\\n    n, eps,\",\"    r_stride, x_stride, o_stride,\\n    r_cstride, x_cstride, o_cstride,\\n    n, eps,\"],[\"    r = tl.load(r_ptr + row * r_stride + idx, mask=mask, other=0.0).to(tl.float32)\\n    x = tl.load(x_ptr + row * x_stride + idx, mask=mask, other=0.0).to(tl.float32)\",\"    r = tl.load(r_ptr + row * r_stride + idx * r_cstride, mask=mask, other=0.0).to(tl.float32)\\n    x = tl.load(x_ptr + row * x_stride + idx * x_cstride, mask=mask, other=0.0).to(tl.float32)\"],[\"    tl.store(o_ptr + row * o_stride + idx, y.to(tl.float16), mask=mask)\",\"    tl.store(o_ptr + row * o_stride + idx * o_cstride, y.to(tl.float16), mask=mask)\"],[\"        R.stride(-2), X.stride(-2), out.stride(-2),\\n        n, _EPS,\",\"        R.stride(-2), X.stride(-2), out.stride(-2),\\n        R.stride(-1), X.stride(-1), out.stride(-1),\\n        n, _EPS,\"]],\"hypothesis\":\"Strided 8x33 failures come from the kernel assuming a unit last-dimension stride: it passes only row strides, so non-contiguous last-axis layouts load the wrong columns and corrupt mean/var. Passing and using both row and last-axis strides should preserve contiguous cases and fix all strided cases.\"}",
+    "dev/supplement/fixed/fused_ln_tail_20261118/review": "{\"action\":\"read\",\"page\":\"examples\",\"hypothesis\":\"Kernel assumes the last dimension is unit-stride: it passes only stride(-2) and indexes elements by position within the row. Strided 8x33 inputs with a non-unit innermost stride therefore gather wrong values, giving near-zero match. Verify by threading stride(-1) into the load address.\"}",
+    "dev/supplement/fixed/fused_ln_tail_20261118/patch": "[[\"    r_ptr, x_ptr, o_ptr,\\n    r_stride, x_stride, o_stride,\\n    n, eps,\",\"    r_ptr, x_ptr, o_ptr,\\n    r_stride, x_stride, o_stride,\\n    r_n_stride, x_n_stride, o_n_stride,\\n    n, eps,\"],[\"    r = tl.load(r_ptr + row * r_stride + idx, mask=mask, other=0.0).to(tl.float32)\",\"    r = tl.load(r_ptr + row * r_stride + idx * r_n_stride, mask=mask, other=0.0).to(tl.float32)\"],[\"    x = tl.load(x_ptr + row * x_stride + idx, mask=mask, other=0.0).to(tl.float32)\",\"    x = tl.load(x_ptr + row * x_stride + idx * x_n_stride, mask=mask, other=0.0).to(tl.float32)\"],[\"    tl.store(o_ptr + row * o_stride + idx, y.to(tl.float16), mask=mask)\",\"    tl.store(o_ptr + row * o_stride + idx * o_n_stride, y.to(tl.float16), mask=mask)\"],[\"        R.stride(-2), X.stride(-2), out.stride(-2),\\n        n, _EPS,\",\"        R.stride(-2), X.stride(-2), out.stride(-2),\\n        R.stride(-1), X.stride(-1), out.stride(-1),\\n        n, _EPS,\"]]"
+  }
+}

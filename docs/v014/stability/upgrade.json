@@ -1,0 +1,108 @@
+{
+  "sha256": {
+    "old": {
+      "dsh-operator-agent-0.2.13.tgz": "f2a46a4c2aa5a4512ae9f9c621cd0aeebf02ad14b5097b21c436c191bfd24f99",
+      "dsh_operator_agent-0.7.2-py3-none-any.whl": "f3e7112521ac1e6cb82a2e8a83b5928464c3433e937d3904fa19bdadaeda08d8"
+    },
+    "new": {
+      "dsh-operator-agent-0.2.13.tgz": "57076723e6aa4de63277776902d70abc963468652a54e15959b0faacb017d010",
+      "dsh_operator_agent-0.7.2-py3-none-any.whl": "6dbf49522cf24d7d93a94895cfa827174982d0e21a775fadf10e776e027b56eb"
+    }
+  },
+  "checks": [
+    {
+      "protocol": 31,
+      "tools_hash": "a0035b28da0f4471af9c3f7933f516e6dec3d68a2b793c98fb01c3dd3dccd3fd",
+      "previous": "35486cc399aca46281ab9e28ba4761d5545cb6d814a42ecf1924f3ceb2852377",
+      "swiglu": "unsupported_operator",
+      "files": [
+        "70893b768d93522f7fd705c1ebbfe7e82977f7b8c161acf783db87d1b147013d",
+        "515a1fadb83e12a93746d8cf454078224a86a5e4e783aa588ddd9d7d1b4f161f",
+        "6f1a67e6fe1cbbfde1bdda45f4b3d226129bd217ced7e078d8dad1188ffb1f2a",
+        "7816c2e5eb6d19ddef35920b0c9d433782e3e0e8947906ae6197caa2db478622"
+      ],
+      "cuda": {
+        "success": true,
+        "language": "triton",
+        "output_sample": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "device": "cuda"
+      }
+    },
+    {
+      "protocol": 32,
+      "tools_hash": "493fcbebb053c7d1362cdb1aede96c10ada9ae40c71a920dbeeae365a40f369b",
+      "previous": "35486cc399aca46281ab9e28ba4761d5545cb6d814a42ecf1924f3ceb2852377",
+      "swiglu": "b6413b7ef8847fab62227854c934eecd12bdbb45be74d4ba6d84dfb636c0a2be",
+      "files": [
+        "70893b768d93522f7fd705c1ebbfe7e82977f7b8c161acf783db87d1b147013d",
+        "515a1fadb83e12a93746d8cf454078224a86a5e4e783aa588ddd9d7d1b4f161f",
+        "6f1a67e6fe1cbbfde1bdda45f4b3d226129bd217ced7e078d8dad1188ffb1f2a",
+        "7816c2e5eb6d19ddef35920b0c9d433782e3e0e8947906ae6197caa2db478622"
+      ],
+      "cuda": {
+        "success": true,
+        "language": "triton",
+        "output_sample": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "device": "cuda"
+      }
+    },
+    {
+      "protocol": 31,
+      "tools_hash": "a0035b28da0f4471af9c3f7933f516e6dec3d68a2b793c98fb01c3dd3dccd3fd",
+      "previous": "35486cc399aca46281ab9e28ba4761d5545cb6d814a42ecf1924f3ceb2852377",
+      "swiglu": "unsupported_operator",
+      "files": [
+        "70893b768d93522f7fd705c1ebbfe7e82977f7b8c161acf783db87d1b147013d",
+        "515a1fadb83e12a93746d8cf454078224a86a5e4e783aa588ddd9d7d1b4f161f",
+        "6f1a67e6fe1cbbfde1bdda45f4b3d226129bd217ced7e078d8dad1188ffb1f2a",
+        "7816c2e5eb6d19ddef35920b0c9d433782e3e0e8947906ae6197caa2db478622"
+      ],
+      "cuda": {
+        "success": true,
+        "language": "triton",
+        "output_sample": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "device": "cuda"
+      }
+    },
+    {
+      "protocol": 32,
+      "tools_hash": "493fcbebb053c7d1362cdb1aede96c10ada9ae40c71a920dbeeae365a40f369b",
+      "previous": "35486cc399aca46281ab9e28ba4761d5545cb6d814a42ecf1924f3ceb2852377",
+      "swiglu": "b6413b7ef8847fab62227854c934eecd12bdbb45be74d4ba6d84dfb636c0a2be",
+      "files": [
+        "70893b768d93522f7fd705c1ebbfe7e82977f7b8c161acf783db87d1b147013d",
+        "515a1fadb83e12a93746d8cf454078224a86a5e4e783aa588ddd9d7d1b4f161f",
+        "6f1a67e6fe1cbbfde1bdda45f4b3d226129bd217ced7e078d8dad1188ffb1f2a",
+        "7816c2e5eb6d19ddef35920b0c9d433782e3e0e8947906ae6197caa2db478622"
+      ],
+      "cuda": {
+        "success": true,
+        "language": "triton",
+        "output_sample": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "device": "cuda"
+      }
+    }
+  ],
+  "old_bundle": {
+    "ok": true,
+    "bundle_sha256": "16bb7b02814970e31b71ea67c1bcbe5fa0375167b5cda2eb7e424443746bf2b3",
+    "schema": "operator-agent.qwen3-replay.v1"
+  },
+  "mixed_pair": "Mismatched Python and plugin protocols"
+}

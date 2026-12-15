@@ -425,3 +425,67 @@ def test_concurrent_retries_of_one_job_queue_exactly_once(tmp_path):
     events = j.read_events(tmp_path)
     assert [event['rev'] for event in events] == list(range(1, len(events) + 1))
     assert [event['kind'] for event in events].count('job_queued') == 1
+
+
+class TestTheCloseEventSaysWhetherTheChainFinished:
+    """封账那一格要回答「契约声明过的框架验收走完了没有」。
+
+    背景（2026-12-07 实况）：插件在**终评完成**时就封账，而框架验收按设计排在终评
+    **之后**。于是最后一步的决定能不能进账本，实际取决于「它是不是和终评同一轮调用的」——
+    那个条件没写在任何地方。跨过去的结果是回执存在、账本里没有它，而且没有一处会响。
+    这一格把静默的不一致变成可查的一行。
+    """
+
+    SPEC = dict(adapter='operator_agent.framework.adapters.softmax_head:make',
+                baseline='torch.nn.functional.softmax', warmup=5, repeat=30,
+                min_forward_gain_pct=1)
+
+    def _contract(self, run, *, framework_accept):
+        payload = dict(contract=dict(kernel_type='softmax'))
+        if framework_accept is not None:
+            payload['contract']['framework_accept'] = framework_accept
+        (run / 'contract.json').write_text(json.dumps(payload), encoding='utf-8')
+
+    def _chain(self, run, *, decision=None):
+        _prepare(run)
+        _activate(run)
+        if decision is not None:
+            _finish(run, 'job-fw', op='framework_accept',
+                    framework=dict(verification_round=2, source_hash='src-hash',
+                                   decision=decision, reasons=[]))
+        return j.append(run, 'task_closed', outcome='completed')
+
+    def test_declared_but_missing_is_recorded_as_missing(self, tmp_path):
+        self._contract(tmp_path, framework_accept=self.SPEC)
+        closed = self._chain(tmp_path)
+        assert closed['framework_expected'] is True
+        assert closed['framework_decision'] is None
+
+    def test_declared_and_present_carries_the_decision(self, tmp_path):
+        self._contract(tmp_path, framework_accept=self.SPEC)
+        closed = self._chain(tmp_path, decision='keep_reference')
+        assert closed['framework_expected'] is True
+        assert closed['framework_decision'] == 'keep_reference'
+        assert closed['framework_verification_round'] == 2
+        assert closed['framework_source_hash'] == 'src-hash'
+
+    def test_undeclared_contract_does_not_get_the_fields(self, tmp_path):
+        """没声明框架验收 ⇒ 不该有决定。这条流本来就没有最后一步，别替它记一个「缺失」。"""
+        self._contract(tmp_path, framework_accept=None)
+        closed = self._chain(tmp_path)
+        assert 'framework_expected' not in closed
+        assert 'framework_decision' not in closed
+
+    def test_no_contract_at_all_stays_silent(self, tmp_path):
+        """目录里没有契约（老目录 / 别人写的流）：不猜，也不写。"""
+        closed = self._chain(tmp_path)
+        assert 'framework_expected' not in closed
+
+    def test_an_explicit_writer_value_wins(self, tmp_path):
+        """写者自己给了就以写者为准 —— 这层是补事实，不是改判据。"""
+        self._contract(tmp_path, framework_accept=self.SPEC)
+        _prepare(tmp_path)
+        _activate(tmp_path)
+        closed = j.append(tmp_path, 'task_closed', outcome='completed',
+                          framework_decision='adopt_candidate')
+        assert closed['framework_decision'] == 'adopt_candidate'

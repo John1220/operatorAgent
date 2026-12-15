@@ -1,5 +1,9 @@
 # 算子开发插件 S0：固定起点验收（2026-10-26）
 
+> **2026-12-08 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/app/conductor.py`、`operator_agent/app/autonomous.py`、`operator_agent/generate/` 下的模块等
+> 路径已随旧内层循环退役**物理删除**（这是第二批的事，见[退役记录](../architecture/legacy-loop-retirement-20261208.md)）。
+> 本文作为**历史记录**保留，不按新形态改写。
+
 > 状态：**已完成**，对应[封版计划 S0](../design/dsh-operator-completion-plan-20261026.md#3-s0固定起点)。
 > 执行范围：本地源码、入口和历史证据清点、归档及哈希核验。未调用真实模型、SSH 或 GPU，未改变生产实现、默认生成策略或既有暂停决定。
 

@@ -192,7 +192,10 @@ class TestRealSpecDoesNotRot(unittest.TestCase):
         """两栏都得有人: 只有行为行 ⇒ 「分开计数」这句话本身是空的"""
         beh = [r for r in self.rows if r.behavioral]
         stru = [r for r in self.rows if not r.behavioral]
-        self.assertGreaterEqual(len(beh), 10)
+        # 2026-12-08：旧内层循环退役 —— 这张表里指向旧循环的行随之删除（它们改的是
+        # 已经没有落点的代码，标定不出行为差异）。分母跟着实际行数下调：这条守卫的
+        # 意义是「两栏都得有人」，不是「行为行必须够 10 条」。
+        self.assertGreaterEqual(len(beh), 6)
         self.assertGreaterEqual(len(stru), 1)
 
     def test_a_structural_row_must_state_why_it_is_quarantined(self):

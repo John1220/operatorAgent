@@ -13,14 +13,12 @@ from benchmarks.calibration.mutation_calibrate import Row
 FILES = {
     "ms": "operator_agent/decide/measurement.py",
     "ver": "operator_agent/decide/verifier.py",
-    "cond": "operator_agent/app/conductor.py",
     "hpr": "benchmarks/drivers/harness_pass_rate.py",
 }
 
 TARGETS = [
     "tests/unit/test_perf_ruler_across_rounds.py",
     "tests/unit/test_cross_round_ruler.py",
-    "tests/unit/test_bound_axis_gate.py",
 ]
 
 ROWS = [
@@ -68,12 +66,6 @@ ROWS = [
         "性能那半的读数盖掉 correctness 那半 (后写的赢) ⇒ L2 那一栏从今天起说的是性能的事, "
         "而它的标题还写着 atol/rtol", True),
 
-    Row("P7 conductor 不写性能那一格",
-        "cond",
-        "                LINEAGE_PERF_RULER_KEY: _round_perf_ruler(verify_results),",
-        "",
-        "血缘里没有原料 ⇒ 报表那一栏退成「测不到」而不是「查过了没漂移」; 这是 #40/#61 "
-        "那一族 (写了没人读) 的反面: 算了却没落盘", True),
 
     Row("P8 报表只印 L2 那一栏",
         "hpr",
@@ -119,3 +111,7 @@ ROWS = [
         "(每个判据都必须是 `PERF_CRITERION_*` 常量) 与那条「verifier 里不许出现自己拼的"
         "判据字符串」的计数断言 —— 名字一旦被抄第二遍, 两处就会开始漂", False),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 cond 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。
+#: 2026-12-08：目标用例已随旧内层循环退役删除：tests/unit/test_bound_axis_gate.py

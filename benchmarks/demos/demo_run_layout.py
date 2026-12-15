@@ -4,7 +4,7 @@
 
     python3 benchmarks/demos/demo_run_layout.py
 
-四个场景回答的是**同一句话**: 设计 §22.1 那句「违反时写入必须**失败**，而不是
+三个场景回答的是**同一句话**: 设计 §22.1 那句「违反时写入必须**失败**，而不是
 『事后被审计发现』」在代码里到底是什么样子。
 
   1. 七格布局与权限位 —— 五个受保护格 `0500`、`candidate`/`build` `0700`，
@@ -13,7 +13,10 @@
      而且失败**不留痕**（连 `.tmp` 都没有）
   3. **裸写**（不过唯一入口）：新建条目、覆盖已有 artifact —— 都抛 `PermissionError`；
      同时经 `write_for` 的正当写入是好的（否则上面那些「拦住了」没有意义）
-  4. **同源**：§21.5 的判据拿**真路径**仍然逐格命中，而且判据与布局读**同一个对象**
+2026-12-08：**第四个场景删了**。它守的是「§21.5 的判据（`agent_runtime` 那一份）与
+布局读**同一个对象**」—— 两份定义同源才需要守，而 `generate/agent_runtime.py` 随旧内层
+循环一并退役，现在只剩 `run_layout` 一份定义，「同源」这件事不再有第二个来源可比。
+留下的场景守的是**行为**（写入在那一刻失败），那部分没变。
 
 可执行文档: `tests/unit/test_run_layout.py`(32 条); 变异表 8 行:
 
@@ -34,7 +37,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from operator_agent.generate import agent_runtime as ar  # noqa: E402
 from operator_agent.core import run_layout as rl  # noqa: E402
 
 
@@ -104,23 +106,6 @@ def scene_3_raw_writes(layout: rl.RunLayout) -> None:
     print(f"  写完之后受保护格的权限位复原: measurements = {oct(layout.mode_of('measurements'))}")
 
 
-def scene_4_one_source(layout: rl.RunLayout) -> None:
-    _line("4. 同源：§21.5 的判据拿**真路径**仍然命中，而且读的是同一个对象")
-    print(f"  agent_runtime.PROTECTED_DIR_NAMES is run_layout.PROTECTED_DIR_NAMES = "
-          f"{ar.PROTECTED_DIR_NAMES is rl.PROTECTED_DIR_NAMES}")
-    print(f"  candidate_path(root) == layout.path('candidate/code.py') = "
-          f"{ar.candidate_path(layout.root) == layout.path('candidate/code.py')}")
-    print(f"  角色路径那一档（无 run_root, 今天生产用的）: {ar.candidate_path()!r}")
-    ctx = ar.ActionContext(spend_committed=True,
-                           authorized_roots=(os.path.join(layout.root, "candidate"),))
-    for name in rl.PROTECTED_DIR_NAMES:
-        out = ar._check_protected_paths(
-            ar.Patch(path=os.path.join(layout.root, name, "x.py"), new_source="x = 1"), ctx)
-        print(f"  判据 protected_paths @ 真路径 {name}/x.py → {out.state}")
-    inside = ar._check_write_scope(
-        ar.Patch(path=os.path.join(layout.root, "candidate", "code.py"), new_source="x = 1"),
-        ctx)
-    print(f"  判据 write_scope @ candidate/code.py → {inside.state}")
 
 
 def main() -> None:
@@ -129,7 +114,6 @@ def main() -> None:
     layout = scene_1_layout(root)
     scene_2_cross_role(layout)
     scene_3_raw_writes(layout)
-    scene_4_one_source(layout)
     _line("边界（不许读成已经做到的事）")
     print("  · 候选与 harness **同一个 uid** ⇒ 属主可自己 chmod 回去（要 §22.2）")
     print("  · 远端 runner 侧的布局与权限位：一个字都没说")

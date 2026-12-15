@@ -26,7 +26,6 @@ from benchmarks.drivers import workload_decision_h20 as wd
 from benchmarks import _numerical_repair as nr
 from benchmarks._preparation import PreparationJournal, POLICY as PREPARATION_POLICY, gpu_snapshot
 from benchmarks.drivers.input_fidelity_h20 import gpu_evidence
-from operator_agent import Conductor, KernelDatabase
 from operator_agent.core.artifact_store import ArtifactStore
 from operator_agent.execute.budget import BudgetPlan
 from operator_agent.core.contract import case_key, freeze_from_task, load_dict
@@ -637,6 +636,7 @@ def audit_raw(artifact, rounds, trace, plan, *, task, corpus):
         errors.append('raw codegen audit: '+type(exc).__name__+': '+str(exc))
         proof.update(completed=False, accepted=False, deployment_accepted=False)
     return proof
+from benchmarks._retired import LegacyInnerLoopRetired
 
 
 def run(args):
@@ -668,6 +668,7 @@ def run(args):
     if not args.execute:
         atomic_json(root/'summary.json', summary, readonly=True); return 0
     backend = None; client = None; coder = None; art = None; rounds = []; dispatched = []
+    retired = False
     corpus = root/'corpus'/'kernel_db.jsonl'
     previous = {k:os.environ.get(k) for k in ('OPERATOR_AGENT_LOG_DIR','OPERATOR_AGENT_LOG_KEEP')}
     try:
@@ -700,27 +701,18 @@ def run(args):
         coder = SingleCandidateCoder(client, task, sketch(), xs, POLICY,
             repair=plan['generation']['context'].get('repair'))
         if coder.declaration() != plan['generation']: raise ValueError('actual metadata/generation context drift')
-        c = Conductor(backend=backend, llm=client, single_candidate_coder=coder,
-            kernel_db=KernelDatabase(str(corpus), persist_retrievals=False),
-            failure_db=FailureDatabase(str(root/'failures'/'failure_db.jsonl')), use_coder_pipeline=False,
-            max_optimize_rounds=1, heartbeat_interval=1, budget=budget_plan,
-            cuda_ruler_profile_path=args.cuda_ruler_profile,
-            cuda_calibration_identity_hash=plan['controls']['cuda_calibration']['identity_hash'])
-        c.store.output_dir = root/'artifacts'
-        verify = c.verifier.verify
-        def capture(*a, **k):
-            guard(); candidate_guard(k['kernel_code'])
-            if dispatched: raise ValueError('second Verifier candidate refused')
-            dispatched.append(code_hash(k['kernel_code']))
-            # Conductor attaches the authoritative run binding immediately
-            # AFTER Verifier returns. Retain these objects through that step;
-            # copying them here would lose that binding in every raw result.
-            results = verify(*a, **k); rounds.append((k['kernel_code'], results)); return results
-        c.verifier.verify = capture
-        art = c.execute(task, xs, target_gflops=0.)
-        guard()
-        summary['saved_dir'] = getattr(art, 'saved_dir', None)
+        # 2026-12-08：旧内层循环退役。这里原来是一句 `Conductor(...)` + `c.execute(...)`
+        # —— 那一段**没有**替代实现：host 路径是产品面的替代，但它不是这个驱动能直接
+        # 复用的编排层（驱动各有自己的冻结计划 / 授权哈希 / claim 语义）。
+        # 于是显式停下，而不是静默换一条路：一个真机 harness 在无人察觉的情况下换了
+        # 实验对象，比当场停下更坏。前半段（计划冻结、授权哈希、准备、claim、清理、
+        # 留痕）仍然活着、仍然有守卫。见 benchmarks/_retired.py。
+        raise LegacyInnerLoopRetired('workload_codegen_h20')
         # Audits run AFTER the final journal is retained, outside live execution.
+    except LegacyInnerLoopRetired as exc:
+        retired = True
+        summary['status'] = 'legacy_inner_loop_retired'
+        summary['errors'].append(str(exc))
     except (Exception, KeyboardInterrupt) as exc:
         # Do not persist unsanitized arbitrary HTTP/candidate exception text.
         summary['errors'].append('execution stopped: '+type(exc).__name__)
@@ -760,8 +752,9 @@ def run(args):
     model = audit_model(root, plan) if summary['model_attempts'] else audit_no_model_attempt(root, plan)
     summary['model'] = {k:v for k,v in model.items() if k not in ('source','declaration','lineage','budget')}
     if not model['completed']:
-        summary['status'] = ('generation_failed' if summary['model_attempts']
-            or model.get('status') == 'refused_before_dispatch' else 'preparation_failed')
+        if not retired:
+            summary['status'] = ('generation_failed' if summary['model_attempts']
+                or model.get('status') == 'refused_before_dispatch' else 'preparation_failed')
         summary['errors'] += model['errors']
     elif art is not None and getattr(art, 'saved_dir', None):
         try:

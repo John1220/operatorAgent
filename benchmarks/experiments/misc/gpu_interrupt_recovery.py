@@ -149,36 +149,55 @@ print(json.dumps(dict(owners=rows,quiescent=all(r.get('quiescent') is True for r
     return backend.remote_python(code)
 
 
+def controller(env):
+    python = env.get("ACCEPTANCE_INSTALLED_PYTHON")
+    return [python, "-I"] if python else [sys.executable]
+
+
 def cli(root, env, *args, timeout=30):
-    return subprocess.run([sys.executable, "-m", "operator_agent", *args], cwd=ROOT,
+    return subprocess.run([*controller(env), "-m", "operator_agent", *args], cwd=ROOT,
                           env=env, text=True, capture_output=True, timeout=timeout)
 
 
-def trial(root, name, backend, env, gpu, gpu_uuid, *, mode=None):
+def trial(root, name, backend, env, gpu, gpu_uuid, *, mode=None, limits=()):
     dest = root / name
     dest.mkdir()
     run = dest / "run"
-    prepared = cli(root, env, "prepare", "--request", "relu fp32 triton", "--shapes", "7,33",
+    prepared = cli(root, env, "prepare", "--request", "relu fp32 triton", "--operator", "relu", "--shapes", "7,33",
                    "--hardware", "nvidia_gpu", "--dsl", "triton", "--precision", "fp32",
-                   "--min-speedup", "1.0", "--run-dir", str(run))
+                   "--min-speedup", "1.0", "--run-dir", str(run), *limits)
     (dest / "prepare.stdout.json").write_text(prepared.stdout)
     if prepared.returncode or not (read(dest / "prepare.stdout.json") or {}).get("ok"):
         raise RuntimeError("prepare failed; no candidate dispatched")
     candidate = dest / "candidate.py"
     candidate.write_text(SLOW if mode else GOOD)
-    command = [sys.executable, "-m", "operator_agent", "verify", "--run-dir", str(run),
+    command = [*controller(env), "-m", "operator_agent", "verify", "--run-dir", str(run),
                "--code-file", str(candidate), "--stop-after", "L2", "--backend", "ssh",
                "--host", backend.host, "--persistent", "--timeout", str(RPC_TIMEOUT if mode == "timeout" else 120)]
     started = time.monotonic()
     samples = []
     cancelled = False
     with (dest / "stdout.json").open("w") as out, (dest / "stderr.log").open("w") as err:
-        proc = subprocess.Popen(command, cwd=ROOT, env=env, stdout=out, stderr=err, start_new_session=True)
+        disconnect = mode == "disconnect"
+        if disconnect:
+            command = [*controller(env), "-m", "operator_agent.app.mcp_server"]
+        proc = subprocess.Popen(command, cwd=ROOT, env=env, stdout=out, stderr=err,
+                                stdin=subprocess.PIPE if disconnect else None, start_new_session=True)
         try:
+            if disconnect:
+                args = dict(run_dir=str(run), code=SLOW, backend="ssh", host=backend.host,
+                            persistent=True, stop_after="L2", timeout=12)
+                request = dict(jsonrpc="2.0", id=1, method="tools/call",
+                               params=dict(name="operator_verify", arguments=args))
+                proc.stdin.write((json.dumps(request) + "\n").encode())
+                proc.stdin.flush()
             while proc.poll() is None and time.monotonic() - started < TRIAL_LIMIT:
                 if mode and not active_witness(samples):
                     samples.append(observe(backend, gpu, gpu_uuid))
                     write(dest / "activity.json", samples)
+                elif disconnect and not proc.stdin.closed:
+                    proc.stdin.close()
+                    write(dest / "eof.json", dict(sent_at=time.time()))
                 elif mode == "cancel" and not cancelled:
                     calls = list((run / "tool-calls").glob("*/launch.json"))
                     if len(calls) != 1:
@@ -208,6 +227,8 @@ def trial(root, name, backend, env, gpu, gpu_uuid, *, mode=None):
     remaining = observe(backend, gpu, gpu_uuid)
     if mode:
         errors = terminal_errors(mode, status, body, result, samples, remaining)
+        if mode == "disconnect" and not (dest / "eof.json").exists():
+            errors.append("client EOF not sent during CUDA activity")
         if mode == "cancel" and proc.returncode != 130:
             errors.append("cancel exit code was not 130")
         if mode == "cancel" and list(run.glob("verify-*/complete.json")):

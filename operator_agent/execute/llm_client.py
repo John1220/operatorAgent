@@ -353,7 +353,7 @@ class CostTracker:
         }
 
     def summary(self) -> dict:
-        """返回结构化账单摘要 (供 Conductor 日志输出)
+        """返回结构化账单摘要 (供编排层日志输出)
 
         ⚠️ 这是**整个账本**的累计值。账本挂在 client 上、`reset()` 全仓没人调，所以一个
         client 跑多个任务时，第二个任务的 `summary()` 里含着第一个任务的量

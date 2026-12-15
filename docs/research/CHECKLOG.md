@@ -1,5 +1,10 @@
 # CHECKLOG — 「文档/注释说的」与「实测/代码做的」矛盾台账
 
+> **2026-12-09 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/decide/escalation.py`、
+> `operator_agent/decide/exhaustion.py`（§10.3 升级门与 §10.4 覆盖判据）已随旧内层循环退役
+> **物理删除**（见[退役记录](../architecture/legacy-loop-retirement-20261208.md)）。本文作为**历史记录**保留，不按新形态改写。
+
+
 > 形制借自 LeetCUDA `kernels/interview/book/CHECKLOG.md`：分类 + 证据 + 状态，
 > **冻结源不回写**（原文留着，错在这里挂号）。
 >

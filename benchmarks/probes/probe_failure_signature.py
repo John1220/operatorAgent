@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from operator_agent.app._harness_controls import enable_for_harness
+from operator_agent.core._harness_controls import enable_for_harness
 enable_for_harness()
 
 os.environ.setdefault("OPERATOR_AGENT_LOG_DIR", "off")

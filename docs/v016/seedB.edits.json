@@ -1,0 +1,1 @@
+[["q = (q.to(tl.float32) * qk_scale).to(tl.float16)","q = q.to(tl.float16)"],["qk = tl.dot(q, tl.trans(k))","qk = tl.dot(q, tl.trans(k)) * qk_scale"],["off_b, off_h, N, start_m,","off_b, off_h, N, start_m, qk_scale,"]]

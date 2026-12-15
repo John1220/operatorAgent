@@ -36,6 +36,7 @@ AND 而非 OR 是关键: 近零参考处 rel_err 会爆, 但只要 abs_err 在 a
     scaled_0.999       3.350e-03      PASS         PASS             PASS
 """
 
+import math
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
@@ -91,6 +92,27 @@ def effective_atol(precision: str, task_max_error) -> Tuple[float, float, float]
     return atol, rtol, rho
 
 
+#: 容差冻结片用 `effective` 指「实际生效的 (atol, rtol, rho)」；与 effective_atol 同一实现。
+effective = effective_atol
+
+
+def l2_ruler(frozen_tolerance, precision: str, task_max_error) -> Tuple[float, float, float]:
+    """Read the frozen numerical gate, with the table as the legacy fallback."""
+    if frozen_tolerance is None:
+        return effective_atol(precision, task_max_error)
+    names = ("atol", "rtol", "rho")
+    if not isinstance(frozen_tolerance, dict) or set(frozen_tolerance) != set(names):
+        raise ValueError("frozen L2 tolerance requires atol, rtol and rho")
+    values = tuple(frozen_tolerance[name] for name in names)
+    if any(type(value) not in (int, float) or not math.isfinite(value) or value < 0
+           for value in values):
+        raise ValueError("frozen L2 tolerance requires finite nonnegative numbers")
+    atol, rtol, rho = values
+    if rho > 1 or (type(task_max_error) in (int, float) and atol > task_max_error):
+        raise ValueError("frozen L2 tolerance exceeds the contract bounds")
+    return float(atol), float(rtol), float(rho)
+
+
 def evaluate(n_bad: int, total: int, has_nonfinite: bool,
              rho: float) -> Tuple[bool, float]:
     """由坏点计数得出判定与 matched_ratio
@@ -114,6 +136,15 @@ def evaluate(n_bad: int, total: int, has_nonfinite: bool,
     elif matched_ratio > 1.0:
         matched_ratio = 1.0
     return matched_ratio >= rho, matched_ratio
+
+
+def compare_arrays(abs_error, abs_reference, atol, rtol, comparable=None):
+    """Apply the L2 elementwise thresholds to a NumPy array or Torch tensor."""
+    rel_error = abs_error / (abs_reference + EPS)
+    bad = (abs_error > atol) & (rel_error > rtol)
+    if comparable is not None:
+        bad = bad & comparable
+    return bad, rel_error
 
 
 # ---- 误差形态 (设计 §8.2) ----------------------------------------------------

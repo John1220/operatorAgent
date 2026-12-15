@@ -1,5 +1,13 @@
 # 无人值守算子开发 Agent —— 实现状态
 
+> **2026-12-08 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/app/conductor.py`、`operator_agent/generate/` 下的模块等
+> 路径已随旧内层循环退役**物理删除**（这是第二批的事，见[退役记录](../architecture/legacy-loop-retirement-20261208.md)）。
+> 本文作为**历史记录**保留，不按新形态改写。
+>
+> **2026-12-09 追加**：§10.3 的升级门（`operator_agent/decide/escalation.py`）与 §10.4 的覆盖判据
+> （`operator_agent/decide/exhaustion.py`）也**物理删除**了（第三批，见退役记录 §9）——
+> 它们的唯一生产读者就是那个已退役的循环。下表里 §10.3 / §10.4 两行描述的是**当时**的状态。
+
 | 项 | 值 |
 |---|---|
 | 文档性质 | **状态**（不是规范，也不是研究日志） |
@@ -217,7 +225,7 @@ H20 最终复验 **6/6**：1 MiB / 16 MiB 真实 CUDA 全量原值验证、三�
 | §13.5 | 器件峰值出口不存在（`peak_measured` 无量具） |
 | §14-9 | 比较器已落、**两臂真机未跑** ⇒ "审计有收益"仍不许声称 |
 | §20 | 门禁与凭据、suite/有限边界 lint/输入保真已落；2026-10-08 新 IntentParser 任务默认声明首批内建 profile，H20 多算子 Conductor/L2/L3/确认/报告 26/26 预期验收，坏核不产生 L3/正向持久化（运行编号见上文）；仍欠任意合法域/全部组合、完整语义/参数、fp16 LayerNorm 标定、XPU/HTTP、readonly/负 stride GPU 语义、梯度/累加精度/aliasing/sanitizer/GPU launch 探针；常驻 SSH 发送截止时间与 owned-runner 清理已有独立守卫/真机验收（见第七阶段）；旧直接构造任务未强制迁移，小张量好核未获入库资格 |
-| §22 | §22.1 的 **harness 侧一半已落**（七格 + 权限位 + 唯一写入口，见 I82），且 **2026-10-07 起有生产调用点**：三个真机驱动经 `new_run_root` 建根、过门的候选真的落进 `candidate/`（见 I88）—— 但只搬了候选源码这一件，`report`/`measurements`/`kernel_db` 未进布局；§22.2 的**本地半片已落**（运行期的受控执行器 + 逐项强制读数，见 I85；**编译期那一档**见 I87 —— 两个后端的 `compile` 都走 `run_compile`，阶段级上限链 `Conductor` → 后端 → `exec_guard` 第一次有消费端）—— 但它挡的是**跑飞/吃满/失控**，**不是隔离**（同 uid、网络没关、无容器/cgroup/白名单；内存本机设不上）；**候选侧那一半仍缺**（同一 uid ⇒ 权限位拦不住属主）；仍**零命中**的是：GPU watchdog / 设备租约回收 / 网络默认关闭 / 文件系统白名单 / 远端运行布局权限位，以及**候选侧**剩下的 6 处进程内 `exec`（`LocalExecutor.execute`/`benchmark`、`MockGPU._execute_triton_cuda`/`_benchmark_triton_cuda`/`_benchmark_python`、`reference.load_reference_source`；编译期已不在其列）；§22.3 的**两半已收**（2026-10-07，见 I89）：覆盖 `mode` → 声明等级上限 → 入库门第 3 道门 → 报告与「我无法确立的事」，守卫 43 条 + 变异 8 行 0 逃逸（`uncovered_rules` 只进留痕/报告、**不**压级；`promotable` 今天只作门槛） |
+| §22 | §22.1 的 **harness 侧一半已落**（七格 + 权限位 + 唯一写入口，见 I82），且 **2026-10-07 起有生产调用点**：三个真机驱动经 `new_run_root` 建根、过门的候选真的落进 `candidate/`（见 I88）—— 但只搬了候选源码这一件，`report`/`measurements`/`kernel_db` 未进布局；§22.2 的**本地半片已落**（运行期的受控执行器 + 逐项强制读数，见 I85；**编译期那一档**见 I87 —— 两个后端的 `compile` 都走 `run_compile`，阶段级上限链 `Conductor` → 后端 → `exec_guard` 第一次有消费端）—— 但它挡的是**跑飞/吃满/失控**，**不是隔离**（同 uid、网络没关、无容器/cgroup/白名单；内存本机设不上）；**候选侧那一半仍缺**（同一 uid ⇒ 权限位拦不住属主）；仍**零命中**的是：GPU watchdog / 设备租约回收 / 网络默认关闭 / 文件系统白名单 / 远端运行布局权限位，以及**候选侧**剩下的 7 处进程内 `exec`（`LocalExecutor.execute`/`benchmark`、`MockGPU._execute_triton_cuda`/`_benchmark_triton_cuda`/`_benchmark_python`、`reference.load_reference_source`、`framework/from_run.bind_candidate`；编译期已不在其列。第 7 处是 2026-12-07 驱动搬进包内才被这条守卫看见的 —— 它在 `benchmarks/` 里时整个扫描面都够不着它）；§22.3 的**两半已收**（2026-10-07，见 I89）：覆盖 `mode` → 声明等级上限 → 入库门第 3 道门 → 报告与「我无法确立的事」，守卫 43 条 + 变异 8 行 0 逃逸（`uncovered_rules` 只进留痕/报告、**不**压级；`promotable` 今天只作门槛） |
 | §23 | 快照/续跑已有；**事件日志 / `sequence` / 幂等键**零命中 |
 
 ### 规范已写、代码零命中

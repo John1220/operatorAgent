@@ -21,6 +21,7 @@ import ast
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
@@ -109,6 +110,36 @@ def _derivation_errors(source: str) -> list:
     return bad
 
 
+def _missing_row_sources(caps_keys, source_keys) -> list:
+    """卡表里**没写出处**的那几行 (空 = 每行都写了)。
+
+    判据单独拎出来: 反向标定要拿**扰动过的副本**喂它, 而不能只对真表断言一遍 ——
+    那样这条守卫就是永真的 (它永远绿, 因为表永远是对的)。
+    """
+    return sorted(set(caps_keys) - set(source_keys))
+
+
+def _leftover_row_sources(caps_keys, source_keys) -> list:
+    """出处表里**多出来**的行 (删了卡却忘了删出处)。"""
+    return sorted(set(source_keys) - set(caps_keys))
+
+
+def _unverified_disagreements(caps_source, peak_source, shared) -> list:
+    """两张表对同一张卡的「未核」判断不一致的那些卡 (空 = 一致)。
+
+    ⚠️ **缺失不等于已核**: 出处表里没有这张卡时, `.get(card, "")` 读出来是空串,
+    空串不是 ⚠️ ⇒ 会被当成「核实过」。所以调用方必须先把「这张卡在两张表里都写了
+    出处」钉住 (见 `test_the_two_tables_agree_on_the_shared_cards`), 这条只比判断。
+    """
+    out = []
+    for card in sorted(shared):
+        caps_unverified = caps_source.get(card, "").startswith("⚠️")
+        peak_unverified = peak_source.get(card, "").startswith("⚠️")
+        if caps_unverified != peak_unverified:
+            out.append(card)
+    return out
+
+
 class TestTheNumbersHaveOneSource(unittest.TestCase):
 
     def test_shared_cards_agree_with_the_caps_table(self):
@@ -162,6 +193,102 @@ class TestEveryRowDeclaresItsSource(unittest.TestCase):
         self.assertEqual({"3090", "4090", "a6000", "a5000", "t4"}, unverified)
 
 
+class TestEveryCapsRowDeclaresItsSource(unittest.TestCase):
+    """**卡表**的逐行出处 (2026-12-11 起)。
+
+    峰值表一直有 `_PEAK_SOURCE`（每一行都要写明凭什么，不写 = 不配拿来判停），而卡表
+    没有 —— 于是「这一行是规格」与「这一行是占位」的区别只活在源码注释里，机器读不到。
+    上一片把卡表事实投影成生成侧的结构约束之后，这条缺口直接变成「示例配置」那一行
+    会被当成**这张卡的事实**发布出去（昇腾那条路正是它）。
+
+    这组守卫钉四件事：每一行都写了出处；没有多出来的出处；**共享卡的两张表对
+    「未核」的判断一致** —— 两张表对同一张卡一个说「规格」一个说「未核」，那才是真正
+    的漂移（而它们各自的数字其实同源, 由 `spec_row` 派生）；认不出的型号 ⇒ 出处未记录。
+    """
+
+    def test_no_caps_row_is_missing_a_source(self):
+        self.assertEqual([], _missing_row_sources(hc._KNOWN_HARDWARE, hc._ROW_SOURCE),
+                         "卡表里有行没写出处 ⇒ 它按「出处未记录」处理, 但那是默认值, 不是选择")
+
+    def test_no_source_is_left_over_from_a_deleted_row(self):
+        self.assertEqual([], _leftover_row_sources(hc._KNOWN_HARDWARE, hc._ROW_SOURCE))
+
+    def test_the_unverified_marker_is_where_we_say_it_is(self):
+        """以 ⚠️ 开头 = 这一行没有可核的出处 (未核 / 示例 / 未记录)。"""
+        unverified = {k for k, s in hc._ROW_SOURCE.items() if s.startswith("⚠️")}
+        self.assertEqual({"3090", "mi250", "ascend910b"}, unverified)
+
+    def test_the_two_tables_agree_on_the_shared_cards(self):
+        """共享卡: 卡表与峰值表对「未核」的判断必须一致。
+
+        它们的**数字**同源 (峰值表由 `spec_row` 派生), 所以可信度也该同源 ——
+        一个说「规格」一个说「未核」时, 至少有一处已经过期了。
+
+        ⚠️ 共享卡名单**钉成** `NAME_DERIVED` (不是现算交集): 现算会把「有人给两张表
+        加了卡却没更新这里」变成**静默**的 —— 交集照样有值, 断言照样绿。
+        「这张卡在峰值表里根本没写出处」也必须红: 空串不是 ⚠️, 会被当成「已核」。
+        """
+        shared = list(NAME_DERIVED)
+        self.assertEqual(sorted(set(hc._KNOWN_HARDWARE) & set(v._PEAK_BY_NAME)),
+                         sorted(shared),
+                         "两张表的共享卡变了 ⇒ 守卫要跟着更新")
+        for card in shared:
+            self.assertIn(card, v._PEAK_SOURCE,
+                          "峰值表里没有 %r 的出处 ⇒ 「未核」判断无从谈起" % card)
+            self.assertIn(card, hc._ROW_SOURCE)
+        self.assertEqual([], _unverified_disagreements(hc._ROW_SOURCE, v._PEAK_SOURCE, shared))
+
+    def test_an_unknown_card_has_no_source(self):
+        """认不出的型号 ⇒ 出处**未记录** (不是「可信」, 也不是「错」)。"""
+        self.assertEqual(hc._ROW_SOURCE_DEFAULT, hc.row_source("no_such_card"))
+        self.assertTrue(hc.row_source("no_such_card").startswith("⚠️"))
+
+    def test_a_row_without_a_source_falls_back_to_the_default(self):
+        """新加一行忘了写出处 ⇒ 它拿到「出处未记录」, 而不是「可信」。
+
+        这正是 `_ROW_SOURCE_DEFAULT` 存在的意义: 逼着写 —— 不写就等于承认「不知道
+        凭什么」, 而默认值**说得出**这件事 (静默当成可信才是事故)。
+        """
+        with patch.dict(hc._ROW_SOURCE, {}, clear=True):
+            self.assertEqual(hc._ROW_SOURCE_DEFAULT, hc.row_source("a100"))
+            self.assertEqual(hc._ROW_SOURCE_DEFAULT, hc.row_source("ascend910b"))
+
+
+class TestTheThreadBoundIsPublishedFromTheCapsTable(unittest.TestCase):
+    """每 SM 的线程上界（`max_threads_per_sm`）也走**单一真源**。
+
+    2026-12-09：这条事实原先钉在 `tests/unit/test_occupancy_instrument.py` 里 ——
+    那个文件守的是**占用率量具本体**（`escalation.occupancy_bound_evidence`），随旧内层
+    循环退役一并删掉了。但「这个键由 `HardwareCaps` 发布、且与 caps 表里的是同一个数」
+    是**一条活事实**：它跟峰值表一样，是「不许在这里另抄一个数字」那条纪律的一部分。
+    量具没了，纪律还在 —— 所以把这条单独搬到这里，而不是跟着量具一起消失。
+    """
+
+    def test_the_verifier_publishes_the_thread_bound(self):
+        from operator_agent import MockGPU
+        from operator_agent.decide.verifier import Verifier
+
+        metrics = Verifier(MockGPU())._detect_theoretical_peak()
+        self.assertIn("max_threads_per_sm", metrics,
+                      "没有发布者 ⇒ 这个硬件事实永远拿不到")
+        value = metrics["max_threads_per_sm"]
+        self.assertIsInstance(value, int)
+        self.assertFalse(isinstance(value, bool))
+        self.assertGreaterEqual(value, 0, "0 = 不知道 (三态), 不是编造的默认值")
+
+    def test_it_is_the_same_number_as_the_caps_field(self):
+        """与 `shared_mem_per_sm_kb` 同一条真源纪律: 不许在这里另抄一个数字"""
+        from operator_agent import MockGPU
+        from operator_agent.core.hardware_caps import detect_hardware_caps
+        from operator_agent.decide.verifier import Verifier
+
+        v = Verifier(MockGPU())
+        metrics = v._detect_theoretical_peak()
+        caps = detect_hardware_caps(v.backend.get_hardware_info())
+        self.assertEqual(int(caps.max_threads_per_sm or 0),
+                         metrics["max_threads_per_sm"])
+
+
 class TestTheGuardIsNotANoOp(unittest.TestCase):
     """反向标定：每条守卫都要能变红"""
 
@@ -197,6 +324,31 @@ class TestTheGuardIsNotANoOp(unittest.TestCase):
         peak["brand_new_card"] = (1.0, 1.0, 1.0, 1.0, 1.0)
         self.assertEqual(["brand_new_card"],
                          sorted(set(peak) - set(v._PEAK_SOURCE)))
+
+    def test_caps_row_source_check_catches_a_missing_source(self):
+        """卡表侧的同一个形态: 新加一行忘了写出处 ⇒ 完备性检查必须抓到。"""
+        caps = dict(hc._KNOWN_HARDWARE)
+        caps["brand_new_card"] = HardwareCaps()
+        self.assertEqual(["brand_new_card"],
+                         _missing_row_sources(caps, hc._ROW_SOURCE))
+
+    def test_caps_row_source_check_catches_a_leftover_source(self):
+        """删了卡却忘了删出处 ⇒ 多出来的那行必须被抓。"""
+        source = dict(hc._ROW_SOURCE)
+        source["brand_new_card"] = "某处抄来的出处"
+        self.assertEqual(["brand_new_card"],
+                         _leftover_row_sources(hc._KNOWN_HARDWARE, source))
+
+    def test_the_cross_table_check_catches_a_disagreement(self):
+        """两张表对同一张卡的「未核」判断不一致 ⇒ 漂移, 必须红。
+
+        真实形态: 有人给卡表那一行补了出处 (或删了), 忘了同步峰值表 —— 数字同源,
+        可信度不同源, 于是「这一行能不能拿来判停」在两张表里给出相反的答案。
+        """
+        caps_source = dict(hc._ROW_SOURCE)
+        caps_source["h20"] = "⚠️口径未核"
+        self.assertEqual(["h20"],
+                         _unverified_disagreements(caps_source, v._PEAK_SOURCE, NAME_DERIVED))
 
 
 if __name__ == "__main__":

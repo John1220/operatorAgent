@@ -1,0 +1,171 @@
+{
+  "observations": {
+    "fused_ln_compile_20261118": {
+      "compile": {
+        "producer": "triton.compiler.errors.CompilationError",
+        "line": 30,
+        "column": 11
+      }
+    },
+    "fused_ln_tail_20261118": {
+      "total": 32,
+      "failed": 10,
+      "examples": [
+        {
+          "case": "fused-ln-residual-1x33-random-contiguous",
+          "max_error": 0.099609375,
+          "matched_ratio": 0.1515151515151515,
+          "first_bad_index": 0,
+          "bad_elements": 28,
+          "compared_elements": 33
+        },
+        {
+          "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+          "max_error": 0.72900390625,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-large_varying-contiguous",
+          "max_error": 1.2239646911621094,
+          "matched_ratio": 0.33333333333333337,
+          "first_bad_index": 1,
+          "bad_elements": 176,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-large_varying-strided",
+          "max_error": 1.95361328125,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-near_constant-contiguous",
+          "max_error": 0.4793848991394043,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-near_constant-strided",
+          "max_error": 1.209228515625,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-random-contiguous",
+          "max_error": 0.134765625,
+          "matched_ratio": 0.25757575757575757,
+          "first_bad_index": 0,
+          "bad_elements": 196,
+          "compared_elements": 264
+        },
+        {
+          "case": "fused-ln-residual-8x33-signed_large-strided",
+          "max_error": 1.658203125,
+          "matched_ratio": 0.1515151515151515,
+          "first_bad_index": 0,
+          "bad_elements": 224,
+          "compared_elements": 264
+        }
+      ],
+      "controls": [
+        "fused-ln-residual-1x1-random-contiguous",
+        "fused-ln-residual-8x1-constant-contiguous",
+        "fused-ln-residual-8x1-constant-strided",
+        "fused-ln-residual-8x1-constant_nonbinary-contiguous"
+      ]
+    },
+    "matmul_strided_20261107": {
+      "total": 15,
+      "failed": 1,
+      "examples": [
+        {
+          "case": "auto-k4-m32-n32-fp16-random-strided",
+          "max_error": 9.69140625,
+          "matched_ratio": 0.0029296875,
+          "first_bad_index": 0,
+          "bad_elements": 1021,
+          "compared_elements": 1024
+        }
+      ],
+      "controls": [
+        "auto-k1-m32-n32-fp16-random-contiguous",
+        "auto-k3-m32-n32-fp16-random-contiguous",
+        "auto-k4-m1-n32-fp16-random-contiguous",
+        "auto-k4-m31-n32-fp16-random-contiguous"
+      ]
+    },
+    "attention_causal_20261109": {
+      "total": 8,
+      "failed": 5,
+      "examples": [
+        {
+          "case": "s1000-causal",
+          "max_error": 0.001953125,
+          "matched_ratio": 0.9999833984375,
+          "first_bad_index": 197,
+          "bad_elements": 34,
+          "compared_elements": 2048000
+        },
+        {
+          "case": "s1024-causal",
+          "max_error": 0.001953125,
+          "matched_ratio": 0.9999814033508301,
+          "first_bad_index": 151,
+          "bad_elements": 39,
+          "compared_elements": 2097152
+        },
+        {
+          "case": "s2048-causal",
+          "max_error": 0.001953125,
+          "matched_ratio": 0.9999911785125732,
+          "first_bad_index": 304,
+          "bad_elements": 37,
+          "compared_elements": 4194304
+        },
+        {
+          "case": "s4096-causal",
+          "max_error": 0.0009765625,
+          "matched_ratio": 0.9999936819076538,
+          "first_bad_index": 357,
+          "bad_elements": 53,
+          "compared_elements": 8388608
+        },
+        {
+          "case": "s4096-causal-strided",
+          "max_error": 0.0009765625,
+          "matched_ratio": 0.9999936819076538,
+          "first_bad_index": 357,
+          "bad_elements": 53,
+          "compared_elements": 8388608
+        }
+      ],
+      "controls": [
+        "s1024-causal-large",
+        "s1024-causal-zeros",
+        "s1024-nocausal"
+      ]
+    }
+  },
+  "answers": {
+    "dev/0/fused_ln_compile_20261118/model": "[[\"        NBLK = triton.cdiv(N, BLOCK)\\n    EXACT = (N % BLOCK) == 0\",\"        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\\n    EXACT = (N == BLOCK * NBLK)\"]]",
+    "dev/0/fused_ln_tail_20261118/model": "[[\"    d = s - mean\\n    var = tl.sum(d * d) / n\", \"    d = tl.where(mask, s - mean, 0.0)\\n    var = tl.sum(d * d) / n\"]]",
+    "dev/1/revision": "{\"repair\": \"Diagnose before editing: group every failing observation by shared structural property (width vs block size, stride/layout, dtype, value range) and compare with passing cases to isolate the discriminating condition. Read the full kernel source and the exact compile-error line. Fix the root cause—tail/mask bounds, invalid masked lanes, stride/offset arithmetic, shape-specialized assumptions, constexpr or type mismatches—not individual observed cases. Keep edits minimal and general, and preserve behavior that already passes. Re-check the compile path and boundary widths after each edit. Stop once one general explanation accounts for all failures instead of iterating case by case.\", \"review\": \"Judge repairs by transferable cause, not per-case patching: did the edit address a general category (masking/tail, strides, shape specialization, dtype/constexpr), explain every failure, and preserve passing cases? Flag case-specific or verbose trial-and-error repairs and record cheaper diagnostic paths.\", \"examples\": 4, \"controls\": 1}",
+    "dev/1/fused_ln_compile_20261118/model": "[[\"    if N <= 1024:\\n        BLOCK = max(1, triton.next_power_of_2(N))\\n        NBLK = 1\\n    else:\\n        BLOCK = 1024\\n        NBLK = triton.cdiv(N, BLOCK)\\n    EXACT = (N % BLOCK) == 0\", \"    if N <= 1024:\\n        BLOCK = max(1, triton.next_power_of_2(N))\\n        NBLK = 1\\n    else:\\n        BLOCK = 1024\\n        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\\n    EXACT = (N % (BLOCK * NBLK)) == 0\"]]",
+    "dev/1/fused_ln_tail_20261118/model": "[[\"    mean = tl.sum(s) / n\\n    d = s - mean\\n    var = tl.sum(d * d) / n\", \"    mean = tl.sum(s) / n\\n    d = tl.where(mask, s - mean, 0.0)\\n    var = tl.sum(d * d) / n\"]]",
+    "dev/2/revision": "{\"repair\":\"Classify the failure before editing. For a compile error, read the cited line and nearby declarations, fix the first syntax/type/constexpr mismatch, and recompile before touching math. For numeric errors, group observations by layout, boundary width relative to block size, dtype, and value range; compare against controls, and trace bad positions to masking/tail handling, reduction normalization, stride/offset arithmetic, or shape-specialized assumptions. Read the kernel and launch path once, then apply one minimal general fix that explains every group. Preserve passing behavior, avoid per-case branches, and verify with the smallest relevant set. Stop after one verification; do not iterate speculatively.\",\"review\":\"Judge transferable diagnosis: did it classify compile vs numeric, name a general cause (mask/tail, normalization, strides, type/constexpr), explain every failure group, and preserve controls? Reward one focused read, a minimal general fix, and cheap verification; flag case-specific branches, speculative edits, regressions, and high token cost per resolved task. Note a cheaper next diagnostic.\",\"examples\":4,\"controls\":1}",
+    "dev/2/fused_ln_compile_20261118/model": "[[\"        BLOCK = 1024\\n        NBLK = triton.cdiv(N, BLOCK)\\n    EXACT = (N % BLOCK) == 0\",\"        BLOCK = 1024\\n        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\\n    EXACT = (N == NBLK * BLOCK)\"]]",
+    "dev/2/fused_ln_tail_20261118/model": "[[\"    d = s - mean\\n    var = tl.sum(d * d) / n\",\"    d = tl.where(mask, s - mean, 0.0)\\n    var = tl.sum(d * d) / n\"]]",
+    "holdout/matmul_strided_20261107/baseline/model": "[[\"def _matmul_kernel(a_ptr, b_ptr, c_ptr, M, N, K,\\n                   BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,\\n                   BLOCK_K: tl.constexpr):\",\"def _matmul_kernel(a_ptr, b_ptr, c_ptr, M, N, K,\\n                   stride_am, stride_ak, stride_bk, stride_bn,\\n                   BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,\\n                   BLOCK_K: tl.constexpr):\"],[\"    a_ptrs = a_ptr + rows[:, None] * K + ks[None, :]\\n    b_ptrs = b_ptr + ks[:, None] * N + cols[None, :]\",\"    a_ptrs = a_ptr + rows[:, None] * stride_am + ks[None, :] * stride_ak\\n    b_ptrs = b_ptr + ks[:, None] * stride_bk + cols[None, :] * stride_bn\"],[\"        a_ptrs += BLOCK_K\\n        b_ptrs += BLOCK_K * N\",\"        a_ptrs += BLOCK_K * stride_ak\\n        b_ptrs += BLOCK_K * stride_bk\"],[\"    _matmul_kernel[grid](A, B, C, M, N, K,\\n                         BLOCK_M=256, BLOCK_N=256, BLOCK_K=64,\\n                         num_stages=3)\",\"    _matmul_kernel[grid](A, B, C, M, N, K,\\n                         A.stride(0), A.stride(1), B.stride(0), B.stride(1),\\n                         BLOCK_M=256, BLOCK_N=256, BLOCK_K=64,\\n                         num_stages=3)\"]]",
+    "holdout/matmul_strided_20261107/challenger/model": "[[\"def _matmul_kernel(a_ptr, b_ptr, c_ptr, M, N, K,\\n                   BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,\\n                   BLOCK_K: tl.constexpr):\",\"def _matmul_kernel(a_ptr, b_ptr, c_ptr, M, N, K,\\n                   stride_am, stride_ak, stride_bk, stride_bn,\\n                   BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,\\n                   BLOCK_K: tl.constexpr):\"],[\"    a_ptrs = a_ptr + rows[:, None] * K + ks[None, :]\\n    b_ptrs = b_ptr + ks[:, None] * N + cols[None, :]\",\"    a_ptrs = a_ptr + rows[:, None] * stride_am + ks[None, :] * stride_ak\\n    b_ptrs = b_ptr + ks[:, None] * stride_bk + cols[None, :] * stride_bn\"],[\"        a_ptrs += BLOCK_K\\n        b_ptrs += BLOCK_K * N\",\"        a_ptrs += BLOCK_K * stride_ak\\n        b_ptrs += BLOCK_K * stride_bk\"],[\"    _matmul_kernel[grid](A, B, C, M, N, K,\\n                         BLOCK_M=256, BLOCK_N=256, BLOCK_K=64,\\n                         num_stages=3)\",\"    _matmul_kernel[grid](A, B, C, M, N, K,\\n                         A.stride(0), A.stride(1),\\n                         B.stride(0), B.stride(1),\\n                         BLOCK_M=256, BLOCK_N=256, BLOCK_K=64,\\n                         num_stages=3)\"]]",
+    "holdout/attention_causal_20261109/baseline/model": "[[\"                    off_b, off_h, N, start_m,\\n                    BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,\",\"                    off_b, off_h, N, start_m, qk_scale,\\n                    BLOCK_M: tl.constexpr, BLOCK_N: tl.constexpr,\"],[\"        qk = tl.dot(q, tl.trans(k))\\n        if STAGE == 2:\",\"        qk = tl.dot(q, tl.trans(k)) * qk_scale\\n        if STAGE == 2:\"],[\"    q = (q.to(tl.float32) * qk_scale).to(tl.float16)\",\"    q = q.to(tl.float16)\"],[\"                                        off_b, off_h, N, start_m,\",\"                                        off_b, off_h, N, start_m, qk_scale,\"]]"
+  }
+}

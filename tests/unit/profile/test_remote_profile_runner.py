@@ -54,6 +54,11 @@ def fake_runtime(events, *, available=True):
     class Tensor(FakeTensor):
         pass
 
+    @contextmanager
+    def span(name):
+        events.append(('range', name))
+        yield
+
     torch = SimpleNamespace(
         Tensor=Tensor,
         float32='float32',
@@ -63,7 +68,7 @@ def fake_runtime(events, *, available=True):
         cuda=SimpleNamespace(
             is_available=lambda: available,
             synchronize=lambda: events.append('sync'),
-            nvtx=SimpleNamespace(
+            nvtx=SimpleNamespace(range=span,
                 range_push=lambda name: events.append(('push', name)),
                 range_pop=lambda: events.append('pop')),
             get_device_name=lambda _index: 'NVIDIA H20',
@@ -105,6 +110,8 @@ def test_profile_runner_writes_bound_result_and_captures_only_nvtx_range(tmp_pat
     assert result['decoy'] is True
     assert result['checksum'] == dict(first=1.0, last=2.0, dtype='float32', shape=[2])
     assert calls == [(1,), (1,), (1,)]
+    assert events.count(('range', 'decoy')) == 2
+    assert ('range', 'input_prepare') in events
     assert events.count('decoy') == 2
     assert events.index(('push', 'candidate')) < events.index('pop')
     assert json.loads(result_path.read_text()) == result

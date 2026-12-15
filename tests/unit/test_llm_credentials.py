@@ -13,8 +13,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from operator_agent.app import autonomous, hitl_tools
+from operator_agent.app import hitl_tools
 from operator_agent.execute.llm_client import LLMClient
+import time
+from operator_agent.execute.budget import BudgetLedger
 
 
 BASE_URL = "https://model.invalid/v1"
@@ -156,67 +158,5 @@ def prepare_run(tmp_path):
     return run
 
 
-def test_autonomous_worker_constructs_client_from_file_without_exporting_key(
-        monkeypatch, tmp_path):
-    from operator_agent.app import conductor as conductor_module
-
-    configure_file(monkeypatch, credential_file(tmp_path))
-    run = prepare_run(tmp_path)
-    (run / autonomous.CONFIG).write_text(json.dumps({"backend": "mock", "max_rounds": 1}),
-                                        encoding="utf-8")
-    for name in ("OPERATOR_AGENT_OUTPUT_DIR", "OPERATOR_AGENT_LOG_DIR",
-                 "OPERATOR_AGENT_KERNEL_DB", "OPERATOR_AGENT_FAILURE_DB"):
-        # main() changes these directly; register restoration with monkeypatch.
-        monkeypatch.setenv(name, str(tmp_path / name.lower()))
-    received = []
-
-    class NoExecutionConductor:
-        def __init__(self, **kwargs):
-            from operator_agent.execute.budget import BudgetLedger
-            self._budget = BudgetLedger(kwargs['budget'])
-            received.append(kwargs["llm"].api_key)
-            assert_key_not_exported()
-
-        def execute(self, *args, **kwargs):
-            return SimpleNamespace(all_passed=False, benchmark_data={}, verification_results=[],
-                                   iteration_history=[])
-
-    monkeypatch.setattr(conductor_module, "Conductor", NoExecutionConductor)
-    monkeypatch.setattr(autonomous, "_backend", lambda *args: object())
-    import time
-    started = time.monotonic()
-    assert autonomous._worker_main(run, started+30., started) == 0
-    assert received == [FILE_CREDENTIAL]
-    assert_key_not_exported()
-    status = (run / autonomous.WORKER_RESULT).read_text(encoding="utf-8")
-    summary = (run / autonomous.SUMMARY).read_text(encoding="utf-8")
-    assert FILE_CREDENTIAL not in status + summary
 
 
-def test_repair_constructs_client_from_file_without_model_or_gpu(
-        monkeypatch, tmp_path):
-    from operator_agent.generate import fixer as fixer_module, repair_loop
-
-    configure_file(monkeypatch, credential_file(tmp_path))
-    run = prepare_run(tmp_path)
-    received = []
-    source = "def kernel(A, B):\n    return A @ B\n"
-
-    def capture_fixer(*, llm, prompt_manager):
-        received.append(llm.api_key)
-        assert_key_not_exported()
-        return SimpleNamespace(llm=llm)
-
-    def no_execution_repair(code, *args, **kwargs):
-        return {"passed": False, "rounds": [], "code": code, "log": ""}
-
-    monkeypatch.setattr(hitl_tools, "_make_backend", lambda *args, **kwargs: (
-        SimpleNamespace(generation_instructions=''), {}))
-    monkeypatch.setattr(hitl_tools, "Verifier", lambda backend: object())
-    monkeypatch.setattr(fixer_module, "FixerAgent", capture_fixer)
-    monkeypatch.setattr(repair_loop, "repair", no_execution_repair)
-    result = hitl_tools.repair(run, source, backend="mock")
-    assert result["ok"] is True
-    assert received == [FILE_CREDENTIAL]
-    assert_key_not_exported()
-    assert FILE_CREDENTIAL not in json.dumps(result)

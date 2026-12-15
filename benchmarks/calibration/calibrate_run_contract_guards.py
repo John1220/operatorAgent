@@ -22,14 +22,12 @@ MUTANTS = (
      'if False and digest(_read(path)) != digest(binding[key]):'),
     ("writable-contract", "operator_agent/core/run_contract.py",
      'atomic_json(path, binding[key], readonly=True)', 'atomic_json(path, binding[key], readonly=False)'),
-    ("regenerate-on-resume", "operator_agent/app/conductor.py",
-     'pending_fix = pending_fix or current_code', 'pending_fix = None'),
-    ("reuse-exhausted-result", "operator_agent/app/conductor.py",
-     'if snap["round_done"] >= self.max_optimize_rounds:',
-     'if False and snap["round_done"] >= self.max_optimize_rounds:'),
-    ("ignore-critical-write", "operator_agent/app/conductor.py",
-     'if self._run_binding is not None:\n                raise run_contract.RunBindingError("checkpoint write failed:',
-     'if False and self._run_binding is not None:\n                raise run_contract.RunBindingError("checkpoint write failed:'),
+    # 2026-12-08：原先还有三条指向 `operator_agent/app/conductor.py` 的变异
+    # （regenerate-on-resume / reuse-exhausted-result / ignore-critical-write）。
+    # 旧内层循环退役 ⇒ 那个文件不存在了，变异无法施加 ⇒ 一并删除。
+    # 「续跑不许当成从头跑」这半个不变式现在由 `core/run_contract.py` 那五条守住；
+    # 编排层（谁在续跑时重新生成）已无生产读者，覆盖缺口记在
+    # `docs/architecture/legacy-loop-retirement-20261208.md`。
 )
 
 

@@ -31,7 +31,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from operator_agent.app._harness_controls import enable_for_harness
+from operator_agent.core._harness_controls import enable_for_harness
 enable_for_harness()
 # 驱动跑的现场不进语料 (与 template_matmul_replay 同款理由: 语料是「跨运行的记忆」,
 # 驱动现场不是要沉淀的实验); 日志保留数抬高 (conftest 记过的事故: keep=10 会把真实
@@ -42,11 +42,10 @@ os.environ.setdefault("OPERATOR_AGENT_LOG_KEEP", "100")
 
 import numpy as np  # noqa: E402
 
-from operator_agent.app.conductor import Conductor  # noqa: E402
 from operator_agent.execute.remote_executor import RemoteExecutor  # noqa: E402
 from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec,  # noqa: E402
                                     TaskSchema, TaskComplexity, TaskType, TargetSpec)
-from operator_agent.generate.triton_matmul_template import TritonTemplateSSHExecutor  # noqa: E402
+from benchmarks.templates.triton_matmul_template import TritonTemplateSSHExecutor  # noqa: E402
 
 
 class _DesignerOnlyLLM:
@@ -100,56 +99,19 @@ def _backend() -> TritonTemplateSSHExecutor:
     """
     return TritonTemplateSSHExecutor(RemoteExecutor(mode="ssh"),
                                      smem_limit_bytes=228 * 1024, elem_bytes=4)
+from benchmarks._retired import LegacyInnerLoopRetired
 
 
 def run_arm(name: str, min_speedup: float, rounds: int):
     print(f"\n{'=' * 62}\n臂 {name}: min_speedup={min_speedup}, max_rounds={rounds}\n{'=' * 62}",
           flush=True)
     llm = _DesignerOnlyLLM()
-    conductor = Conductor(backend=_backend(), llm=llm, max_optimize_rounds=rounds)
-    t0 = time.monotonic()
-    art = conductor.execute(_task(min_speedup), _inputs(), target_gflops=0.0)
-    wall = time.monotonic() - t0
-
-    hist = art.iteration_history
-    stop = (art.metadata or {}).get("stop") or {}
-    rounds_seen = [{
-        "round": h.get("round", i + 1),
-        "action": h.get("action"),
-        "point": (h.get("template_selection") or {}).get("chosen"),
-        "arm": h.get("bandit_arm"),
-        "phase": h.get("phase"),
-        "levels": h.get("levels_passed"),
-        "gflops": h.get("gflops"),
-        "measure_s": h.get("measurement_wall_s"),
-    } for i, h in enumerate(hist)]
-    out = {"arm": name, "min_speedup": min_speedup, "wall_s": round(wall, 1),
-           "stop": stop, "llm": {"chat": llm.chat_calls,
-                                 "chat_json": llm.chat_json_calls},
-           "rounds": rounds_seen}
-    print("RESULT " + json.dumps(out, ensure_ascii=False, default=str), flush=True)
-
-    # ---- 判据: 每条独立报, 不折叠成一个数 (一个红了要知道是哪个) ----
-    checks = {
-        "C1 chat 从未被调 (Coder/Fixer/Search 被跳过)": llm.chat_calls == 0,
-        "C2 每轮 action=template 且臂非空": bool(rounds_seen) and all(
-            r["action"] == "template" and r["arm"] for r in rounds_seen),
-        "C5 template_selection 落进血缘": bool(rounds_seen) and all(
-            r["point"] for r in rounds_seen),
-    }
-    if name == "pass":
-        checks["C3 第 1 轮 L1/L2/L3 全过 ⇒ stop=passed"] = (
-            stop.get("reason") == "passed" and bool(rounds_seen)
-            and all(rounds_seen[0]["levels"].get(k) for k in ("L1", "L2", "L3")))
-    else:
-        arms = {json.dumps(r["arm"], default=str) for r in rounds_seen}
-        checks["C4 >=2 轮且换了点 (队列/bandit 在动)"] = (
-            len(rounds_seen) >= 2 and len(arms) >= 2)
-    for k, v in checks.items():
-        print(f"  {'✓' if v else '✗'} {k}", flush=True)
-    ok = all(checks.values())
-    print(f"VERDICT {name} {'PASS' if ok else 'FAIL'}", flush=True)
-    return ok
+    # 2026-12-08：旧内层循环退役 —— 这里原来是一句 `Conductor(...)` 加
+    # `conductor.execute(...)`。主循环（生成 / 多轮 / 修复 / 决赛选择）**没有**替代
+    # 实现：host 路径是产品面的替代，但它不是这个驱动能直接复用的编排层。于是显式
+    # 停下，而不是静默换一条路 —— 一个真机 harness 在无人察觉的情况下换了实验对象，
+    # 比当场停下更坏。见 benchmarks/_retired.py。
+    raise LegacyInnerLoopRetired("template_e2e_h20")
 
 
 def main():

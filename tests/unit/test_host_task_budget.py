@@ -77,17 +77,24 @@ def test_same_policy_cannot_recreate_credit_or_change_contract(tmp_path):
 
 def test_exploration_protects_final_and_failed_calls_never_refund(tmp_path):
     run,budget=prepared(tmp_path,hb.HostTaskLimits(max_verifications=3))
+    initial = budget.snapshot()
+    assert initial['final_recommended'] is False
+    assert initial['final_recommendation_reason'] == 'final_not_eligible'
     failed=budget.reserve(code_hash(WRONG))
     budget.finish(failed['id'],outcome='failed')
     snap,result=checked(budget)
     assert snap['reserved']==2 and snap['remaining_exploration']==0
     assert snap['remaining_final']==1 and snap['last_correct_candidate']['source_hash']==code_hash(CORRECT)
     assert snap['last_correct_candidate']['scope']=='latest_complete_l2_only_not_performance_best'
+    assert snap['final_recommended'] is True
+    assert snap['final_recommendation_reason'] == 'correctness_only'
     with pytest.raises(hb.HostTaskBudgetError) as error:
         budget.reserve(code_hash(CORRECT))
     assert error.value.code=='host_verification_budget'
     final,result=checked(budget,purpose='final')
     assert final['reserved']==3 and final['remaining_final']==0 and final['unfinished']==0
+    assert final['final_recommended'] is False
+    assert final['final_recommendation_reason'] == 'final_not_eligible'
     assert final['records'][0]['status']=='failed'
     with pytest.raises(hb.HostTaskBudgetError):
         budget.reserve(code_hash(CORRECT),purpose='final')
@@ -649,3 +656,44 @@ def test_legacy_policy_keeps_verification_credit_without_minting_model_limits(tm
 ])
 def test_model_limits_are_strict_positive_integer_policies(options):
     with pytest.raises(ValueError):hb.HostTaskLimits(**options)
+
+
+@pytest.mark.parametrize('receipt', [None, '{}', '{"remote_execution":"quiescent"}'])
+def test_remote_unknown_stops_redispatch_without_refund(tmp_path, receipt):
+    from operator_agent.app.host_workflow import resume
+    run, budget = prepared(tmp_path)
+    owner = 'a' * 32
+    budget.reserve(code_hash(CORRECT), owner_invocation_id=owner)
+    budget.settle_owner(owner)
+    directory = run/'tool-calls'/owner
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory/'owned-session-ready-test.json').write_text('{}')
+    (directory/'result.json').write_text('{}')
+    if receipt is not None:
+        (directory/'owned-cleanup.json').write_text(receipt)
+    result = resume(run)
+    assert result['next_action'] == 'report_stopped'
+    assert result['stop_reason'] == 'remote_cleanup_unknown'
+    assert not result['host_task']['can_reserve_exploration']
+    with pytest.raises(hb.HostTaskBudgetError) as error:
+        budget.reserve(code_hash(CORRECT))
+    assert error.value.code == 'remote_cleanup_unknown'
+    assert budget.snapshot()['reserved'] == 1
+
+
+def test_dispatch_waits_for_cleanup_between_settlement_and_result(tmp_path):
+    run, budget = prepared(tmp_path)
+    owner = 'b' * 32
+    budget.reserve(code_hash(CORRECT), owner_invocation_id=owner)
+    directory = run/'tool-calls'/owner
+    directory.mkdir(parents=True, exist_ok=True)
+    (directory/'owned-session-ready-test.json').write_text('{}')
+    assert not budget.settle_owner(owner)['terminal']
+    with pytest.raises(hb.HostTaskBudgetError) as error:
+        budget.reserve(code_hash(CORRECT))
+    assert error.value.code == 'remote_cleanup_unknown'
+    (directory/'owned-cleanup.json').write_text(json.dumps(dict(
+        schema='operator-owned-cleanup-v1', invocation_id=owner, completed_at=1,
+        remote_execution='quiescent', sessions_started=1, sessions_ready=1, backend_count=1,
+        backends=[dict(persistent=True, quiescent=True)])))
+    assert budget.reserve(code_hash(CORRECT))['id'] == 2

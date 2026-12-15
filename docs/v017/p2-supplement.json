@@ -1,0 +1,191 @@
+{
+  "plan": {
+    "main": "0f4a41d7a02df01bd28adf3ae37a7f7418152c6f6795e185bf7cd220283ab462",
+    "tasks": [
+      "loop",
+      "padding"
+    ],
+    "order": "reverse screen",
+    "for_selection": false,
+    "text_only": true
+  },
+  "removed_tools": {
+    "dev/supplement/off/loop/model": 1,
+    "dev/supplement/manual/loop/model": 1,
+    "dev/supplement/auto/loop/model": 1,
+    "dev/supplement/off/padding/model": 1,
+    "dev/supplement/manual/padding/model": 1,
+    "dev/supplement/auto/padding/model": 1
+  },
+  "supplement": {
+    "off": {
+      "loop": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 1793
+      },
+      "padding": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 4769
+      }
+    },
+    "manual": {
+      "loop": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 1645
+      },
+      "padding": {
+        "status": "passed",
+        "source": "f395c03b80ddfaa91d816f4c1ac862a48b4704c7ea1a71a322c15f9516d9a080",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 3355
+      }
+    },
+    "auto": {
+      "loop": {
+        "status": "passed",
+        "source": "dc114a318ecdc1569d7038491e84c7e50167b0cd197416168f3ae69a37a63ac6",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 1692
+      },
+      "padding": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 3235
+      }
+    }
+  },
+  "calls": {
+    "dev/supplement/off/loop/model": {
+      "tokens": 1793,
+      "output": 973,
+      "prompt_hash": "7a580297842a3e8d67e507ee6b40183c7873d472ccc7f415afd346c804d26c54",
+      "answer_hash": "a40c4644aa0aa9a754affd15104166db89d1cc9e97baeeaf3928e33369a0bbd9",
+      "finish": "completed"
+    },
+    "dev/supplement/manual/loop/model": {
+      "tokens": 1645,
+      "output": 799,
+      "prompt_hash": "7a580297842a3e8d67e507ee6b40183c7873d472ccc7f415afd346c804d26c54",
+      "answer_hash": "0767b4860e0945d6cc6127f37d1f6caadc7e956d957328fa05501103ca576006",
+      "finish": "completed"
+    },
+    "dev/supplement/auto/loop/model": {
+      "tokens": 1692,
+      "output": 840,
+      "prompt_hash": "7873b0f6a477ac01e309236568d6d1a7f4a56f86ac80e8359ce4a32389ee1fe9",
+      "answer_hash": "690565ed322e5dcd4f273bab3294631ad86bcfc1f1bd6df3f1f4bd729c4762be",
+      "finish": "completed"
+    },
+    "dev/supplement/off/padding/model": {
+      "tokens": 4769,
+      "output": 3761,
+      "prompt_hash": "a75808207facbc6f49674e13664bc11643ecb8efd18f8af2b1ed476b877c9b51",
+      "answer_hash": "c3f40bf1191554090e1d830f955622bdcce36704634d38a2c675dc922edec8dc",
+      "finish": "completed"
+    },
+    "dev/supplement/manual/padding/model": {
+      "tokens": 3355,
+      "output": 2347,
+      "prompt_hash": "a75808207facbc6f49674e13664bc11643ecb8efd18f8af2b1ed476b877c9b51",
+      "answer_hash": "9e13a0b0c35b4a9f92e9834c4dd9497c65a21fe33fc379b50bff0380f5ba07fa",
+      "finish": "completed"
+    },
+    "dev/supplement/auto/padding/model": {
+      "tokens": 3235,
+      "output": 2227,
+      "prompt_hash": "a75808207facbc6f49674e13664bc11643ecb8efd18f8af2b1ed476b877c9b51",
+      "answer_hash": "a7ec716de110a648775e9dd4b3b99788c204c0a09545b34803b96826b24d584c",
+      "finish": "completed"
+    }
+  },
+  "unresolved": {},
+  "reserved": 0,
+  "verification_seconds": {
+    "dev/supplement/off/loop/gpu": 7.557,
+    "dev/supplement/off/padding/gpu": 8.412,
+    "dev/supplement/manual/loop/gpu": 8.264,
+    "dev/supplement/manual/padding/gpu": 7.668,
+    "dev/supplement/auto/loop/gpu": 10.233,
+    "dev/supplement/auto/padding/gpu": 11.257
+  },
+  "charged": 16489
+}

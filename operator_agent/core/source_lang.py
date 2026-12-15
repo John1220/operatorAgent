@@ -137,7 +137,8 @@ def combine(verdicts: Sequence[Optional[LangVerdict]]) -> Optional[LangVerdict]:
 def flag_from_metrics(*metrics_dicts) -> Optional[bool]:
     """从各级结果**发布的 metrics** 里读出适用性, 取最保守的一档。
 
-    读者是 Conductor: 它手里只有各级 `VerificationResult.metrics` (L1/L2 各判过一次),
+    读者是编排层（旧内层循环退役前是 Conductor）: 它手里只有各级
+    `VerificationResult.metrics` (L1/L2 各判过一次),
     而 L3 的资格判定必须拿到**同一份源码**的那个结论。任一处 False ⇒ False (一处
     「判不了」就足以说「这两道守卫对这份源码没有覆盖」); 一处都没有 ⇒ `None` (= 没观测,
     不改判, 与缺键同义)。`None` 的元素 (那一级没跑或没记) 不参与 —— 它不是 False。

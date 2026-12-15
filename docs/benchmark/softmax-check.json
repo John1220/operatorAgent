@@ -1,0 +1,54 @@
+[
+  {
+    "name": "solution",
+    "shape": [
+      5,
+      1025
+    ],
+    "stride": [
+      2051,
+      2
+    ],
+    "max_abs": 2.980232238769531e-07,
+    "row_sum_error": 1.7881393432617188e-07
+  },
+  {
+    "name": "solution",
+    "shape": [
+      5,
+      393216
+    ],
+    "stride": [
+      786433,
+      2
+    ],
+    "max_abs": 1.1920928955078125e-07,
+    "row_sum_error": 2.384185791015625e-07
+  },
+  {
+    "name": "softmax_repaired",
+    "shape": [
+      5,
+      1025
+    ],
+    "stride": [
+      2051,
+      2
+    ],
+    "max_abs": 1.1920928955078125e-07,
+    "row_sum_error": 1.1920928955078125e-07
+  },
+  {
+    "name": "softmax_repaired",
+    "shape": [
+      5,
+      393216
+    ],
+    "stride": [
+      786433,
+      2
+    ],
+    "max_abs": 3.5762786865234375e-07,
+    "row_sum_error": 1.7881393432617188e-07
+  }
+]

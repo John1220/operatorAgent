@@ -15,6 +15,7 @@ from operator_agent.execute.mock_gpu import ExecutionResult
 from operator_agent.decide.verifier import Verifier
 from tests import golden_regression as gr
 from tests.backend_fakes import fake_backend
+from pathlib import Path
 
 
 def task_for(case_id):
@@ -59,35 +60,8 @@ def test_relu_fixture_names_the_operator_instead_of_generic_elementwise():
     assert task_for("relu_mock_py").source.kernel_type == "relu"
 
 
-@pytest.mark.parametrize("throughput,bandwidth", [(420.0, 21.0), (0.0, 0.0)])
-def test_l3_uses_benchmark_metrics_even_if_zero(throughput, bandwidth):
-    execute = mock.Mock(side_effect=AssertionError("不能用冷执行覆盖 benchmark"))
-    bench = {"avg_time_ms": 0.1, "min_time_ms": 0.1,
-             "gflops": throughput, "memory_bandwidth_gbs": bandwidth}
-    v = Verifier(fake_backend(benchmark=lambda *a, **kw: dict(bench), execute=execute))
-    case = gr.DEFAULT_CASES[0]
-    with mock.patch.object(v, "_measure_baseline", return_value={
-            "baseline_time_ms": 0.1, "baseline_type": "test_reference"}):
-        result = v._verify_performance(case.expected_code, case.build_inputs(),
-                                       1e-6, case.build_task())
-    assert result.passed, result.message
-    assert result.metrics["gflops"] == throughput
-    assert result.metrics["memory_bandwidth_gbs"] == bandwidth
-    assert result.metrics["avg_time_ms"] == bench["avg_time_ms"]
-    execute.assert_not_called()
 
 
-def test_legacy_backend_without_throughput_keeps_compatibility_fallback():
-    execute = mock.Mock(return_value=ExecutionResult(gflops=420.0, memory_bandwidth_gbs=21.0))
-    v = Verifier(fake_backend(benchmark=lambda *a, **kw: {
-        "avg_time_ms": 0.1, "min_time_ms": 0.1}, execute=execute))
-    case = gr.DEFAULT_CASES[0]
-    with mock.patch.object(v, "_measure_baseline", return_value={
-            "baseline_time_ms": 0.1, "baseline_type": "test_reference"}):
-        result = v._verify_performance(case.expected_code, case.build_inputs(),
-                                       1e-6, case.build_task())
-    assert result.metrics["gflops"] == 420.0
-    execute.assert_called_once()
 
 
 def rec(latency, passed=True):

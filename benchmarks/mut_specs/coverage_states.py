@@ -1,8 +1,10 @@
 """「§21.4 的三态不许互相借名: 「没有量具」与「没有对象」必须分开记、且覆盖缺口有人读」那张表的**可执行**形态
 
-靶子: `tests/unit/test_agent_runtime.py`（capability 源码半边的状态 / 没有对象不进覆盖表）、
-`tests/unit/test_agent_runtime_wiring.py`（真跑一轮之后血缘里的覆盖表）、
-`tests/unit/test_report_deliverable.py`（覆盖缺口的**人类可读下游**）。
+靶子: `tests/unit/test_report_deliverable.py`（覆盖缺口的**人类可读下游**）。
+
+2026-12-08：旧内层循环退役 ⇒ 指向 `generate/agent_runtime.py` 的三条变异行（M1/M2/M3）
+与两个已删靶子（`test_agent_runtime.py` / `test_agent_runtime_wiring.py`）一并删除 ——
+源文件不存在了，变异无法施加；同一张表里指向 `core/report.py` 的行保留。
 
 为什么单独一张表: 这一片修的是「同一份数据被记成两件事」——
 `not_applicable`（这一份候选没有这个对象）与 `unknown`（有对象、没量具）此前并进同一个
@@ -22,44 +24,12 @@ if _ROOT not in sys.path:
 from benchmarks.calibration.mutation_calibrate import Row  # noqa: E402
 
 FILES = {
-    "ar": "operator_agent/generate/agent_runtime.py",
     "rp": "operator_agent/core/report.py",
 }
 
-TARGETS = ["tests/unit/test_agent_runtime.py", "tests/unit/test_agent_runtime_wiring.py",
-           "tests/unit/test_report_deliverable.py"]
+TARGETS = ["tests/unit/test_report_deliverable.py"]
 
 ROWS = [
-    Row("M1 源码级「幻觉 API」又被记成「没有对象」", "ar",
-        '    return CheckOutcome(\n'
-        '        "capability", STATE_UNKNOWN,\n'
-        '        "源码级「幻觉 API」没有判据: 仓里没有任何语言的 API 面清单 "\n'
-        '        "(没有 Triton 白名单/符号表) ⇒ 这一半判不了 (不是「没有幻觉 API」)")',
-        '    return CheckOutcome(\n'
-        '        "capability", STATE_NOT_APPLICABLE,\n'
-        '        "源码级「幻觉 API」没有判据: 仓里没有任何语言的 API 面清单 "\n'
-        '        "(没有 Triton 白名单/符号表) ⇒ 这一半判不了 (不是「没有幻觉 API」)")',
-        "**具体输入**: 一份带 patch 的 `propose_source_patch` 走一次 `precompile_checks` "
-        "⇒ 状态回到 `not_applicable` ⇒ "
-        "`test_the_source_level_hallucinated_api_half_is_reported_uncovered` 红。"
-        "对象**在**（源码里有 API 调用），判不了的是量具 —— 记成「没有对象」等于把"
-        "「尺子没有」说成「没有可量的东西」"),
-    Row("M2 「没有对象」又并回覆盖表", "ar",
-        "        uncovered = {o.rule for o in self.outcomes if o.state == STATE_UNKNOWN}",
-        "        uncovered = {o.rule for o in self.outcomes "
-        "if o.state in (STATE_NOT_APPLICABLE, STATE_UNKNOWN)}",
-        "**具体输入**: 首轮候选（没有父代 ⇒ `new_dependency` / `duplicate_of_parent` "
-        "没有对象）⇒ 两条又出现在 `uncovered_rules` 里 ⇒ "
-        "`test_a_rule_without_an_object_is_not_a_coverage_gap` 与真跑那一条"
-        "（`test_every_round_records_the_action_the_verdict_and_the_context`，"
-        "断言 `uncovered_rules == ['capability']`）红。这正是本片之前的形状"),
-    Row("M3 覆盖缺口整个丢掉 (unknown 不进 uncovered)", "ar",
-        "        uncovered = {o.rule for o in self.outcomes if o.state == STATE_UNKNOWN}",
-        "        uncovered = set()",
-        "**具体输入**: 同 M1 的一次 `precompile_checks` ⇒ `uncovered_rules` 空 ⇒ "
-        "`test_the_source_level_hallucinated_api_half_is_reported_uncovered` 红, 且报告那"
-        "两条（`test_an_uncovered_rule_becomes_an_item_with_its_detail` / 真跑那一条）红。"
-        "「这一层有一条判据永远查不了」从产物里消失 = fail-open"),
     Row("M4 报告不再读覆盖缺口", "rp",
         "    gaps = _uncovered_rules_from_lineage(artifact)",
         "    gaps = []",

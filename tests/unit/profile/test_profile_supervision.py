@@ -15,6 +15,10 @@ DECL = dict(operator='relu', request='relu fp32', shapes=[[4, 8]], precision='fp
 SEED = 'import numpy as np\ndef kernel(X):\n    return np.maximum(X, 0)\n'
 BUDGET = dict(max_verifications=4, wall_clock_s=600)
 
+#: profile 监督用例：线程 Event.wait / 文件锁 / 取消 settle 的时序在 xdist 负载下随机
+#: 超时 ⇒ 串行执行（与 test_task_cancellation 同族）。
+pytestmark = pytest.mark.serial
+
 
 def prepared(tmp_path):
     run = tmp_path / 'task'

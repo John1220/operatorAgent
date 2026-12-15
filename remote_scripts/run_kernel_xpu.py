@@ -273,6 +273,9 @@ def _reference_torch(kernel_type: str, inputs: dict):
     kind = (kernel_type or "").lower()
     if ("matmul" in kind or "gemm" in kind) and {"A", "B"} <= values.keys():
         return lambda: values["A"] @ values["B"], "pytorch_eager"
+    if kind == "log_softmax" and "X" in values:
+        import torch.nn.functional as F
+        return lambda: F.log_softmax(values["X"], dim=-1), "pytorch_eager"
     if "softmax" in kind and "X" in values:
         import torch.nn.functional as F
         return lambda: F.softmax(values["X"], dim=-1), "pytorch_eager"
@@ -391,10 +394,14 @@ def run_execute(code: str, inputs: dict) -> dict:
 
 
 def run_verify(code: str, inputs: dict, kernel_type: str, max_error: float,
-               precision: str = "", reference_source: str = "", reference_contract=None) -> dict:
+               precision: str = "", reference_source: str = "", reference_contract=None,
+               frozen_tolerance=None) -> dict:
     refusal = _reference_refusal(reference_contract)
     if refusal:
         return refusal
+    if frozen_tolerance is not None:
+        reason = "XPU verification only supports the absolute max_error gate"
+        return {"success": False, "error": reason, "correctness_execution_error": reason}
     lang = _detect_language(code)
     if lang == "triton":
         return {"success": False, "error": "Triton not supported on Kunlunxin P800"}
@@ -571,6 +578,9 @@ def run_benchmark_with_baselines(code: str, inputs: dict, kernel_type: str,
                 "baseline_selected": base_name,
                 "baseline_attempts": attempts,
                 "reference_type": reference_type,
+                "timing_policy": dict(schema="timing-policy-v1", mode="fixed_counts",
+                                      warmup=int(warmup), repeat=int(repeat),
+                                      effective_runs=int(candidate_stats["runs"])),
                 "gflops": round(gflops, 4), "memory_bandwidth_gbs": round(bandwidth, 4)}
     except Exception as e:
         import traceback
@@ -627,7 +637,8 @@ def main():
                                      args.get("max_error", 1e-3),
                                      precision=args.get("precision", ""),
                                      reference_source=args.get("reference_source", ""),
-                                     reference_contract=args.get("reference_contract"))),
+                                     reference_contract=args.get("reference_contract"),
+                                     frozen_tolerance=args.get("frozen_tolerance"))),
         "benchmark": lambda: _without_seed_inputs(args.get("inputs_spec"), lambda: run_benchmark(
                                            args.get("code", ""), args.get("inputs", {}),
                                            warmup=args.get("warmup", 3),

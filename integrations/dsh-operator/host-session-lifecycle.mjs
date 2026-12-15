@@ -1,5 +1,6 @@
 /** Pure replay of DSH-owned task lifecycle events. Never creates model credit. */
-import { isAbsolute, resolve } from "node:path";
+import { realpathSync } from "node:fs";
+import { isAbsolute, resolve, dirname, basename, join } from "node:path";
 
 export const HOST_SESSION_MARKER = "OPERATOR_TASK_SESSION_V1:";
 export const HOST_SESSION_RECEIPT_SCHEMA = "operator-host-session-command-v1";
@@ -23,6 +24,49 @@ const contentText = content => Array.isArray(content)
 
 function directory(value) {
   return typeof value === "string" && isAbsolute(value) ? resolve(value) : null;
+}
+
+/**
+ * 目录身份：把**符号链接**解析掉，让两侧对「同一个目录」有同一个说法。
+ *
+ * 为什么非做不可（2026-12-10 真 DSH 会话实测）：Python 侧用 `Path(run_dir).resolve()`
+ * 写回 `run_dir`，它**解析符号链接**；JS 侧此前用 `path.resolve()`，它只做词法归一。
+ * macOS 上 `/var` 是 `/private/var` 的软链，于是模型给的 `/var/folders/…` 与回执里的
+ * `/private/var/folders/…` 不是同一个字符串 —— 绑定被判成「不匹配的绑定」，
+ * 整个会话被 `host_session_binding` 封掉。守卫卡在路径字面量上，而不是卡在真正
+ * 该卡的地方。
+ *
+ * 规则：解析**最深的已存在祖先**的符号链接，再把剩余段接回去。这与 Python 的
+ * `Path.resolve()` 同义（存在的部分全解析，不存在的部分原样保留），路径不存在时
+ * 也不会抛 —— prepare 的目标目录本来就是在被解析**之前**才创建的。
+ *
+ * **只用于跨语言比较**（模型给的路径 vs Python 回执里的路径）。插件自己的记账
+ * （`runDirs`/`oldRunDirs`）仍然用词法路径：那是插件自己的口径，不该被宿主文件系统
+ * 的软链布局改写。
+ */
+export function canonicalDir(value) {
+  if (typeof value !== "string" || !value.length) return null;
+  const lexical = resolve(value);
+  const tail = [];
+  let current = lexical;
+  for (;;) {
+    try {
+      const real = realpathSync(current);
+      return tail.length ? join(real, ...tail.reverse()) : real;
+    } catch {
+      const parent = dirname(current);
+      if (parent === current) return lexical;
+      tail.push(basename(current));
+      current = parent;
+    }
+  }
+}
+
+/** 两个路径是不是同一个目录（软链写法不同的也算同一个）。 */
+export function sameDirectory(left, right) {
+  if (typeof left !== "string" || typeof right !== "string") return false;
+  const a = canonicalDir(left), b = canonicalDir(right);
+  return a !== null && b !== null && a === b;
 }
 
 function parseArguments(value) {
@@ -138,17 +182,20 @@ export function recoverHostSession(events, inheritedCount = 0) {
       calls.set(data.callId, call);
       if (!BINDS.has(data.name)) continue;
       call.autoNew = data.name === PREFIX + "operator_prepare" && canAutoStartTask(state)
-        && run && !state.runDirs.includes(run)
+        && run && !state.runDirs.some(dir => sameDirectory(dir, run))
         && (!state.pendingBind || (state.pendingBind.status === "failed" && state.pendingBind.runDir === run));
       call.readOnlyResume = data.name === PREFIX + "operator_resume"
         && ["discussion", "new_authorized", "blocked"].includes(state.phase);
       if (call.readOnlyResume) continue;
       const locked = state.pendingBind?.runDir ?? state.authorization?.runDir;
+      // 目录身份按**同一个目录**比：请求里的路径与回执里的路径来自两个来源，
+      // 写法可以不同（软链、`.`/`..`），但指向同一个目录就是同一个目录。
       const allowed = (["initial", "new_authorized"].includes(state.phase) || call.autoNew)
-        && run && !state.oldRunDirs.includes(run) && (!locked || locked === run)
+        && run && !state.oldRunDirs.some(dir => sameDirectory(dir, run))
+        && (!locked || sameDirectory(locked, run))
         && (!state.pendingBind || (state.pendingBind.status === "failed" && state.pendingBind.runDir === run));
       call.bindingAllowed = allowed || (state.phase === "active" && state.binding
-        && run === directory(state.binding.host_task.run_dir ?? state.binding.run_dir));
+        && sameDirectory(run, state.binding.host_task.run_dir ?? state.binding.run_dir));
       if (allowed) state.pendingBind = { callId: data.callId, name: data.name,
         runDir: run, eventSeq: seq, status: "pending", autoNew: !!call.autoNew };
     } else if (event.type === "tool/result") {
@@ -169,7 +216,9 @@ export function recoverHostSession(events, inheritedCount = 0) {
           continue;
         }
         const body = hostBody(message);
-        if (!call.bindingAllowed || !body || call.runDir !== directory(body.host_task.run_dir ?? body.run_dir)) {
+        // 回执里的 run_dir 是 Python 解析过符号链接的；模型给的可能不是同一个写法。
+        // 比的是**同一个目录**，不是同一个字符串。
+        if (!call.bindingAllowed || !body || !sameDirectory(call.runDir, body.host_task.run_dir ?? body.run_dir)) {
           block("host_session_binding", "A successful prepare/resume has no authorized, matching task binding.");
           continue;
         }

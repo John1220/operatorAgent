@@ -78,7 +78,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from benchmarks.drivers.harness_pass_rate import (aggregate, format_report,  # noqa: E402
                                           record_rounds)
 from operator_agent.execute import remote_executor as rx  # noqa: E402
-from operator_agent.app.conductor import Conductor, _round_transport  # noqa: E402
 from operator_agent.core.kernel_db import KernelDatabase  # noqa: E402
 from operator_agent.decide.measurement import (  # noqa: E402
     SSH_TRANSPORT_EXIT_CODE, TRANSPORT_ANSWERED, TRANSPORT_KEY, TRANSPORT_STATES,
@@ -90,6 +89,9 @@ from operator_agent.core.schemas import (  # noqa: E402
     TaskType, VerificationLevel, VerificationResult)
 from operator_agent.decide.verifier import Verifier  # noqa: E402
 from tests.backend_fakes import DeclaredFakeBackend  # noqa: E402
+import http.client
+import socket
+import urllib.error
 
 
 def _result(level=VerificationLevel.L2_FUNCTION, passed=False, metrics=None):
@@ -317,114 +319,8 @@ class TestVerifierPublishes(unittest.TestCase):
         self.assertIn("boom in kernel", r.error_log)
 
 
-class TestRoundCell(unittest.TestCase):
-    """`_round_transport`: 一轮里那一格取的是 L2 那格, 取不到就是「没报」"""
-
-    def test_the_l2_cell_is_returned_verbatim(self):
-        self.assertEqual(TRANSPORT_UNKNOWN,
-                         _round_transport([_result(metrics={TRANSPORT_KEY: TRANSPORT_UNKNOWN})]))
-
-    def test_a_round_that_reported_nothing_is_none_not_answered(self):
-        self.assertIsNone(_round_transport([_result(metrics={})]))
-
-    def test_a_round_that_never_reached_l2_is_none(self):
-        self.assertIsNone(_round_transport([_result(level=VerificationLevel.L1_COMPILE)]))
-        self.assertIsNone(_round_transport([]))
-
-    def test_only_the_l2_row_counts(self):
-        """逐键判定不连坐: L1 那格被塞了值而 L2 没报 ⇒ 读出来仍是 None
-
-        「取第一格」这种写法 (T7) 会在这里红, 而在真实循环里它读到的通常是 L1 ——
-        于是报表那一栏印的其实是「编译那一步有没有听到回答」。
-        """
-        rows = [_result(level=VerificationLevel.L1_COMPILE,
-                        metrics={TRANSPORT_KEY: TRANSPORT_UNKNOWN}), _result(metrics={})]
-        self.assertIsNone(_round_transport(rows))
 
 
-class TestThroughARealRun(unittest.TestCase):
-    """真跑 Conductor + MockGPU: 注入的格子要穿过落盘边界, 而**判决不许被它动过**
-
-    为什么不直接调 `_round_transport` 就完事 (P7 那一课的原文: 「变异第一版 0 红是真逃逸 ——
-    用例都直接调 helper, 没有一条从真实循环里查过『血缘有没有这一格』」): 这一片的全部价值在
-    「conductor 真的把它写进了 result.json」, 那一格在 helper 层面绿而在线上没有, 是本仓
-    「算了没人读」那一族的正面版本。
-    """
-
-    PYTHON_MATMUL = "import numpy as np\n\ndef kernel(A, B):\n    return A @ B\n"
-    SKETCH = {"algorithm": "matmul",
-              "tiling": {"block_m": 32, "block_n": 32, "block_k": 16},
-              "memory_plan": {}, "pipeline": [], "optimization_hints": []}
-
-    class _Llm:
-        def chat(self, messages, **kw):
-            return TestThroughARealRun.PYTHON_MATMUL
-
-        def chat_json(self, messages, **kw):
-            return dict(TestThroughARealRun.SKETCH)
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-
-    def _run(self, inject_unknown_on_first_call=False):
-        c = Conductor(backend=MockGPU(), kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=TestThroughARealRun._Llm(), max_optimize_rounds=2)
-        c.store.output_dir = Path(self.tmp.name)
-        calls = []
-        orig = c.verifier._verify_function
-
-        def wrapped(*a, **kw):
-            res = orig(*a, **kw)
-            calls.append(1)
-            # 「第 1 轮那次远程执行没听到回答」—— 现场只能由执行侧的 except 产生, 这里注入的是
-            # **同一个键同一个值**, 于是链路 (verifier metrics → _round_transport → 血缘) 全真
-            if inject_unknown_on_first_call and len(calls) == 1:
-                res.metrics[TRANSPORT_KEY] = TRANSPORT_UNKNOWN
-            return res
-
-        c.verifier._verify_function = wrapped
-        inputs = {"A": np.ones((24, 16), np.float32), "B": np.ones((16, 24), np.float32)}
-        task = TaskSchema(
-            task_id="transport-case", task_type=TaskType.OPERATOR_GENERATION,
-            source=SourceSpec(kernel_type="matmul", complexity=TaskComplexity.MEDIUM),
-            target=TargetSpec(hardware="mock_gpu", dsl="python"),
-            constraints=ConstraintSpec(precision=Precision.FP32, min_speedup=5.0,
-                                       max_error=1e-3))
-        with contextlib.redirect_stdout(io.StringIO()):
-            art = c.execute(task, inputs, None, target_gflops=1.0)
-        saved = Path(art.saved_dir)
-        return json.loads((saved / "result.json").read_text(encoding="utf-8"))["iteration_history"]
-
-    def test_the_cell_survives_the_persistence_boundary(self):
-        history = self._run(inject_unknown_on_first_call=True)
-        self.assertGreaterEqual(len(history), 2, "构造前提: 这确实是跨轮的两次验证")
-        self.assertEqual(TRANSPORT_UNKNOWN, history[0][TRANSPORT_KEY])
-
-    def test_a_round_that_reported_nothing_stays_empty_in_the_saved_lineage(self):
-        """第 2 轮没人报 → 落盘是 `null`, 不是 `answered` (T8 的证人, 过的是 JSON 那道边界)"""
-        history = self._run(inject_unknown_on_first_call=True)
-        self.assertIn(TRANSPORT_KEY, history[1])
-        self.assertIsNone(history[1][TRANSPORT_KEY])
-
-    def test_the_verdict_is_unchanged(self):
-        """**本片只观测**: 那一格写成 unknown 之后, L2 该过的照样过
-
-        这一条是「先观测后判定」那句承诺的证人。哪天有人拿它去判 L2 失败 (第 2 片之后的事),
-        这里会红, 而那一次改判决需要单独的标定与真机前后对照。
-        """
-        for history in (self._run(), self._run(inject_unknown_on_first_call=True)):
-            for rec in history[:2]:
-                self.assertIs(True, rec["levels_passed"][VerificationLevel.L2_FUNCTION.value], rec)
-
-    def test_a_plain_local_run_does_not_fabricate_the_cell(self):
-        """正向对照 (不发放): 主路径上 MockGPU 从没走过远程那路 except ⇒ 每一轮这一格都该是空的
-
-        少了这条, 「conductor 每轮无条件写 answered」也能让上面三条全绿 —— 而那样这一栏
-        读起来就像「每次都听到了回答」。
-        """
-        history = self._run()
-        self.assertTrue(all(r[TRANSPORT_KEY] is None for r in history), history)
 
 
 class TestTheReportHasAReader(unittest.TestCase):

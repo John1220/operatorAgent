@@ -1,0 +1,811 @@
+{
+  "source_hash": "16912e2e769415bf1a3b9dfcf4aa1e78490791f3503dcdb8904bb9934cbdcb8f",
+  "gpu": "NVIDIA H20",
+  "torch": "2.11.0+cu130",
+  "triton": "3.6.0",
+  "transformers": "4.57.3",
+  "replay": {
+    "prefill_development": {
+      "eager": {
+        "cases": 3,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 5242880,
+        "max_abs": 0
+      },
+      "fused": {
+        "cases": 3,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 5242880,
+        "max_abs": 0
+      },
+      "agent": {
+        "cases": 3,
+        "mismatches": 70,
+        "failed": 0,
+        "elements": 5242880,
+        "max_abs": 0.015625
+      }
+    },
+    "prefill_heldout": {
+      "eager": {
+        "cases": 110,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 202375168,
+        "max_abs": 0
+      },
+      "fused": {
+        "cases": 110,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 202375168,
+        "max_abs": 0
+      },
+      "agent": {
+        "cases": 110,
+        "mismatches": 1517,
+        "failed": 11,
+        "elements": 202375168,
+        "max_abs": 1.0
+      }
+    },
+    "decode_development": {
+      "eager": {
+        "cases": 3,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 5120,
+        "max_abs": 0
+      },
+      "fused": {
+        "cases": 3,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 5120,
+        "max_abs": 0
+      },
+      "agent": {
+        "cases": 3,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 5120,
+        "max_abs": 0
+      }
+    },
+    "decode_heldout": {
+      "eager": {
+        "cases": 110,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 197632,
+        "max_abs": 0
+      },
+      "fused": {
+        "cases": 110,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 197632,
+        "max_abs": 0
+      },
+      "agent": {
+        "cases": 110,
+        "mismatches": 0,
+        "failed": 0,
+        "elements": 197632,
+        "max_abs": 0
+      }
+    }
+  },
+  "results": {
+    "128": {
+      "sdpa": {
+        "manual": {
+          "different_logits": 0,
+          "max_abs": 0.0,
+          "different_tokens": 0
+        },
+        "agent": {
+          "different_logits": 4583444,
+          "max_abs": 1.5,
+          "different_tokens": 0
+        }
+      },
+      "math_sdpa": {
+        "manual": {
+          "different_logits": 0,
+          "max_abs": 0.0,
+          "different_tokens": 0
+        },
+        "agent": {
+          "different_logits": 4560973,
+          "max_abs": 3.625,
+          "different_tokens": 0
+        }
+      },
+      "summary": {
+        "prefill": {
+          "median_ms": {
+            "native": 16.47181063890457,
+            "manual": 12.909728568047285,
+            "agent": 13.520825421437621
+          },
+          "manual_vs_native": {
+            "reduction_pct": 21.81161779548549,
+            "wins": 12
+          },
+          "agent_vs_native": {
+            "reduction_pct": 17.941333215284665,
+            "wins": 12
+          },
+          "agent_vs_manual": {
+            "reduction_pct": -4.532935108536728,
+            "wins": 0
+          }
+        },
+        "decode": {
+          "median_ms": {
+            "native": 15.187443845206872,
+            "manual": 11.430979619035497,
+            "agent": 12.00973803497618
+          },
+          "manual_vs_native": {
+            "reduction_pct": 24.660867671967587,
+            "wins": 12
+          },
+          "agent_vs_native": {
+            "reduction_pct": 20.91899758543596,
+            "wins": 12
+          },
+          "agent_vs_manual": {
+            "reduction_pct": -4.926550428815146,
+            "wins": 0
+          }
+        }
+      },
+      "pairs": [
+        {
+          "native": {
+            "prefill": 16.47232612594962,
+            "decode": 15.168548125075176
+          },
+          "manual": {
+            "prefill": 12.873262166976929,
+            "decode": 11.421457369579002
+          },
+          "agent": {
+            "prefill": 13.38118501007557,
+            "decode": 11.992654151981696
+          }
+        },
+        {
+          "native": {
+            "prefill": 16.455218195915222,
+            "decode": 15.150247971178032
+          },
+          "agent": {
+            "prefill": 13.322276063263416,
+            "decode": 12.022945345961489
+          },
+          "manual": {
+            "prefill": 12.85857381299138,
+            "decode": 11.420786293456331
+          }
+        },
+        {
+          "manual": {
+            "prefill": 12.761854100972414,
+            "decode": 11.43113111902494
+          },
+          "native": {
+            "prefill": 16.471295151859522,
+            "decode": 15.179630121565424
+          },
+          "agent": {
+            "prefill": 13.523244764655828,
+            "decode": 11.964684133999981
+          }
+        },
+        {
+          "manual": {
+            "prefill": 12.83451309427619,
+            "decode": 11.46660596714355
+          },
+          "agent": {
+            "prefill": 13.399824034422636,
+            "decode": 12.150955342804082
+          },
+          "native": {
+            "prefill": 16.66762726381421,
+            "decode": 15.17775424872525
+          }
+        },
+        {
+          "agent": {
+            "prefill": 13.818792998790741,
+            "decode": 12.017367480439134
+          },
+          "native": {
+            "prefill": 16.797180753201246,
+            "decode": 15.205344810965471
+          },
+          "manual": {
+            "prefill": 13.156042899936438,
+            "decode": 11.425671793404035
+          }
+        },
+        {
+          "agent": {
+            "prefill": 13.443459756672382,
+            "decode": 12.01718112861272
+          },
+          "manual": {
+            "prefill": 13.038626872003078,
+            "decode": 11.505974252941087
+          },
+          "native": {
+            "prefill": 16.560945194214582,
+            "decode": 15.291078336304054
+          }
+        },
+        {
+          "native": {
+            "prefill": 16.43331814557314,
+            "decode": 15.275395096978173
+          },
+          "manual": {
+            "prefill": 13.088084757328033,
+            "decode": 11.620656034210697
+          },
+          "agent": {
+            "prefill": 13.681696727871895,
+            "decode": 11.968259728746489
+          }
+        },
+        {
+          "native": {
+            "prefill": 16.423014923930168,
+            "decode": 15.212697588140145
+          },
+          "agent": {
+            "prefill": 13.533188961446285,
+            "decode": 12.037700653309003
+          },
+          "manual": {
+            "prefill": 12.946659233421087,
+            "decode": 11.403941243770532
+          }
+        },
+        {
+          "manual": {
+            "prefill": 12.839424889534712,
+            "decode": 11.395602123229764
+          },
+          "native": {
+            "prefill": 16.433287877589464,
+            "decode": 15.119037750991993
+          },
+          "agent": {
+            "prefill": 13.81519390270114,
+            "decode": 11.97080806014128
+          }
+        },
+        {
+          "manual": {
+            "prefill": 12.893788050860167,
+            "decode": 11.430828119046055
+          },
+          "agent": {
+            "prefill": 13.518406078219414,
+            "decode": 11.972101347055286
+          },
+          "native": {
+            "prefill": 16.482756938785315,
+            "decode": 15.285786168533377
+          }
+        },
+        {
+          "agent": {
+            "prefill": 13.888964895159006,
+            "decode": 12.002294941339642
+          },
+          "native": {
+            "prefill": 16.77493518218398,
+            "decode": 15.172060186159797
+          },
+          "manual": {
+            "prefill": 13.061101082712412,
+            "decode": 11.446890013758093
+          }
+        },
+        {
+          "agent": {
+            "prefill": 13.485387433320284,
+            "decode": 12.019352667266503
+          },
+          "manual": {
+            "prefill": 12.925669085234404,
+            "decode": 11.488920121337287
+          },
+          "native": {
+            "prefill": 16.461313236504793,
+            "decode": 15.19525756884832
+          }
+        }
+      ]
+    },
+    "1024": {
+      "sdpa": {
+        "manual": {
+          "different_logits": 3371522,
+          "max_abs": 0.4375,
+          "different_tokens": 0
+        },
+        "agent": {
+          "different_logits": 4583213,
+          "max_abs": 11.5703125,
+          "different_tokens": 0
+        }
+      },
+      "math_sdpa": {
+        "manual": {
+          "different_logits": 0,
+          "max_abs": 0.0,
+          "different_tokens": 0
+        },
+        "agent": {
+          "different_logits": 4635299,
+          "max_abs": 6.66796875,
+          "different_tokens": 0
+        }
+      },
+      "summary": {
+        "prefill": {
+          "median_ms": {
+            "native": 34.47094396688044,
+            "manual": 29.636573046445847,
+            "agent": 29.934053774923086
+          },
+          "manual_vs_native": {
+            "reduction_pct": 13.987340726011116,
+            "wins": 12
+          },
+          "agent_vs_native": {
+            "reduction_pct": 13.124052669287606,
+            "wins": 12
+          },
+          "agent_vs_manual": {
+            "reduction_pct": -0.9710258138146521,
+            "wins": 0
+          }
+        },
+        "decode": {
+          "median_ms": {
+            "native": 15.283506756532006,
+            "manual": 11.659461189992726,
+            "agent": 12.261716954526491
+          },
+          "manual_vs_native": {
+            "reduction_pct": 23.672620939952274,
+            "wins": 12
+          },
+          "agent_vs_native": {
+            "reduction_pct": 19.703554051559536,
+            "wins": 12
+          },
+          "agent_vs_manual": {
+            "reduction_pct": -5.304630849108472,
+            "wins": 0
+          }
+        }
+      },
+      "pairs": [
+        {
+          "native": {
+            "prefill": 34.48032587766647,
+            "decode": 15.386521961772814
+          },
+          "manual": {
+            "prefill": 29.72847083583474,
+            "decode": 11.760854467866011
+          },
+          "agent": {
+            "prefill": 29.938581865280867,
+            "decode": 12.390898249577731
+          }
+        },
+        {
+          "native": {
+            "prefill": 34.49129778891802,
+            "decode": 15.411274711368605
+          },
+          "agent": {
+            "prefill": 30.203918926417828,
+            "decode": 12.328540440648794
+          },
+          "manual": {
+            "prefill": 29.682233929634094,
+            "decode": 11.646656348602846
+          }
+        },
+        {
+          "manual": {
+            "prefill": 29.675766360014677,
+            "decode": 11.632341964286752
+          },
+          "native": {
+            "prefill": 34.51948892325163,
+            "decode": 15.328961482737213
+          },
+          "agent": {
+            "prefill": 29.895509127527475,
+            "decode": 12.332006153883412
+          }
+        },
+        {
+          "manual": {
+            "prefill": 29.659247025847435,
+            "decode": 11.66779300547205
+          },
+          "agent": {
+            "prefill": 29.876734130084515,
+            "decode": 12.20189206651412
+          },
+          "native": {
+            "prefill": 34.46156205609441,
+            "decode": 15.297585356165655
+          }
+        },
+        {
+          "agent": {
+            "prefill": 29.949245043098927,
+            "decode": 12.229422907694243
+          },
+          "native": {
+            "prefill": 34.4248958863318,
+            "decode": 15.225590905174613
+          },
+          "manual": {
+            "prefill": 29.67929281294346,
+            "decode": 11.574693591683172
+          }
+        },
+        {
+          "agent": {
+            "prefill": 29.897885862737894,
+            "decode": 12.137267665821128
+          },
+          "manual": {
+            "prefill": 29.579881113022566,
+            "decode": 11.663453507935628
+          },
+          "native": {
+            "prefill": 34.445445984601974,
+            "decode": 15.159678005147725
+          }
+        },
+        {
+          "native": {
+            "prefill": 34.49724800884724,
+            "decode": 15.18441278312821
+          },
+          "manual": {
+            "prefill": 29.63041700422764,
+            "decode": 11.593381932470948
+          },
+          "agent": {
+            "prefill": 29.847417026758194,
+            "decode": 12.211499371915124
+          }
+        },
+        {
+          "native": {
+            "prefill": 34.3931820243597,
+            "decode": 15.214581377222203
+          },
+          "agent": {
+            "prefill": 29.95563391596079,
+            "decode": 12.322664508246817
+          },
+          "manual": {
+            "prefill": 29.631740879267454,
+            "decode": 11.706581251928583
+          }
+        },
+        {
+          "manual": {
+            "prefill": 29.597618617117405,
+            "decode": 11.72981524723582
+          },
+          "native": {
+            "prefill": 34.50188413262367,
+            "decode": 15.36809561366681
+          },
+          "agent": {
+            "prefill": 29.99037690460682,
+            "decode": 12.348870470304973
+          }
+        },
+        {
+          "manual": {
+            "prefill": 29.63970322161913,
+            "decode": 11.707281999406405
+          },
+          "agent": {
+            "prefill": 29.929525684565306,
+            "decode": 12.158591649495065
+          },
+          "native": {
+            "prefill": 34.40482588484883,
+            "decode": 15.269428156898357
+          }
+        },
+        {
+          "agent": {
+            "prefill": 30.169055331498384,
+            "decode": 12.29401100135874
+          },
+          "native": {
+            "prefill": 34.55166006460786,
+            "decode": 15.315557160647586
+          },
+          "manual": {
+            "prefill": 29.633442871272564,
+            "decode": 11.655468872049823
+          }
+        },
+        {
+          "agent": {
+            "prefill": 29.882738832384348,
+            "decode": 12.188816530397162
+          },
+          "manual": {
+            "prefill": 29.59735132753849,
+            "decode": 11.619607554166578
+          },
+          "native": {
+            "prefill": 34.431933891028166,
+            "decode": 15.22305718390271
+          }
+        }
+      ]
+    },
+    "4096": {
+      "sdpa": {
+        "manual": {
+          "different_logits": 3982311,
+          "max_abs": 1.0,
+          "different_tokens": 0
+        },
+        "agent": {
+          "different_logits": 4681044,
+          "max_abs": 4.1875,
+          "different_tokens": 0
+        }
+      },
+      "math_sdpa": {
+        "manual": {
+          "different_logits": 0,
+          "max_abs": 0.0,
+          "different_tokens": 0
+        },
+        "agent": {
+          "different_logits": 4594262,
+          "max_abs": 4.625,
+          "different_tokens": 0
+        }
+      },
+      "summary": {
+        "prefill": {
+          "median_ms": {
+            "native": 132.94245791621506,
+            "manual": 117.60153365321457,
+            "agent": 119.05412445776165
+          },
+          "manual_vs_native": {
+            "reduction_pct": 11.507326535810453,
+            "wins": 12
+          },
+          "agent_vs_native": {
+            "reduction_pct": 10.458844839260777,
+            "wins": 12
+          },
+          "agent_vs_manual": {
+            "reduction_pct": -1.207771400968971,
+            "wins": 0
+          }
+        },
+        "decode": {
+          "median_ms": {
+            "native": 15.223951821099035,
+            "manual": 11.675986839691177,
+            "agent": 12.286602672247682
+          },
+          "manual_vs_native": {
+            "reduction_pct": 23.235950905592667,
+            "wins": 12
+          },
+          "agent_vs_native": {
+            "reduction_pct": 19.42057832737012,
+            "wins": 12
+          },
+          "agent_vs_manual": {
+            "reduction_pct": -5.085807500786954,
+            "wins": 0
+          }
+        }
+      },
+      "pairs": [
+        {
+          "native": {
+            "prefill": 132.82028399407864,
+            "decode": 15.202224094537087
+          },
+          "manual": {
+            "prefill": 117.58812796324492,
+            "decode": 11.680868366966024
+          },
+          "agent": {
+            "prefill": 119.09417528659105,
+            "decode": 12.293347434024327
+          }
+        },
+        {
+          "native": {
+            "prefill": 132.9347025603056,
+            "decode": 15.244054782669991
+          },
+          "agent": {
+            "prefill": 119.02682622894645,
+            "decode": 12.202346755657345
+          },
+          "manual": {
+            "prefill": 117.71986307576299,
+            "decode": 11.681106319883838
+          }
+        },
+        {
+          "manual": {
+            "prefill": 117.57257021963596,
+            "decode": 11.66873071633745
+          },
+          "native": {
+            "prefill": 132.91477924212813,
+            "decode": 15.172903818893246
+          },
+          "agent": {
+            "prefill": 119.14554098621011,
+            "decode": 12.214632442919537
+          }
+        },
+        {
+          "manual": {
+            "prefill": 117.56573477759957,
+            "decode": 11.795236598118208
+          },
+          "agent": {
+            "prefill": 119.20834798365831,
+            "decode": 12.314015562878922
+          },
+          "native": {
+            "prefill": 132.98475416377187,
+            "decode": 15.27876676118467
+          }
+        },
+        {
+          "agent": {
+            "prefill": 118.95457468926907,
+            "decode": 12.361753440927714
+          },
+          "native": {
+            "prefill": 132.84409325569868,
+            "decode": 15.344162864494137
+          },
+          "manual": {
+            "prefill": 117.61493934318423,
+            "decode": 11.641294244327582
+          }
+        },
+        {
+          "agent": {
+            "prefill": 119.08670980483294,
+            "decode": 12.314396182773635
+          },
+          "manual": {
+            "prefill": 117.55916802212596,
+            "decode": 11.683248536428437
+          },
+          "native": {
+            "prefill": 133.07030638679862,
+            "decode": 15.200015128357336
+          }
+        },
+        {
+          "native": {
+            "prefill": 132.94617598876357,
+            "decode": 15.234955993946642
+          },
+          "manual": {
+            "prefill": 117.7292331121862,
+            "decode": 11.650550630292855
+          },
+          "agent": {
+            "prefill": 118.93990403041244,
+            "decode": 12.279857910471037
+          }
+        },
+        {
+          "native": {
+            "prefill": 133.04763613268733,
+            "decode": 15.205984716885723
+          },
+          "agent": {
+            "prefill": 119.00456110015512,
+            "decode": 12.403895030729473
+          },
+          "manual": {
+            "prefill": 117.73557588458061,
+            "decode": 11.749912286177278
+          }
+        },
+        {
+          "manual": {
+            "prefill": 117.58045898750424,
+            "decode": 11.740836678654887
+          },
+          "native": {
+            "prefill": 132.91936879977584,
+            "decode": 15.153497544815764
+          },
+          "agent": {
+            "prefill": 119.08142268657684,
+            "decode": 12.171676935395226
+          }
+        },
+        {
+          "manual": {
+            "prefill": 117.56292870268226,
+            "decode": 11.667041224427521
+          },
+          "agent": {
+            "prefill": 119.09092823043466,
+            "decode": 12.242013690411113
+          },
+          "native": {
+            "prefill": 132.93873984366655,
+            "decode": 15.21294764825143
+          }
+        },
+        {
+          "agent": {
+            "prefill": 118.99799900129437,
+            "decode": 12.197454940178432
+          },
+          "native": {
+            "prefill": 132.9615730792284,
+            "decode": 15.314807096729055
+          },
+          "manual": {
+            "prefill": 117.71523114293814,
+            "decode": 11.635492963250726
+          }
+        },
+        {
+          "agent": {
+            "prefill": 118.9942890778184,
+            "decode": 12.383407694869675
+          },
+          "manual": {
+            "prefill": 117.6782208494842,
+            "decode": 11.67110531241633
+          },
+          "native": {
+            "prefill": 132.97867821529508,
+            "decode": 15.236798601108603
+          }
+        }
+      ]
+    }
+  }
+}

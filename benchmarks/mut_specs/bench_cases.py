@@ -29,7 +29,6 @@ from benchmarks.calibration.mutation_calibrate import Row  # noqa: E402
 FILES = {
     "bc": "operator_agent/decide/bench_cases.py",
     "ct": "operator_agent/core/contract.py",
-    "co": "operator_agent/app/conductor.py",
 }
 
 TARGETS = ["tests/unit/test_bench_cases.py"]
@@ -103,24 +102,6 @@ ROWS = [
         '        if False:\n            raise ContractError(',
         "**具体输入**: 任务同时声明 `shapes=((32,32,32),)` 与 `cases=(16x16 那条,)` ⇒ 变异后"
         " 32x32 那条派生结果被**丢掉**（两处只有一个真相来源）⇒ `test_two_sources_must_agree` 红"),
-    Row("M13 契约驱动那条路其实没走契约", "co",
-        '        return [c.materialize() for c in contract.cases], "contract", declared_cases',
-        '        return [c.materialize() for c in contract.cases], "caller", declared_cases',
-        "**具体输入**: 不传输入、契约声明了 case 的那次 run ⇒ 变异后产物说「输入是调用方给的」"
-        " ⇒ `test_the_inputs_come_from_the_contract` / `test_the_report_says_where_the_inputs_came_from`"
-        " 红。来源那一格是这一片唯一的可观测差别（值可以一样，来源不能混）"),
-    Row("M14 没有输入也开工", "co",
-        '        if not declared_cases:\n            raise ValueError(\n                "没有输入，契约也没声明 cases ⇒ 没有 case 可评（不拿别的输入凑）: "\n                "要么显式传 test_inputs，要么在任务里声明 shapes/cases")\n        return [c.materialize() for c in contract.cases], "contract", declared_cases',
-        '        if not declared_cases:\n            return [{}], "", ()\n        return [c.materialize() for c in contract.cases], "contract", declared_cases',
-        "**具体输入**: 既没传输入、契约也没声明 case ⇒ 变异后拿一组空输入开工（崩在更深处）⇒"
-        " `test_no_inputs_and_no_declared_cases_is_refused` 红。一句说得清的拒绝胜过深处的"
-        " `TypeError`"),
-    Row("M15 对账恒报「对上了」", "co",
-        '                    artifact.benchmark_data["case_match"] = bool(\n                        evaluated and evaluated <= set(declared_cases))',
-        '                    artifact.benchmark_data["case_match"] = True',
-        "**具体输入**: 契约声明了 16/32 两条，调用方却给了 8x8 那组 ⇒ 变异后报 True ⇒"
-        " `test_caller_inputs_are_reconciled_with_the_declaration` 与报告那条红。"
-        " 「评的不是契约说的那条」必须看得见"),
     Row("M16 审计名与声明顺序污染判据", "bc",
         '        return {"seed": int(self.seed),\n                "tensors": [t.to_dict() for t in\n                            sorted(self.tensors, key=lambda t: t.name)]}',
         '        return {"name": self.name, "seed": int(self.seed),\n                "tensors": [t.to_dict() for t in self.tensors]}',
@@ -128,3 +109,6 @@ ROWS = [
         " 一个字？没有）⇒ `test_the_audit_name_is_not_part_of_the_judgement` 与"
         " `test_the_declaration_is_canonical` 红"),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 co 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

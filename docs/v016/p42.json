@@ -1,0 +1,908 @@
+{
+  "cap": 53967,
+  "used": 29260,
+  "remaining": 24707,
+  "billing": [
+    {
+      "key": "turn1",
+      "prompt_hash": "621795920f297612931dfaac7469458e410093ddf88f563e5f45564225c4f23c",
+      "usage": {
+        "inputTokens": 3593,
+        "outputTokens": 3114,
+        "totalTokens": 6707
+      },
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 8192,
+        "bound": 20690
+      }
+    },
+    {
+      "key": "turn2_truncated",
+      "prompt_hash": "51b4ea8151a02d657af8bd6c07c44c1b8631c980f24fd44fe609c66f7affd8b9",
+      "usage": {
+        "inputTokens": 3941,
+        "outputTokens": 8192,
+        "totalTokens": 12133
+      },
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 8192,
+        "bound": 21857
+      }
+    },
+    {
+      "key": "turn2",
+      "prompt_hash": "f4cabc4d72c00088dee9b25e8066cff9395d138c4d7c9ffada4e510fcffc44db",
+      "usage": {
+        "inputTokens": 3967,
+        "outputTokens": 6453,
+        "totalTokens": 10420
+      },
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 8192,
+        "bound": 21996
+      }
+    }
+  ],
+  "trials": [
+    {
+      "key": "turn1",
+      "evidence": {
+        "bottleneck": {
+          "attainment_key": "gflops_utilization_pct",
+          "attainment_pct": 81.7,
+          "binding": "compute_bound",
+          "evidence": {
+            "bound_type": "compute",
+            "compute_used": "fp16_tensor_core",
+            "launch_dominance": 0.0175,
+            "launch_floor_us": 20.24
+          }
+        },
+        "hardware": {
+          "experiments": [
+            {
+              "change": "reduce tile area or stages separately",
+              "check": "resident block ceiling and warps_pct rise without excess local traffic",
+              "reason": "resident_block_limit"
+            },
+            {
+              "change": "vary tile reuse independently",
+              "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3",
+              "reason": "test_memory_reuse"
+            }
+          ],
+          "grid_underfilled": false,
+          "limiting_resources": [
+            "registers",
+            "shared_memory"
+          ],
+          "shared_memory_budget": {
+            "additional_bytes_per_block": 68608,
+            "capacity_bytes_per_sm": 233472,
+            "max_bytes_per_block": 233472,
+            "rule": "Exceeding this per-block bound prevents the current block count. Staying below it does not guarantee residency. Check compiled resource usage.",
+            "target_blocks_per_sm": 1
+          },
+          "status": "observed",
+          "unavailable": []
+        },
+        "measured": {
+          "median_time_ms": 1.1368,
+          "speedup_vs_baseline": 0.9166
+        },
+        "ncu": {
+          "sm_throughput_pct": 84.3,
+          "tensor_active_pct": 21.07,
+          "warps_pct": 12.49,
+          "long_scoreboard_pct": 7.7,
+          "registers_per_thread": 246,
+          "shared_memory_bytes_per_block": 164864.0,
+          "l2_read_bytes": 1010525216.0,
+          "dram_read_bytes": 46116352.0,
+          "occupancy_limit_blocks_per_sm": 1,
+          "grid_blocks": 512,
+          "block_threads": 256,
+          "sm_count": 78,
+          "local_store_sectors": 0.0,
+          "local_load_sectors": 0.0,
+          "l2_hit_pct": 91.16
+        },
+        "resource_limits": {
+          "barriers": 32,
+          "blocks": 32,
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 8
+        }
+      },
+      "proposal": {
+        "hypothesis": "Only one 8-warp CTA is resident per SM, so raising warps per CTA should hide latency and increase tensor-core utilization.",
+        "change": "Increase num_warps from 8 to 16 while keeping tiling and staging fixed.",
+        "metric": "warps_pct",
+        "direction": "increase",
+        "edits": [
+          [
+            "num_warps=8",
+            "num_warps=16"
+          ]
+        ]
+      },
+      "source_hash": "2f20c0e19ee71d775912ae9af89e93e7396a68ccb717f1a8c1832457a8df74ab"
+    },
+    {
+      "key": "turn2",
+      "evidence": {
+        "bottleneck": {
+          "attainment_key": "gflops_utilization_pct",
+          "attainment_pct": 81.7,
+          "binding": "compute_bound",
+          "evidence": {
+            "bound_type": "compute",
+            "compute_used": "fp16_tensor_core",
+            "launch_dominance": 0.0175,
+            "launch_floor_us": 20.24
+          }
+        },
+        "hardware": {
+          "experiments": [
+            {
+              "change": "reduce tile area or stages separately",
+              "check": "resident block ceiling and warps_pct rise without excess local traffic",
+              "reason": "resident_block_limit"
+            },
+            {
+              "change": "vary tile reuse independently",
+              "check": "lower DRAM bytes and long_scoreboard_pct, then check independent L3",
+              "reason": "test_memory_reuse"
+            }
+          ],
+          "grid_underfilled": false,
+          "limiting_resources": [
+            "registers",
+            "shared_memory"
+          ],
+          "shared_memory_budget": {
+            "additional_bytes_per_block": 68608,
+            "capacity_bytes_per_sm": 233472,
+            "max_bytes_per_block": 233472,
+            "rule": "Exceeding this per-block bound prevents the current block count. Staying below it does not guarantee residency. Check compiled resource usage.",
+            "target_blocks_per_sm": 1
+          },
+          "status": "observed",
+          "unavailable": []
+        },
+        "measured": {
+          "median_time_ms": 1.1368,
+          "speedup_vs_baseline": 0.9166
+        },
+        "ncu": {
+          "sm_throughput_pct": 84.3,
+          "tensor_active_pct": 21.07,
+          "warps_pct": 12.49,
+          "long_scoreboard_pct": 7.7,
+          "registers_per_thread": 246,
+          "shared_memory_bytes_per_block": 164864.0,
+          "l2_read_bytes": 1010525216.0,
+          "dram_read_bytes": 46116352.0,
+          "occupancy_limit_blocks_per_sm": 1,
+          "grid_blocks": 512,
+          "block_threads": 256,
+          "sm_count": 78,
+          "local_store_sectors": 0.0,
+          "local_load_sectors": 0.0,
+          "l2_hit_pct": 91.16
+        },
+        "resource_limits": {
+          "barriers": 32,
+          "blocks": 32,
+          "registers": 1,
+          "shared_memory": 1,
+          "warps": 8
+        },
+        "prior_attempt": {
+          "change": "Increase num_warps from 8 to 16 while keeping tiling and staging fixed.",
+          "timing": {
+            "child_ms": 1.770912,
+            "latency_reduction_pct": -55.780436,
+            "outcome": "slower",
+            "parent_ms": 1.1368,
+            "throughput_band_pct": 0.1
+          },
+          "counters": {
+            "block_threads": 512,
+            "dram_throughput_pct": 0.79,
+            "grid_blocks": 512,
+            "kernel": "_attn_fwd",
+            "l2_hit_pct": 95.37,
+            "local_load_sectors": 12582912.0,
+            "local_store_sectors": 11632640.0,
+            "long_scoreboard_pct": 4.55,
+            "occupancy_limit_blocks_per_sm": 1,
+            "registers_per_thread": 128,
+            "shared_memory_bytes_per_block": 164864.0,
+            "sm_count": 78,
+            "sm_throughput_pct": 81.38,
+            "tensor_active_pct": 20.35,
+            "warps_pct": 24.98
+          },
+          "revision": {
+            "after": 24.98,
+            "before": 12.49,
+            "child_round": 2,
+            "counter_check": "supported",
+            "direction": "increase",
+            "experiment_id": "e6760b7866c24454afbb49b0652ec752",
+            "l3": "slower",
+            "latency_reduction_pct": -55.780436,
+            "metric": "warps_pct",
+            "parent_round": 1,
+            "rule": "The predicted counter moved but independent L3 showed no gain. Deprioritize this specific explanation for this workload. Test a different bottleneck with one change. A tie does not rule it out."
+          }
+        }
+      },
+      "proposal": {
+        "hypothesis": "64x64 tiles cut per-block registers and shared memory enough to allow 2 resident blocks/SM, doubling warp occupancy to hide tensor-core and softmax latency.",
+        "change": "Halve BLOCK_M and BLOCK_N from 128 to 64 in the launch config with one tiling edit.",
+        "metric": "occupancy_limit_blocks_per_sm",
+        "direction": "increase",
+        "edits": [
+          [
+            "BLOCK_M = 128\n    BLOCK_N = 128",
+            "BLOCK_M = 64\n    BLOCK_N = 64"
+          ]
+        ]
+      },
+      "source_hash": "1258d2d2510577169d7b5603b2de52c72b29ab7bddf7d67f0ef0a514b7b78a9c"
+    }
+  ],
+  "scores": [
+    {
+      "stage": "base",
+      "source_hash": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "validity": "valid",
+      "ms": 1.1368,
+      "speedup": 0.9166
+    },
+    {
+      "stage": "child1",
+      "source_hash": "2f20c0e19ee71d775912ae9af89e93e7396a68ccb717f1a8c1832457a8df74ab",
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "validity": "valid",
+      "ms": 1.770912,
+      "speedup": 0.5882
+    },
+    {
+      "stage": "child2",
+      "source_hash": "1258d2d2510577169d7b5603b2de52c72b29ab7bddf7d67f0ef0a514b7b78a9c",
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "validity": "valid",
+      "ms": 1.60336,
+      "speedup": 0.6485
+    },
+    {
+      "stage": "final",
+      "source_hash": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "validity": "valid",
+      "ms": 1.136864,
+      "speedup": 0.9163
+    }
+  ],
+  "comparison": {
+    "counters": {
+      "comparable": true,
+      "delta": {
+        "block_threads": {
+          "after": 512,
+          "before": 256,
+          "change": 256,
+          "relative_pct": 100.0
+        },
+        "dram_read_bytes": {
+          "after": 46264576.0,
+          "before": 46116352.0,
+          "change": 148224.0,
+          "relative_pct": 0.321413
+        },
+        "dram_throughput_pct": {
+          "after": 0.79,
+          "before": 1.22,
+          "change": -0.43,
+          "relative_pct": -35.245902
+        },
+        "dram_write_bytes": {
+          "after": 9841664.0,
+          "before": 9298432.0,
+          "change": 543232.0,
+          "relative_pct": 5.842189
+        },
+        "grid_blocks": {
+          "after": 512,
+          "before": 512,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "l2_hit_pct": {
+          "after": 95.37,
+          "before": 91.16,
+          "change": 4.21,
+          "relative_pct": 4.618254
+        },
+        "l2_read_bytes": {
+          "after": 858365248.0,
+          "before": 1010525216.0,
+          "change": -152159968.0,
+          "relative_pct": -15.057513
+        },
+        "l2_write_bytes": {
+          "after": 580832928.0,
+          "before": 25227168.0,
+          "change": 555605760.0,
+          "relative_pct": 2202.410354
+        },
+        "local_load_sectors": {
+          "after": 12582912.0,
+          "before": 0.0,
+          "change": 12582912.0,
+          "relative_pct": null
+        },
+        "local_store_sectors": {
+          "after": 11632640.0,
+          "before": 0.0,
+          "change": 11632640.0,
+          "relative_pct": null
+        },
+        "long_scoreboard_pct": {
+          "after": 4.55,
+          "before": 7.7,
+          "change": -3.15,
+          "relative_pct": -40.909091
+        },
+        "occupancy_limit_blocks_per_sm": {
+          "after": 1,
+          "before": 1,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "registers_limit_blocks_per_sm": {
+          "after": 1,
+          "before": 1,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "registers_per_thread": {
+          "after": 128,
+          "before": 246,
+          "change": -118,
+          "relative_pct": -47.96748
+        },
+        "shared_memory_bytes_per_block": {
+          "after": 164864.0,
+          "before": 164864.0,
+          "change": 0.0,
+          "relative_pct": 0.0
+        },
+        "shared_memory_limit_blocks_per_sm": {
+          "after": 1,
+          "before": 1,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "sm_count": {
+          "after": 78,
+          "before": 78,
+          "change": 0,
+          "relative_pct": 0.0
+        },
+        "sm_throughput_pct": {
+          "after": 81.38,
+          "before": 84.3,
+          "change": -2.92,
+          "relative_pct": -3.46382
+        },
+        "tensor_active_pct": {
+          "after": 20.35,
+          "before": 21.07,
+          "change": -0.72,
+          "relative_pct": -3.417181
+        },
+        "warps_pct": {
+          "after": 24.98,
+          "before": 12.49,
+          "change": 12.49,
+          "relative_pct": 100.0
+        }
+      },
+      "hypothesis": "supported",
+      "prediction": {
+        "direction": "increase",
+        "metric": "warps_pct"
+      },
+      "reasons": [],
+      "scope": "single_kernel",
+      "unavailable": []
+    },
+    "experiment_id": "e6760b7866c24454afbb49b0652ec752",
+    "l3": {
+      "child_ms": 1.770912,
+      "latency_reduction_pct": -55.780436,
+      "outcome": "slower",
+      "parent_ms": 1.1368,
+      "throughput_band_pct": 0.1
+    },
+    "observations": [
+      {
+        "profile_id": 1,
+        "receipt_sha256": "8a7370705b7b5c70f1e28897b08d44dabdb1bed5a55bf2a345249f91e01e4c0d",
+        "source_hash": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+        "verification_round": 1
+      },
+      {
+        "profile_id": 2,
+        "receipt_sha256": "b6ee0dafec02c177bac404d4fd7710db68cf2d22e5945c548d467da44e6dc2ea",
+        "source_hash": "2f20c0e19ee71d775912ae9af89e93e7396a68ccb717f1a8c1832457a8df74ab",
+        "verification_round": 2
+      }
+    ],
+    "schema": "operator-profile-comparison-v1"
+  },
+  "timing": [
+    {
+      "name": "turn1",
+      "length": 4096,
+      "causal": false,
+      "sessions": [
+        {
+          "base_us": 1137.3459994792938,
+          "candidate_us": 1768.202006816864,
+          "saved_pct": -55.44683737671404,
+          "p10": -55.60586306337319,
+          "p90": -54.99249439943351
+        },
+        {
+          "base_us": 1137.2850239276886,
+          "candidate_us": 1767.9629921913147,
+          "saved_pct": -55.43955313212271,
+          "p10": -55.54940034639367,
+          "p90": -54.61743042540478
+        },
+        {
+          "base_us": 1138.1910145282745,
+          "candidate_us": 1768.513023853302,
+          "saved_pct": -55.382876104380856,
+          "p10": -55.54984864888536,
+          "p90": -55.133272186543024
+        }
+      ],
+      "saved_pct": -55.43955313212271
+    },
+    {
+      "name": "turn2",
+      "length": 4096,
+      "causal": false,
+      "sessions": [
+        {
+          "base_us": 1137.2450292110443,
+          "candidate_us": 1603.9319932460785,
+          "saved_pct": -41.04056126236534,
+          "p10": -41.19942211993312,
+          "p90": -40.60095595132321
+        },
+        {
+          "base_us": 1136.86603307724,
+          "candidate_us": 1603.653997182846,
+          "saved_pct": -41.05770957135253,
+          "p10": -41.37737133335315,
+          "p90": -40.8216364925823
+        },
+        {
+          "base_us": 1136.8130147457123,
+          "candidate_us": 1603.4229695796967,
+          "saved_pct": -41.044701274576354,
+          "p10": -41.13015039513629,
+          "p90": -40.95860262393091
+        }
+      ],
+      "saved_pct": -41.044701274576354
+    },
+    {
+      "name": "turn1",
+      "length": 4096,
+      "causal": true,
+      "sessions": [
+        {
+          "base_us": 664.217010140419,
+          "candidate_us": 1039.332002401352,
+          "saved_pct": -56.499524186908225,
+          "p10": -56.82027920064551,
+          "p90": -56.17437955118853
+        },
+        {
+          "base_us": 666.2960052490234,
+          "candidate_us": 1040.3509736061096,
+          "saved_pct": -56.23723006850163,
+          "p10": -56.580860886014285,
+          "p90": -55.904056446067884
+        },
+        {
+          "base_us": 663.3110195398331,
+          "candidate_us": 1039.4159853458405,
+          "saved_pct": -56.66135011872711,
+          "p10": -56.84071989068972,
+          "p90": -56.07846820942641
+        }
+      ],
+      "saved_pct": -56.499524186908225
+    },
+    {
+      "name": "turn2",
+      "length": 4096,
+      "causal": true,
+      "sessions": [
+        {
+          "base_us": 664.1140133142471,
+          "candidate_us": 895.5529928207397,
+          "saved_pct": -34.98676937092365,
+          "p10": -35.9478325776568,
+          "p90": -34.2325027122508
+        },
+        {
+          "base_us": 664.4139885902405,
+          "candidate_us": 896.8360126018524,
+          "saved_pct": -35.00920019670153,
+          "p10": -35.92637983623845,
+          "p90": -33.683610399641964
+        },
+        {
+          "base_us": 663.6330038309097,
+          "candidate_us": 894.78799700737,
+          "saved_pct": -34.932246876160825,
+          "p10": -35.56036356388877,
+          "p90": -33.98914395981679
+        }
+      ],
+      "saved_pct": -34.98676937092365
+    },
+    {
+      "name": "turn1",
+      "length": 2048,
+      "causal": false,
+      "sessions": [
+        {
+          "base_us": 334.4310000538826,
+          "candidate_us": 512.784019112587,
+          "saved_pct": -53.33965859457486,
+          "p10": -53.85046708908618,
+          "p90": -53.121476831650725
+        },
+        {
+          "base_us": 333.56600254774094,
+          "candidate_us": 512.2184902429581,
+          "saved_pct": -53.56229779655365,
+          "p10": -53.74227182080741,
+          "p90": -53.01431490346033
+        },
+        {
+          "base_us": 334.0560048818588,
+          "candidate_us": 512.3475044965744,
+          "saved_pct": -53.377826750655885,
+          "p10": -53.5522547590207,
+          "p90": -53.14770559516044
+        }
+      ],
+      "saved_pct": -53.377826750655885
+    },
+    {
+      "name": "turn2",
+      "length": 2048,
+      "causal": false,
+      "sessions": [
+        {
+          "base_us": 334.2444971203804,
+          "candidate_us": 410.6215015053749,
+          "saved_pct": -22.8570858952627,
+          "p10": -22.93645059388127,
+          "p90": -22.69669710055861
+        },
+        {
+          "base_us": 333.44100415706635,
+          "candidate_us": 410.62749922275543,
+          "saved_pct": -23.148009367455238,
+          "p10": -23.201079770024435,
+          "p90": -22.035986242275776
+        },
+        {
+          "base_us": 333.9584991335869,
+          "candidate_us": 410.7290059328079,
+          "saved_pct": -22.965016407002402,
+          "p10": -23.106494271630975,
+          "p90": -22.839954144325297
+        }
+      ],
+      "saved_pct": -22.965016407002402
+    },
+    {
+      "name": "turn1",
+      "length": 2048,
+      "causal": true,
+      "sessions": [
+        {
+          "base_us": 204.8964984714985,
+          "candidate_us": 319.5680007338524,
+          "saved_pct": -56.00741130553008,
+          "p10": -56.25472114538012,
+          "p90": -55.6240793022698
+        },
+        {
+          "base_us": 203.60999926924706,
+          "candidate_us": 320.157989859581,
+          "saved_pct": -57.15593051057007,
+          "p10": -57.4780750922536,
+          "p90": -56.94010009653009
+        },
+        {
+          "base_us": 204.8499993979931,
+          "candidate_us": 318.81050765514374,
+          "saved_pct": -55.72827039102094,
+          "p10": -56.03030309507578,
+          "p90": -55.32759272075484
+        }
+      ],
+      "saved_pct": -56.00741130553008
+    },
+    {
+      "name": "turn2",
+      "length": 2048,
+      "causal": true,
+      "sessions": [
+        {
+          "base_us": 204.09199967980385,
+          "candidate_us": 259.3485042452812,
+          "saved_pct": -27.054781621572022,
+          "p10": -27.49857383819458,
+          "p90": -26.07987506781297
+        },
+        {
+          "base_us": 204.14850115776062,
+          "candidate_us": 259.0180039405823,
+          "saved_pct": -27.021080165195833,
+          "p10": -27.90335112648262,
+          "p90": -26.107690519086322
+        },
+        {
+          "base_us": 204.59549874067307,
+          "candidate_us": 259.2509984970093,
+          "saved_pct": -26.552198125894368,
+          "p10": -27.730006456549745,
+          "p90": -25.935967678847312
+        }
+      ],
+      "saved_pct": -27.021080165195833
+    },
+    {
+      "name": "turn1",
+      "length": 1024,
+      "causal": false,
+      "sessions": [
+        {
+          "base_us": 89.60350044071674,
+          "candidate_us": 132.52075016498566,
+          "saved_pct": -47.92023253228852,
+          "p10": -48.008594505650386,
+          "p90": -47.75152393033902
+        },
+        {
+          "base_us": 88.8849999755621,
+          "candidate_us": 133.1694982945919,
+          "saved_pct": -49.83548065829126,
+          "p10": -49.97141678916686,
+          "p90": -49.70761048804365
+        },
+        {
+          "base_us": 89.47024866938591,
+          "candidate_us": 132.4782483279705,
+          "saved_pct": -48.10996193260397,
+          "p10": -48.23006355260169,
+          "p90": -47.88103636958232
+        }
+      ],
+      "saved_pct": -48.10996193260397
+    },
+    {
+      "name": "turn2",
+      "length": 1024,
+      "causal": false,
+      "sessions": [
+        {
+          "base_us": 89.60675075650215,
+          "candidate_us": 120.49874849617481,
+          "saved_pct": -34.46288463922433,
+          "p10": -34.56759851164186,
+          "p90": -34.202087723223045
+        },
+        {
+          "base_us": 88.84824998676777,
+          "candidate_us": 120.4840000718832,
+          "saved_pct": -35.62566857498392,
+          "p10": -35.760606294937745,
+          "p90": -35.433270073875846
+        },
+        {
+          "base_us": 89.44400027394295,
+          "candidate_us": 120.51450088620186,
+          "saved_pct": -34.76623377624993,
+          "p10": -34.91233944652878,
+          "p90": -34.481140777577224
+        }
+      ],
+      "saved_pct": -34.76623377624993
+    },
+    {
+      "name": "turn1",
+      "length": 1024,
+      "causal": true,
+      "sessions": [
+        {
+          "base_us": 71.15400023758411,
+          "candidate_us": 111.65699921548367,
+          "saved_pct": -56.97632434851361,
+          "p10": -57.33432065233664,
+          "p90": -56.530034409285335
+        },
+        {
+          "base_us": 71.00875116884708,
+          "candidate_us": 111.65675148367882,
+          "saved_pct": -57.29134754162503,
+          "p10": -57.624503807473744,
+          "p90": -55.44346340697808
+        },
+        {
+          "base_us": 70.71150094270706,
+          "candidate_us": 111.64475046098232,
+          "saved_pct": -57.94895982522961,
+          "p10": -58.23388916834004,
+          "p90": -57.260070380672786
+        }
+      ],
+      "saved_pct": -57.29134754162503
+    },
+    {
+      "name": "turn2",
+      "length": 1024,
+      "causal": true,
+      "sessions": [
+        {
+          "base_us": 71.24299928545952,
+          "candidate_us": 87.34099939465523,
+          "saved_pct": -22.614208024312845,
+          "p10": -23.77646988600269,
+          "p90": -21.368534407415474
+        },
+        {
+          "base_us": 71.36749848723412,
+          "candidate_us": 87.49349974095821,
+          "saved_pct": -22.42431509804944,
+          "p10": -24.462258352511878,
+          "p90": -21.09017470727762
+        },
+        {
+          "base_us": 71.41249999403954,
+          "candidate_us": 87.31500059366226,
+          "saved_pct": -22.03736647347867,
+          "p10": -24.11283642742557,
+          "p90": -20.811403359391985
+        }
+      ],
+      "saved_pct": -22.42431509804944
+    }
+  ],
+  "probes": {
+    "fresh": [
+      {
+        "nonfinite": 0,
+        "length": 1001,
+        "causal": false,
+        "peak_extra_bytes": 4571136,
+        "dense_fp16_bytes": 32064032,
+        "output_bytes": 4100096,
+        "mismatches": 0,
+        "max_abs": 0.0001220703125
+      },
+      {
+        "nonfinite": 0,
+        "length": 1001,
+        "causal": true,
+        "peak_extra_bytes": 4571136,
+        "dense_fp16_bytes": 32064032,
+        "output_bytes": 4100096,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      },
+      {
+        "nonfinite": 0,
+        "length": 2049,
+        "causal": false,
+        "peak_extra_bytes": 8392704,
+        "dense_fp16_bytes": 134348832,
+        "output_bytes": 8392704,
+        "mismatches": 0,
+        "max_abs": 6.103515625e-05
+      },
+      {
+        "nonfinite": 0,
+        "length": 2049,
+        "causal": true,
+        "peak_extra_bytes": 8392704,
+        "dense_fp16_bytes": 134348832,
+        "output_bytes": 8392704,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      },
+      {
+        "nonfinite": 0,
+        "length": 3584,
+        "causal": false,
+        "peak_extra_bytes": 14680064,
+        "dense_fp16_bytes": 411041792,
+        "output_bytes": 14680064,
+        "mismatches": 0,
+        "max_abs": 0.0001220703125
+      },
+      {
+        "nonfinite": 0,
+        "length": 3584,
+        "causal": true,
+        "peak_extra_bytes": 14680064,
+        "dense_fp16_bytes": 411041792,
+        "output_bytes": 14680064,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      }
+    ],
+    "stress": [
+      {
+        "nonfinite": 0,
+        "length": 1024,
+        "causal": false,
+        "peak_extra_bytes": 4194304,
+        "dense_fp16_bytes": 33554432,
+        "output_bytes": 4194304,
+        "mismatches": 0,
+        "max_abs": 0.0
+      },
+      {
+        "nonfinite": 0,
+        "length": 1025,
+        "causal": false,
+        "peak_extra_bytes": 4198400,
+        "dense_fp16_bytes": 33620000,
+        "output_bytes": 4198400,
+        "mismatches": 0,
+        "max_abs": 0.0
+      }
+    ]
+  }
+}

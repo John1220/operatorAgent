@@ -242,26 +242,18 @@ class Acceptance6_TamperedContractIsRefused(unittest.TestCase):
 
 
 # ─── §14-7 跨卡配对 → 拒绝该观测 ────────────────────────────────
-# `pairing_conflict` 现在在 `operator_agent.placement` (spine-review P3-16:
-# 验收不该测测试自己的函数)。本组测的是**库** + oracle 的运行时复核。
-from operator_agent.execute.placement import pairing_conflict  # noqa: E402
+# `pairing_conflict` 的单元用例在 `tests/unit/test_placement.py`（那才是它的模块文件），
+# 本组只测 oracle 的运行时复核（spine-review P3-16：验收不该测测试自己的函数）。
 
 
 class Acceptance7_CrossDevicePairingIsRejected(unittest.TestCase):
-    def test_different_devices_refused(self):
-        why = pairing_conflict("gpu-0", "gpu-1")
-        self.assertIn("同一张卡", why)
+    """§14-7 的验收面：**库函数的单元用例不在这里重复**。
 
-    def test_same_device_different_window_refused(self):
-        why = pairing_conflict("gpu-0", "gpu-0",
-                               candidate_window="w1", baseline_window="w2")
-        self.assertIn("时间窗", why)
-
-    def test_same_device_same_window_passes(self):
-        self.assertEqual("", pairing_conflict("gpu-0", "gpu-0", "w1", "w1"))
-
-    def test_direction_control_unity_is_not_refused(self):
-        self.assertEqual("", pairing_conflict("a", "a"))
+    `pairing_conflict` 的同卡/同窗四条（跨卡拒、跨窗拒、同卡同窗过、方向控制）原本在
+    `tests/unit/test_placement.py` 与本文件各写一份，逐条 import 同一函数、断言同一句话
+    —— 那是同一证人抄两遍。本组只留验收层真正要证的那件事：**oracle 的运行时复核会把
+    跨卡观测作废**，以及契约冻结也要求同卡。
+    """
 
     def test_oracle_refuses_cross_device_observation(self):
         """运行时复核: 契约声明同卡, 实测两张卡 → 拒评"""

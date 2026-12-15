@@ -14,6 +14,7 @@
 
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -23,6 +24,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 from operator_agent.app import mcp_server as srv  # noqa: E402
+from operator_agent.core.task_declaration import SUPPORTED_PRECISIONS  # noqa: E402
+import os
 
 
 def conversation(requests, *, log=None):
@@ -114,11 +117,39 @@ class TestToolSurface(unittest.TestCase):
         cls.replies = conversation([{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}])
         cls.tools = {t["name"]: t for t in cls.replies[0]["result"]["tools"]}
 
-    def test_the_legacy_actions_and_domain_context_are_exposed(self):
+    def test_the_surface_is_the_host_surface(self):
+        """2026-12-08：旧内层循环退役后，工具面就是 host 那一套。
+
+        此前这条断言的是「正式路径暴露哪十支」；现在没有第二条面了 ——
+        运行时工具面与 `HOST_TOOLS` **必须是同一份**，否则清单与实际分家。
+        """
+        from operator_agent.app import mcp_server
+        self.assertEqual(set(self.tools), set(mcp_server.HOST_TOOLS))
         self.assertEqual(set(self.tools),
-                         {"operator_prepare", "operator_verify", "operator_bench",
-                          "operator_run", "operator_status", "operator_repair",
-                          "operator_capabilities", "operator_cancel", "operator_context"})
+                         {"operator_prepare", "operator_normalize", "operator_context",
+                          "operator_verify", "operator_status", "operator_cancel",
+                          "operator_capabilities", "operator_profile", "operator_resume",
+                          "operator_framework_accept", "operator_repro_observe",
+                          "operator_repro_export", "operator_training_repro_export",
+                          "operator_training_repro_select", "operator_training_repro_verify"})
+
+    def test_repro_rejects_caller_supplied_materials_before_dispatch(self):
+        arguments = dict(run_dir='task', verification_round=1, spec={}, case='external')
+        replies = conversation([dict(jsonrpc='2.0', id=1, method='tools/call',
+            params=dict(name='operator_repro_observe', arguments=arguments))])
+        result = replies[0]['result']
+        self.assertTrue(result['isError'])
+        body = json.loads(result['content'][0]['text'])
+        self.assertEqual(body['error'], 'invalid_repro_arguments')
+
+    def test_the_retired_inner_tools_are_not_on_any_surface(self):
+        """退役的工具不能只是「不给清单」—— 运行时面里也不能有它们。"""
+        from operator_agent.app import mcp_server
+        retired = {"operator_run", "operator_repair", "operator_bench"}
+        self.assertEqual(set(self.tools) & retired, set())
+        for mode in (True, False):
+            names = {t["name"] for t in mcp_server._tool_definitions(host_mode=mode)}
+            self.assertEqual(names & retired, set(), mode)
 
     def test_every_tool_has_a_closed_json_schema(self):
         for name, tool in self.tools.items():
@@ -195,32 +226,6 @@ class TestToolCalls(unittest.TestCase):
         body = json.loads(result["content"][0]["text"])
         self.assertEqual(body["error"], "forbidden_parameter")
 
-    def test_run_splits_tool_options_from_the_declaration(self):
-        """`backend`/`max_rounds` 是运行选项，不许混进 declaration（会被白名单拒）。
-
-        没配内层 LLM 时它会 fail-closed 成 `llm_not_configured` —— 这正好说明**参数拆分
-        走通**了（否则报的是 `unknown_parameter`）。
-        """
-        import os
-        saved = {k: os.environ.pop(k, None) for k in
-                 ("LLM_BASE_URL", "LLM_API_KEY", "LLM_API_KEY_FILE")}
-        try:
-            replies = conversation([{
-                "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {
-                    "name": "operator_run", "arguments": {"operator": 'matmul', "precision": 'fp32', 
-                        "request": "把 64x64x64 的 fp32 矩阵乘法写成算子",
-                        "shapes": [[64, 64, 64]],
-                        "run_dir": tempfile.mkdtemp(prefix="mcp-run-"),
-                        "backend": "mock", "max_rounds": 1}}},
-            ])
-        finally:
-            for k, v in saved.items():
-                if v is not None:
-                    os.environ[k] = v
-        result = replies[0]["result"]
-        body = json.loads(result["content"][0]["text"])
-        self.assertTrue(result.get("isError"))
-        self.assertEqual(body["error"], "llm_not_configured", body)
 
     def test_an_unknown_tool_is_an_error_result_not_a_crash(self):
         replies = conversation([{
@@ -260,7 +265,14 @@ class TestStdoutIsProtocolOnly(unittest.TestCase):
             [sys.executable, "-m", "operator_agent.app.mcp_server", "--selftest"],
             capture_output=True, text=True, cwd=str(ROOT), timeout=180)
         self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
-        self.assertIn("tools=['operator_prepare'", proc.stdout)
+        # 2026-12-08：默认工作流改成 host 之后，selftest 走的是 host 面，
+        # 清单第一项不再是 `operator_prepare`。**顺序不是契约，集合才是** ——
+        # 钉住集合，别钉第一项是谁。
+        from operator_agent.app import mcp_server
+        match = re.search(r"tools=\[(.*?)\]", proc.stdout)
+        self.assertIsNotNone(match, proc.stdout[-2000:])
+        names = set(re.findall(r"'([^']+)'", match.group(1)))
+        self.assertEqual(names, set(mcp_server.HOST_TOOLS))
 
 
 class TestAsyncVerify(unittest.TestCase):
@@ -318,25 +330,13 @@ class TestAsyncVerify(unittest.TestCase):
         self.assertEqual(body["levels"], {"L1": True, "L2": True})
         self.assertNotIn("submitted", body)
 
-    def test_schema_advertises_wait_including_supervised_mode(self):
-        import os
-        from unittest import mock
+    def test_schema_advertises_wait(self):
+        # 2026-12-07：S5 supervised 模式退役，本用例原先的第二个断言（supervised schema
+        # 改写后仍带 wait）随 `_tool_definitions` 的那段分支一起删除。
         tools = conversation([{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}])
         verify = next(t for t in tools[0]["result"]["tools"]
                       if t["name"] == "operator_verify")
         self.assertEqual(verify["inputSchema"]["properties"]["wait"]["type"], "boolean")
-        supervised_env = {
-            'OPERATOR_AGENT_S5_DEV_URL': 'http://127.0.0.1:1/development/verify',
-            'OPERATOR_AGENT_S5_DEV_TOKEN': 'x',
-            'OPERATOR_AGENT_S5_DEV_CONTRACT': 'c' * 64,
-            'OPERATOR_AGENT_S5_DEV_BACKEND': 'mock',
-            'OPERATOR_AGENT_S5_DEV_TIMEOUT': '60',
-        }
-        with mock.patch.dict(os.environ, supervised_env):
-            tools = conversation([{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}])
-        verify = next(t for t in tools[0]["result"]["tools"]
-                      if t["name"] == "operator_verify")
-        self.assertIn("wait", verify["inputSchema"]["properties"])
 
 
 if __name__ == "__main__":

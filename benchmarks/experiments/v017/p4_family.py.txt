@@ -1,0 +1,24 @@
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _pairs(inp, dst, height, width, sr, sc, N: tl.constexpr):
+    i = 2 * tl.program_id(0) + tl.arange(0, 2)
+    j = tl.arange(0, N)
+    mask = (i[:, None] < height) & (j[None, :] < width)
+    ptrs = inp + i[:, None] * sr + j[None, :] * sc
+    data = tl.load(ptrs, mask, other=-float("inf")).to(tl.float32)
+    center = tl.max(data, axis=1)
+    shifted = tl.where(mask, data - center[:, None], 0.0)
+    mass = tl.exp(shifted)
+    total = tl.sum(mass, axis=1)
+    tl.store(dst + i[:, None] * width + j[None, :], mass / total[:, None], mask)
+
+
+def kernel(X):
+    m, n = X.shape
+    output = torch.empty((m, n), device=X.device, dtype=X.dtype)
+    _pairs[(triton.cdiv(m, 2),)](X, output, m, n, X.stride(0), X.stride(1), N=triton.next_power_of_2(n))
+    return output

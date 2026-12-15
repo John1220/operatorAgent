@@ -9,7 +9,7 @@ from unittest.mock import Mock
 import numpy as np
 import pytest
 
-from operator_agent import Conductor, KernelDatabase
+from operator_agent import KernelDatabase
 from operator_agent.execute import llm_client as lc
 from operator_agent.core.artifact_store import ArtifactStore
 from operator_agent.execute.budget import BudgetPlan
@@ -174,106 +174,13 @@ def test_readonly_audit_rejects_tampered_lineage(tmp_path, monkeypatch, which):
     with pytest.raises((ValueError, KeyError)): audit_generation(decl, budget, lineage, CODE)
 
 
-def conductor(tmp_path, coder, b, **overrides):
-    options = dict(backend=b, llm=coder.llm,
-        kernel_db=KernelDatabase(str(tmp_path / 'corpus.jsonl'), persist_retrievals=False),
-        failure_db=FailureDatabase(str(tmp_path / 'failure.jsonl')),
-        use_coder_pipeline=False, max_optimize_rounds=1,
-        heartbeat_interval=1000, budget=BudgetPlan(oracle_total=3), single_candidate_coder=coder)
-    options.update(overrides)
-    c = Conductor(**options)
-    c.store.output_dir = tmp_path / 'artifacts'
-    return c
 
 
-@pytest.mark.parametrize('phase', ('valid_below_target', 'degraded', 'l1_failed', 'l2_failed'))
-def test_production_single_conductor_persists_own_source_without_followup(tmp_path, monkeypatch, phase):
-    coder, t, sketch, xs = setup(tmp_path)
-    send = Mock(return_value=response())
-    monkeypatch.setattr(lc, 'bounded_dispatch', send)
-    def change(p, n, count):
-        if phase == 'degraded' and n == 32: p['gpu_util_pct'] = 80
-    b, cases = backend(change)
-    c = conductor(tmp_path, coder, b)
-    forbidden = lambda *a, **k: pytest.fail('unexpected Designer/Search/Fixer/finalist followup')
-    c.designer.run = forbidden; c.search.run = forbidden; c.fixer.run_with_action = forbidden
-    c._select_finalist = forbidden
-    c.planner.plan = forbidden
-    # Fake compile/function only. Production L3 qualification + full workload,
-    # source/contract binding, selection, save/load and seals remain live.
-    c.verifier._verify_compile = lambda *a, **k: VerificationResult(Level.L1_COMPILE,
-        phase != 'l1_failed', 'fake compile only', metrics={'static_guards': True})
-    c.verifier._verify_function = lambda *a, **k: VerificationResult(Level.L2_FUNCTION,
-        phase != 'l2_failed', 'fake correctness only', metrics={'max_error': 0.})
-    with contextlib.redirect_stdout(io.StringIO()):
-        art = c.execute(t, xs, target_gflops=0.)
-    assert send.call_count == 1 and art.code == CODE and not art.all_passed
-    assert len(art.iteration_history) == 1 and len(cases) == (2 if phase in ('valid_below_target', 'degraded') else 0)
-    assert not (tmp_path / 'corpus.jsonl').exists()
-    reason = 'rounds_exhausted' if phase in ('valid_below_target', 'degraded') else 'l1_l2_failed'
-    assert art.metadata['stop']['reason'] == reason
-    loaded = ArtifactStore(str(tmp_path)).load(art.saved_dir)
-    assert loaded.code == CODE and loaded.sketch.to_dict() == art.sketch.to_dict()
-    assert loaded.metadata['llm_cost'] == art.metadata['llm_cost']
-    assert loaded.metadata['llm_call_budget'] == json.loads(json.dumps(art.metadata['llm_call_budget']))
-    generation = loaded.metadata['code_generation']
-    assert audit_generation(generation['declaration'], loaded.metadata['llm_call_budget'], generation['lineage'], loaded.code)['completed']
-    folder = Path(art.saved_dir)
-    before = {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
-    _, binding = load_checkpoint(folder / 'execution_snapshot.json', t, xs, c._run_controls)
-    assert binding['manifest']['controls']['code_generation'] == generation['declaration']
-    assert before == {p.name: p.read_bytes() for p in folder.iterdir() if p.is_file()}
-    if phase == 'valid_below_target':
-        assert loaded.benchmark_data['measurement_validity'] == 'valid'
-        assert loaded.metadata['candidate_selection']['selected_round'] == 1
-    elif phase == 'degraded':
-        assert loaded.benchmark_data['measurement_validity'] == 'degraded'
-        assert loaded.metadata['candidate_selection']['selected_round'] is None
 
 
-def test_conductor_never_auto_provisions_in_single_mode(tmp_path, monkeypatch):
-    coder, t, sketch, xs = setup(tmp_path)
-    from tests.backend_fakes import DeclaredFakeBackend
-    forbidden = lambda *a, **k: pytest.fail('provision/install reached')
-    b = DeclaredFakeBackend(ensure_environment=forbidden, analyze_dependencies=forbidden,
-        compile=lambda *a: False, get_hardware_info=lambda: dict(name='NVIDIA H20'))
-    c = conductor(tmp_path, coder, b)
-    monkeypatch.setattr(lc, 'bounded_dispatch', lambda *a: response())
-    with contextlib.redirect_stdout(io.StringIO()): art = c.execute(t, xs)
-    assert not art.all_passed
 
 
-def test_generation_failure_leaves_original_attempt_and_never_dispatches_verifier(tmp_path, monkeypatch):
-    coder, t, sketch, xs = setup(tmp_path)
-    b, _ = backend()
-    c = conductor(tmp_path, coder, b)
-    send = Mock(return_value=response('import os\n'))
-    monkeypatch.setattr(lc, 'bounded_dispatch', send)
-    c.verifier.verify = lambda *a, **k: pytest.fail('invalid generated candidate dispatched')
-    with contextlib.redirect_stdout(io.StringIO()), pytest.raises(LLMCallRefused):
-        c.execute(t, xs)
-    assert send.call_count == 1 and coder.last_generation['status'] == 'failed'
-    assert coder.last_generation['code'] == 'import os\n'
-    assert coder.llm.call_budget.summary()['reserved_calls'] == 1
-    assert not list(c.store.output_dir.rglob('result.json'))
 
-
-def test_passing_single_candidate_still_requires_independent_confirmation(tmp_path, monkeypatch):
-    # Freeze a separate trusted fixture target before calling the model. This
-    # is not a relaxation of any live/previous acceptance campaign.
-    coder, t, sketch, xs = setup(tmp_path, min_speedup=1.05)
-    b, cases = backend()
-    c = conductor(tmp_path, coder, b, budget=BudgetPlan(oracle_total=20))
-    send = Mock(return_value=response())
-    monkeypatch.setattr(lc, 'bounded_dispatch', send)
-    c.verifier._verify_compile = lambda *a, **k: VerificationResult(Level.L1_COMPILE, True,
-        'fake compile only', metrics={'static_guards': True})
-    c.verifier._verify_function = lambda *a, **k: VerificationResult(Level.L2_FUNCTION, True,
-        'fake correctness only', metrics={'max_error': 0.})
-    with contextlib.redirect_stdout(io.StringIO()): art = c.execute(t, xs, target_gflops=0.)
-    assert art.all_passed and cases == [16, 32, 16, 32] and send.call_count == 1
-    assert art.remeasure is not None and art.metadata['budget']['spent']['confirm'] == 2
-    assert art.metadata['corpus_admission']['kept'] is True
 
 
 def test_same_client_cannot_refreeze_a_second_generation_context(tmp_path):
@@ -285,24 +192,7 @@ def test_same_client_cannot_refreeze_a_second_generation_context(tmp_path):
     assert (coder.llm.call_budget.root / 'generation-context.json').read_bytes() == before
 
 
-@pytest.mark.parametrize('override', ({'use_coder_pipeline': True}, {'max_optimize_rounds': 2}, {'llm': None}))
-def test_ambiguous_or_unbounded_conductor_config_rejected(tmp_path, override):
-    coder, _, _, _ = setup(tmp_path)
-    b, _ = backend()
-    with pytest.raises(ValueError, match='single candidate requires'): conductor(tmp_path, coder, b, **override)
 
-
-def test_resume_and_execution_drift_refused_before_hardware_or_model(tmp_path, monkeypatch):
-    coder, t, sketch, xs = setup(tmp_path)
-    b, _ = backend()
-    c = conductor(tmp_path, coder, b)
-    monkeypatch.setattr(b, 'get_hardware_info', lambda: pytest.fail('hardware reached'))
-    monkeypatch.setattr(lc, 'bounded_dispatch', lambda *a: pytest.fail('model reached'))
-    with pytest.raises(ValueError, match='cannot resume'): c.execute(t, xs, resume_from='old')
-    c.max_optimize_rounds = 2
-    with pytest.raises(ValueError, match='policy drift'): c.execute(t, xs)
-    c.max_optimize_rounds = 1; t.constraints.min_speedup = 1.
-    with pytest.raises(ValueError, match='drift'): c.execute(t, xs)
 
 
 def test_generation_sources_are_in_production_protocol_identity():

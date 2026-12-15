@@ -16,7 +16,7 @@ from ..decide.measurement import safe_error_text
 
 # ─── 环境指纹 (doc 49 §3.5 第 1 处「算了没人读」) ────────────────────────────────
 #
-# `conductor.py` 一直算着一个 `fingerprint` (name/device/cc/torch/triton), 旁边那行
+# 旧内层循环一直算着一个 `fingerprint` (name/device/cc/torch/triton), 旁边那行
 # 注释写着「用于环境漂移自检与结果追溯」, 然后 `print` 一次就丢了 —— 全仓 3 次命中
 # 全在那 6 行里, 不入库、不比较。**没有环境漂移自检**, 注释描述的是一个不存在的机制。
 #

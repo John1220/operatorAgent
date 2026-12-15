@@ -8,7 +8,7 @@
 远端停止读请求或大输入填满管道时，发送自身没有截止时间；`close()` 也用同一条阻塞写
 发送 shutdown。会话坏掉后 `_start_session()` 还可能起新进程，却没有确认旧 runner 停止。
 
-发现现场见 [默认正确性配置的早先失败](default-correctness-profiles.md#4-h20真实生产链路正反验收)。
+发现现场见 [默认正确性配置的早先失败](archive/default-correctness-profiles.md#4-h20真实生产链路正反验收)。
 不能把控制端没拿到回答，翻译成“候选算错了”，或直接重试一个可能还在飞的 GPU 请求。
 
 ## 2. 一次请求，一条 deadline

@@ -1,7 +1,17 @@
 # DSH 插件实现说明（判定层工具面）
 
 日期：2026-10-19。目标：把**已有的判定层**包成 DeepSeek Harness（DSH）能直接调的工具面，
-让人或外层模型「一拍一步」地驱动算子开发，或把整段交回本仓的 `Conductor`。
+让人或外层模型「一拍一步」地驱动算子开发。
+
+> **2026-12-08 更新（必读）**：旧内层循环退役 —— `operator_run` / `operator_repair` /
+> `operator_bench` 与 `legacy` 工作流模式一并删除，写核回到**外层模型**。
+> 本文 §0.5（工作流 C：整段自动化）与 §0.5.1（工作流 D：给一份已有的核让它自己修）**已退役**；
+> 架构图里的 `operator_agent.app.autonomous` 分支、§2 的 `operator_run` 行、§3 的
+> `autonomous.json` / `candidate/` 布局、§7 的「两次确认只在 `operator_run` 那条路上」
+> 都是**退役前**的形态 —— 它们描述的那条路现在没有入口了。
+> 决策、影响面与「生产语料入库没有入口了」这条后果见
+> [旧内层循环退役记录](../architecture/legacy-loop-retirement-20261208.md)。
+> 本文其余部分（判定层工具面的契约、拒绝码、目录布局、诊断）仍然有效。
 
 **这不是什么**：不是 ESM/Cordis 插件（没有 `package.json`、没有 npm 包）；不做 UI/曲线面板；
 **不改任何判定语义**（容差、反作弊、资格、入库门一个字没动）。
@@ -150,41 +160,44 @@ python -m operator_agent verify --run-dir /tmp/op-r1 --code-file cand.py \
 以及独立的 `verify-N/`（原始源码、完整判定和报告）。回包的 `evidence`、`source`、
 `source_hash` 与 `report` 指向这一轮；旧的顶层 `report.md` 保留原样。
 
-### 0.5 工作流 C：整段自动化（无人值守）
+### 0.5 工作流 C：整段自动化（无人值守）—— **2026-12-08 已退役**
 
-一拍启动、四态轮询；跑的是本仓 `Conductor`（它自己设计/写核/修/搜索）。
+一拍启动、四态轮询，跑本仓 `Conductor`（自己设计/写核/修/搜索）的那条路**已经退役**：
+`operator_run` / `operator_repair` / `operator_bench` 从工具面与 CLI 删除，`legacy` 工作流模式
+也不再可选（环境变量还指着它会明确报错，不静默降级）。
+
+**理由**：那条无人值守流程没有真实用户；而写核本来就该由外层模型做
+（`hitl-generation-boundary.md` §2 记着 2026-11-05 的那个选择）。
+决策与影响面见[旧内层循环退役记录](../architecture/legacy-loop-retirement-20261208.md)。
+
+现在的正式路径是**外层模型一步步驱动**：
 
 ```bash
-python -m operator_agent run \
-  --request "把 4096x4096x4096 的 fp16 矩阵乘法用 Triton 写成算子" \
-  --shapes 4096,4096,4096 --hardware nvidia_gpu --dsl triton --precision fp16 \
-  --require-cap real_device --min-speedup 1.0 \
-  --backend ssh --host <ssh-alias> --max-rounds 2 --run-dir /tmp/op-auto
-# → {"phase":"running","pid":12345,...}   立刻返回
+python -m operator_agent prepare --request "…" --shapes 4096,4096,4096 \
+  --hardware nvidia_gpu --dsl triton --precision fp16 --require-cap real_device \
+  --run-dir /tmp/op-auto
+# → {"ok":true,"contract_hash":"…","host_task":{"phase":"awaiting_host",…}}
+
+python -m operator_agent verify --run-dir /tmp/op-auto --code-file cand.py \
+  --backend ssh --host <ssh-alias>
+# → {"ok":true,"levels":{…},"host_task":{…}}   每一步都由外层决定下一步做什么
 
 python -m operator_agent status --run-dir /tmp/op-auto
-# → running / done / failed / lost
+# → phase / host_task.terminal / latest_verification
 ```
 
-需要**内层 LLM**（见 §6），没配会立刻 `llm_not_configured`、不起进程。
-`done` 之后看 `/tmp/op-auto/conductor.json`（`all_passed` / `levels` / `speedup` / `validity` /
-`rounds` / 报告目录）与 `autonomous.log` 的尾 20 行。
+`prepare` 建的是一个**有界**任务（`--max-verifications` / `--wall-clock-s`），任务自己也有墙钟上限；
+没有「一次调用等它跑完 15 分钟」这种事 —— 每次 `verify` 都是一轮，回包小到外层模型直接读得完。
 
-**在 DSH 里等价于**：`operator_run` 一次，然后隔一会儿 `operator_status` 一次；不要用一次
-工具调用去等它跑完（真机一次可达 15 分钟，超过 `toolCallTimeoutMs` 的默认值）。
+### 0.5.1 工作流 D：给一份已有的核，让它自己修 —— **2026-12-08 已退役**
 
-### 0.5.1 工作流 D：给一份已有的核，让它自己修
+`operator_repair`（`verify` → 读 `failure_route` 处方 → `Fixer`（内层模型）→ 再 `verify`）
+随旧内层循环一起退役。**修核现在由外层模型做**：把判定回包（`route` / `eligibility` /
+`conflict` / `notes` / 报告路径）读回去，自己改源码，再 `verify` 一轮。
+插件负责的是「把事实说清楚」，不是「替模型写核」。
 
-`operator_run` 是**从零生成**；如果你手上已经有一份核（人写的、上一轮的、别处拷来的），
-用 `repair`：
-
-```bash
-python -m operator_agent repair --run-dir /tmp/op-r1 --code-file cand.py \
-  --max-rounds 2 --stop-after L2 --backend ssh --host <ssh-alias>
-```
-
-它每轮做：`verify` → 读 `failure_route` 处方 → `Fixer`（内层模型）→ 再 `verify`；
-`hold`（这一轮没判出对象）时**不修**，只说明理由。实测 6 类缺陷里 5 类一轮改对。
+插件侧仍保留的是**确定性诊断**（`repair_diagnoser` / `optimize_diagnoser`）与
+**有界修复**（`bounded_repair`）——它们给外层模型提供结构化的诊断结论，不替它写核。
 
 ### 0.6 回包先看哪几格
 
@@ -208,11 +221,12 @@ python -m operator_agent repair --run-dir /tmp/op-r1 --code-file cand.py \
 |---|---|---|
 | 工具列表里没有 `operator_*` | MCP server 没连上/工具清单过期 | `pkill -f operator_agent.app.mcp_server`，等重连 |
 | `/op` 补全不出来 | 命令面板要重启宿主才刷新 | 重启 DSH；配置不用改 |
-| `llm_not_configured` | 无人值守缺内层 LLM | 在 MCP 行 `env:` 里配 `LLM_*`（§6） |
+| `llm_not_configured` | 无人值守缺内层 LLM | **2026-12-08 起不再有内层 LLM**：写核在外层模型那边，产品面不发模型请求 |
 | `host_required` | `backend=ssh` 没给 host | 加 `--host <ssh-alias>` |
 | `backend_not_wired` | backend 名字不在 `mock/local/ssh` | 改值；没有 `auto` |
 | `contract_drift` | 声明在回合之间被改过 | 重新 `prepare`，别在旧回合上继续 |
-| `run_not_started` | `status` 查了个没跑过的目录 | 先 `run` |
+| `host_task_required` | 目录不是带预算的 host 任务 | 先 `prepare`（CLI 的 prepare 默认就建有界任务） |
+| `run_not_started` | `status` 查了个没跑过的目录 | 先 `prepare` |
 | `phase=lost` | 进程没了、终态没写 | 看 `autonomous.log` 尾部；按 pid 已不存在 |
 | `output is not valid JSON`（旧版） | 库的 print 漏进 stdout | 已修；出现在旧进程就重连 |
 
@@ -231,27 +245,38 @@ DSH  ──(MCP stdio, JSON-RPC)──▶  operator_agent.app.mcp_server
                                       ├─▶ operator_agent.app.hitl_tools ──▶ 既有判定层
                                       │      prepare / verify / capabilities      contract / Verifier /
                                       │                                          failure_route / report
-                                      └─▶ (独立进程) operator_agent.app.autonomous
-                                             └─▶ Conductor（无人值守整段）
+                                      └─▶ operator_agent.app.tool_calls ──▶ (独立进程) 受监督的 verify/profile
+                                             └─▶ 可取消、可回收的 worker
 ```
+
+> 架构图里原先那条 `(独立进程) operator_agent.app.autonomous → Conductor（无人值守整段）`
+> **已于 2026-12-08 退役**（`operator_run` / `operator_repair` / `operator_bench` 与
+> `legacy` 工作流模式一并删除）。现在没有「整段无人值守」这条编排路径了 ——
+> 外层模型自己一步步驱动，插件负责冻结契约、给材料、判定、执行与记账。
 
 `operator_agent.app.cli` 是同一层的**进程入口**（`python -m operator_agent …`），不经过 MCP，
 供脚本与排障使用；两条路调的是同一批函数。
 
 ---
 
-## 2. 八个工具的契约
+## 2. 工具的契约
 
 | 工具 | 做什么 | 必填 | 立刻返回 |
 |---|---|---|---|
 | `operator_capabilities` | 只读：这台机器能做什么（运行时、可用算子、后端是否接线） | — | 能力表；**不跑活、不联网、不探测 SSH** |
+| `operator_normalize` | 把自然语言**起草**成一份待核的声明（不冻结、不落盘） | `request` `shapes` | `proposed` / `state` / `next` |
 | `operator_prepare` | 声明 → 冻结契约 + 契约自带输入 + 回合身份 | `request` `shapes` `run_dir` | `contract_hash` / `cases` / `inputs` |
 | `operator_verify` | 对**外层给的**候选源码判 L1/L2/L3 | `run_dir` + (`code` \| `code_file`) | 正交判定 + 处方 + 资格 + 报告路径 |
-| `operator_run` | 起一次**无人值守**整段（本仓 `Conductor` 自己设计/写核） | `request` `shapes` `run_dir` | `pid` / `phase=running` / `status` 路径 |
-| `operator_bench` | 对**多个**候选只跑 L3 的批量测量；探索级，**回包不含任何裁决字段** | `run_dir` + `candidates[]` | 逐臂 `speedup` / `validity` / `best`；`grade=exploration` |
+| `operator_context` | 给下一轮组装上下文要用的材料（领域事实、实验记录） | `run_dir` | 上下文包（**有上界**） |
+| `operator_resume` | 会话恢复：读回任务账本与未完成的事 | `run_dir` | 任务相位 + 下一步建议 |
+| `operator_profile` | 对已过 L2 的候选做一次按需 NCU 采集 | `run_dir` | profile 回执 |
+| `operator_framework_accept` | 框架验收（整层性能门槛） | `run_dir` | 验收回执 |
 | `operator_cancel` | 按 run/invocation 请求取消，随后查状态确认 | `run_dir` / `invocation_id` | 取消请求回执 |
-| `operator_status` | 查无人值守的相位 | `run_dir` | `running` / `done` / `failed` / `cancelled` / **`lost`** |
-| `operator_repair` | 给一份**已有的**核：判 → 处方 → 内层模型修 → 再判 | `run_dir` + (`code` \| `code_file`) | 每轮的判定/处方/动作，最终是否通过 |
+| `operator_status` | 查任务的相位与账本 | `run_dir` | `phase` / `host_task` / `latest_verification` |
+
+**已退役**（2026-12-08）：`operator_run`、`operator_bench`、`operator_repair` ——
+连同 `legacy` 工作流模式一并从工具面删除；调用它们会得到 `unknown_tool`
+（不是「换个面就有」）。
 
 **声明（declaration）白名单**（写进契约的只有这些）：
 `request` `shapes` `hardware` `dsl` `precision` `min_speedup` `required_caps` `framework` `notes`。
@@ -293,9 +318,12 @@ MCP schema 的 `enum` 直接取它。详见 [`hitl-generation-boundary.md`](hitl
     report.md           # 这一轮的独立报告，历史回包不会指向后续轮次
     complete.json       # 文件 SHA256 回执；只表示留存完整，不是候选通过
   repair-N/             # 初始/最终源码、完整修复记录与 step-N/ 逐次验证证据
+                       # （2026-12-08：`operator_repair` 已退役，此目录不再产生）
   bench-N/              # 全部候选源码、逐臂完整指标、partial 状态；仍是 exploration
+                       # （2026-12-08：`operator_bench` 已退役，此目录不再产生）
   report.md             # 若旧版本留下此文件，保持原样，不再作为新轮次报告
-  # 下面只在 operator_run 之后出现：
+  # 下面只在 operator_run 之后出现（2026-12-08：`operator_run` 已退役，
+  # 这几行只可能出现在**旧版本**留下的目录里）：
   autonomous.json       # 启动参数（backend/max_rounds/…）
   run-status.json       # 相位机（running → done|failed，含 pid 与错误原文）
   conductor.json        # 摘要（all_passed / levels / speedup / validity / rounds / 报告目录）
@@ -304,20 +332,22 @@ MCP schema 的 `enum` 直接取它。详见 [`hitl-generation-boundary.md`](hitl
   kernel_db.jsonl       # 同上（语料默认**运行内**，不写仓库那份）
   failure_db.jsonl
   candidate/            # Conductor 的 §22.1 布局（过门的候选落这里）
+  # host 任务（2026-12-08 起正式路径）：
+  journal.jsonl         # 任务账本：唯一权威的「发生了什么」
+  host-task-policy.json # 冻结的 host 任务策略（额度、截止、噪声带）
 ```
 
-**工具契约 6：独立留存。** `verify`、`repair`、`bench` 用原子目录预留分配编号，
+**工具契约 6：独立留存。** `verify` 用原子目录预留分配编号，
 按现存最大编号继续，兼容只有旧 JSON/log、缺号和中断目录的情况。文件只创建一次；
 写盘失败或后端异常不生成完整回执，不覆盖旧轮次，原始错误继续返回。
 新路径失败后的部分产物可用于排查，但不能当作已完成实验。
 
-`repair-N/result.json` 保留未裁剪处方、完整诊断和候选记录；每次实际验证还有独立
-`step-N/` 的源码、完整判定、日志和报告。外层回包继续裁剪大段上下文。
-`bench-N/result.json` 保留全部请求候选和已测臂原始事实，未测臂不补造结果；
-这些事实不会使 bench 获得裁决或入库资格。
+`repair-N/result.json` 与 `bench-N/result.json` 的格式保留（历史目录仍按它读），
+但这两条路已退役，不再产生新目录。
 
 自主运行保留既有当前候选和最终 ArtifactStore；另用布局的既有写者角色，
 在 `candidate/`、`measurements/`、`report/` 下保存带唯一事件 ID 的轮次证据。
+（这条也是退役前的形态 —— 自主运行不再发生。）
 执行门拒绝的源码仍只留哈希，不把拒绝源码写入历史目录。
 旧产物不补造完整证据或历史资格；哈希与只读文件模式不构成同 UID 敌意代码隔离。
 
@@ -358,8 +388,14 @@ operator_run:  (未开始) ──llm 缺失──▶ llm_not_configured（不起
                                     └──进程没了、终态没写──▶ lost（查询时判出，不写盘）
 ```
 
+> ⚠️ **2026-12-08**：上面这张状态机属于 `operator_run`，它随旧内层循环**退役**
+> （工具面已删除该工具，`app/autonomous.py` 与 `tests/test_autonomous.py` 一并物理删除）。
+> 这段保留在案是为了说明**当时为什么要有 `lost` 这一档** —— 现在 host 路径的状态机在
+> §3 的 host 任务那几行（`journal.jsonl` 是唯一权威），没有子进程，也没有 `lost`。
+
 `lost` 是**独立一档**：`process_alive=false` 但 `phase` 仍是 `running` 时返回 `lost`。
-读成 `running` 会让人一直等下去（`tests/test_autonomous.py::test_a_dead_pid_without_final_state_is_lost_not_running`）。
+读成 `running` 会让人一直等下去（那条守卫 `tests/test_autonomous.py::test_a_dead_pid_without_final_state_is_lost_not_running`
+随旧内层循环退役而删除）。
 
 | 拒绝码 | 含义 | 处理 |
 |---|---|---|
@@ -401,7 +437,7 @@ operator_run:  (未开始) ──llm 缺失──▶ llm_not_configured（不起
 | `LLM_BASE_URL` | 无人值守（内层） | OpenAI 兼容端点，带 `/v1` |
 | `LLM_MODEL` | 同上 | 模型 id |
 | `LLM_API_KEY` 或 `LLM_API_KEY_FILE` | 同上 | 值或**文件引用**；文件建议 0600、放仓库外 |
-| `OPERATOR_AGENT_OUTPUT_DIR` / `_LOG_DIR` | 子进程 | 由 `autonomous.py` **强制**重定向进 run 目录 |
+| `OPERATOR_AGENT_OUTPUT_DIR` / `_LOG_DIR` | 子进程 | ⚠️ **2026-12-08**：由 `app/autonomous.py` 强制重定向进 run 目录 —— 那个模块随旧内层循环**物理删除**，这行**不再有产品面行为**（`_LOG_DIR` 的消费者也一并没了，见[退役记录](../architecture/legacy-loop-retirement-20261208.md) §8.3） |
 | `OPERATOR_AGENT_KERNEL_DB` / `_FAILURE_DB` | 子进程 | 同上；⚠️ 写 `off` **关不掉**持久化（只能重定向），所以这里指向 run 目录里的文件 |
 
 **为什么必须写在宿主 MCP 行的 `env:` 里**：DSH 会先洗掉子进程环境里名字含
@@ -437,8 +473,16 @@ operator_run:  (未开始) ──llm 缺失──▶ llm_not_configured（不起
 - **谁判**：`Verifier`（L1/L2/L3）、`measurement`（有效性三态）、`eligibility`（资格五位）、
   `oracle`（唯一入库门）、`anticheat`（静态 + 运行时）、`failure_route`（处方）。
 - **谁不判**：`hitl_tools` 只做「读声明 → 调判定 → 组回包」。它**不改**任何判据。
-- **两次确认 / 入库只在 `operator_run` 那条路上**（`Conductor` 的 `_produce_remeasure` →
+- **两次确认 / 入库原本只在 `operator_run` 那条路上**（`Conductor` 的 `_produce_remeasure` →
   `oracle.admit_to_corpus`）。`verify` 只判定、不重测、不入库 —— 报告里会如实写「没有做重测」。
+  **2026-12-08 的后果**：`operator_run` 退役后，**生产语料入库没有产品入口了**。
+  第二批（物理删除）之后这条更彻底：`oracle.admit_to_corpus` 现在只被
+  `core/corpus_admission.py` 自己（`recover()` 里那一处）调用，而
+  `core/corpus_admission` 的 `prepare` / `finish` / `recover` / `publish`
+  **在产品面上没有任何调用点** —— 整条入库路现在是**无入口的判据**。
+  这不是说入库判据被改了 —— 判据一个字没动，只是**没有一条产品路径去走它**。
+  要不要给 host 路径补一条入库路径，是**另一个决定**（本记录不替它下结论）。
+  完整清单见[旧内层循环退役记录](../architecture/legacy-loop-retirement-20261208.md) §8.3。
 - **`route` 与 `eligibility` 必须一起读**：`failure_route.classify` 不读资格位（实测接缝），
   所以回包里多了 `conflict`：处方说「去搜索/算一轮」而资格说这个数不能驱动任何后果时，
   `conflict.action = hold_for_measurement`。**`classify` 本身没改**。
@@ -454,11 +498,11 @@ operator_run:  (未开始) ──llm 缺失──▶ llm_not_configured（不起
 |---|---|
 | `tests/test_hitl_tools.py` | 白名单/黑名单不相交、回合身份可复算、契约漂移被拒、`conflict`、回包 <12 KB、语料不写回仓库、后端拒绝 |
 | `tests/test_mcp_server.py` | 握手/版本协商/通知不响应/坏行不打断流、schema 无安全参数、**真进程 stdout 只有协议行**、参数拆分 |
-| `tests/test_autonomous.py` | 缺 LLM 拒绝、独立进程跑完整段（本地假端点）、四态相位、仓库语料不被写 |
+| `tests/test_autonomous.py` | ⚠️ **2026-12-08**：随旧内层循环退役**删除**（原钉：缺 LLM 拒绝、独立进程跑完整段、四态相位、仓库语料不被写） |
 | `tests/test_demo_hitl_chain.py` | 零 GPU/零 LLM 演示里每条结论仍在屏幕上 |
 | `tests/test_resource_precheck.py` | 资源预检读代码不读注释（§9.8 那个假阳性的守卫） |
 | `tests/test_input_seed_spec.py` | 输入按 seed 物化 + 双向 digest + 字节回退；打包后 `protocol_identity` 仍成立 |
-| `tests/test_repair_loop.py` | 修复环的控制流（pass 不修 / hold 不修 / 只提问不修 / 轮数耗尽） |
+| `tests/test_repair_loop.py` | ⚠️ **2026-12-08**：随旧内层循环退役**删除**（原钉：修复环的控制流 —— pass 不修 / hold 不修 / 只提问不修 / 轮数耗尽） |
 | `tests/test_packaging.py` | 版本一致、runner 随包发、模板是 package-data、运行期目录不进 sdist、shim 的 patch 存在 |
 | `integrations/dsh-operator/test/plugin.test.mjs` | 插件注册面 + `/op` 行为（8 条，`npm test`） |
 
@@ -521,4 +565,5 @@ re-sync，**本会话的工具列表要到下一回合才刷新**。宿主本身
   §9.7 真机三连、§9.8 自动化入口 + 真机闭环、§9.9 处方对照、§9.11 自动修复统计、§9.12 发布形态、§9.13 待办）
 - 用法：[`docs/user_guide.md`](../user_guide.md) §3.1 方式三（CLI）/ 方式四（接进 DSH）
 - 代码：`operator_agent/app/mcp_server.py`（握手与工具表）、`hitl_tools.py`（判定封装）、
-  `autonomous.py`（无人值守执行体）、`cli.py`（同源进程入口）
+  `hitl_tools.py`（判定封装）、`cli.py`（同源进程入口）
+  —— ⚠️ **2026-12-08**：`autonomous.py`（无人值守执行体）随旧内层循环**物理删除**

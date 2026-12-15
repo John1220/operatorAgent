@@ -9,7 +9,31 @@
 | [fused_ln_compile_20261118](fused_ln_compile_20261118/README.md) | `tl.arange` 的 bound 不是 2 的幂（`NBLK=6`） | 编译期 `CompilationError` line 30 col 11 | L1 过 / L2 编译失败 |
 | [fused_ln_tail_20261118](fused_ln_tail_20261118/README.md) | 补齐 lane 计入方差 + 内层 stride 未读 | `1x33` 误差 9.96e-02 | 32 条 case |
 | [matmul_strided_20261107](matmul_strided_20261107/README.md) | 写死连续寻址 | `auto-k4-m32-n32-fp16-random-strided` 误差 9.69140625 | 15 条 case |
-| [attention_causal_20261109](attention_causal_20261109/README.md) | 掩码乘在 softmax 之后 | 5 条 causal 误差 1.95e-03（匹配率仍 0.9999） | 8 条 case |
+| [attention_causal_20261109](attention_causal_20261109/README.md) | Q 预缩放后舍入到 FP16 | 5 条 causal 误差 1.95e-03（匹配率仍 0.9999） | 8 条 case |
+
+## 为当前任务生成回归测试
+
+1. `operator_verify` 得到可复查的 L2 数值失败后，用失败响应里的 `round` 调用
+   `operator_context(phase="repair", verification_round=round)`，从 `context.repro.example_spec`
+   取得输入规格起点。
+2. 以同一 `run_dir`、`verification_round` 和执行环境调用 `operator_repro_observe(spec=...)`。
+   用 `verdict`、`comparison` 确认触发条件和通过对照，记录各自的 `observation_id`。
+   对照只改变一个输入因素。用 SSH 时，两次观测和导出使用同一主机、解释器和 GPU。
+3. 将两个 ID 分别作为 `target_observation` 和 `control_observation` 交给
+   `operator_repro_export`，继续使用相同的轮次和执行环境。成功时，`test` 指向导出的测试，
+   `artifact_dir` 包含测试、绑定材料和 `evaluator.json`，`self_check` 记录缺陷版复跑结果。
+
+在安装了算子依赖的环境中，可用 `pytest "$artifact_dir/test_repro.py"` 复跑随包提供的缺陷版。
+拿到修复版后，使用下列命令独立复验。
+
+```bash
+python -m operator_agent.repro.evaluate \
+  --case "$artifact_dir" --fix "$fixed_py" --output "$receipt_json"
+```
+
+使用 SSH 时可传 `--backend ssh --host "$ssh_host" --remote-python "$remote_python"`
+复用数值观察的执行环境。评测器默认分别跑两轮缺陷版与修复版。`reproduced` 要求每轮缺陷版均
+触发目标断言且通过对照，修复版每轮目标与对照均通过。
 
 ## 一次完整的验收示例（`1×33`）
 

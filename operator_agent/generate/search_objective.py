@@ -12,7 +12,8 @@ from collections.abc import Mapping
 from ..core.contract import load_dict
 from ..decide.eligibility import (aggregate_speedup, case_speedups,
                           decision_speedup, performance_verdict, regression_over_limit)
-from ..decide.measurement import correctness_verified_levels, reference_ceiling_reached, verdict, Validity
+from ..decide.measurement import (correctness_verified_levels, hap_anchor,
+                                  reference_ceiling_reached, verdict, Validity)
 from ..core.run_contract import audit_value, code_hash, digest, json_value
 from ..core.schemas import VerificationLevel, VerificationResult, UnifiedSketch
 from ..core.workload import qualification, scope_cases
@@ -25,6 +26,28 @@ def identity(contract):
         aggregate=contract.aggregate or "", case_weights=dict(contract.case_weights),
         max_regression=dict(contract.max_regression), required_cases=list(contract.required_cases),
         min_speedup=contract.min_speedup)
+
+
+def _case_anchors(metrics, values):
+    """性能那一轴的**两个锚**, 逐用例摆在一起。
+
+    基线锚 = 同机开箱基线的加速比 (倍数); HAP 锚 = **这个用例**解析算出的硬件锚定
+    上限的达成率 (百分比)。两者单位不同、不可互相替代: 一个核可以两个都难看
+    (基线很高), 也可以一个难看另一个好看 (开箱基线本来就很慢的那种形状)。
+
+    缺哪一格就是**没量到** (不是 0): 账本里某些 case 可能压根没走到 L3。
+    键名取自 `decide/measurement` (唯一定义处), 读法走 `hap_anchor` (同一个读取面)。
+    """
+    ledger = metrics.get("cases") or {}
+    out = {}
+    for case in sorted(values or {}):
+        row = ledger.get(case) if isinstance(ledger, Mapping) else None
+        anchor = dict(baseline_speedup=values.get(case))
+        hap = hap_anchor(row) if isinstance(row, Mapping) else None
+        if hap is not None and hap.get("attainment_pct") is not None:
+            anchor["hap_attainment_pct"] = hap["attainment_pct"]
+        out[case] = anchor
+    return out
 
 
 def reading(metrics, contract):
@@ -80,6 +103,10 @@ def reading(metrics, contract):
         if len(windows) != len(set(windows)):
             raise ValueError("search reused case windows")
         values = case_speedups(metrics)
+        # 两个锚逐用例随读数一起发布: 搜索阶段比的是**基线**, 而「还剩多少空间」
+        # 只有对着 HAP 才说得清 —— 只看基线会把「离硬件上限还远」的候选也当成
+        # 已经到顶 (开箱基线本来就很慢的形状正是这种)。
+        result["anchors"] = _case_anchors(metrics, values)
         value, _ = aggregate_speedup(contract.case_weights, values, contract.aggregate)
         regression, _ = regression_over_limit(contract.max_regression, values)
         passed, _, _, _ = performance_verdict(contract.min_speedup, aggregate=contract.aggregate,

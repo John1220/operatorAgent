@@ -1,8 +1,48 @@
-# Operator Agent
+# Operator Agent · GPU 算子开发与可信评测
 
-一个 LLM 驱动的 **GPU 算子开发 agent**：输入自然语言或结构化请求（matmul / softmax /
-attention 等），由 LLM agent 设计、生成、修复 Triton / CUDA 核，经三级验证
-（L1 编译 → L2 功能 → L3 性能 + Roofline）后产出**可审计**的结论。
+Operator Agent 把外层模型编写的 Triton / CUDA 算子放到真实 GPU 上验证。宿主冻结任务、输入和预算，检查数值与性能，保存可复验的源码和回执。优化建议需要经过独立计时，性能退化或证据不足时可保留原实现。
+
+## 三个 H20 案例
+
+| 问题 | 实测结果 | 证据与复现 |
+|---|---|---|
+| 融合 RMSNorm 能否改善模型推理？ | Qwen3-1.7B，BF16 eager，batch 1，输入 1024 token。相对原生 PyTorch，Prefill 延迟降低 **12.61%**，Decode 每 token 延迟降低 **19.83%**，两阶段各 8/8 配对更快。 | [整模计时与热点归因](docs/v013/README.md) · [真实输入修复](docs/v012/repair/README.md) |
+| 硬件计数器改善是否等于加速？ | 4096³ MatMul 的 DRAM 读取降低 48.14%，延迟只降低 0.0062%。模型换方向后延迟增加 2.63%，系统回退并独立终评。 | [NCU 对照与实验轨迹](docs/v011/README.md) · [NSYS 时间线](docs/v010/p2.md) |
+| Attention 修复后能否超过 SDPA？ | FP16 MHA 前向完成两轮数值修复，终评 9/9。按掩码选择参数后，非因果 S=4096 正式耗时比修复版降低 2.11%，速度为 SDPA 的 **0.9331×**，未达目标。 | [修复](docs/v016/p35.md) · [分场景调优](docs/v016/p45.md) · [数据](docs/v016/p45.json) |
+
+整模计时覆盖 Prefill 和 32 步贪心 Decode，未计入服务排队或模型加载。历史 RMSNorm 首版在扩大真实激活回放后发现超差，上表采用后续修复版。算子微测、模型延迟和服务吞吐需分别报告。
+
+## 工作流程
+
+```mermaid
+flowchart LR
+    A[冻结契约和真实输入] --> B[外层模型提交源码]
+    B --> C[L1 编译与静态检查]
+    C --> D[L2 正确性套件]
+    D --> E[L3 独立性能测量]
+    D -->|数值失败| B
+    E --> F[账本选优或回退]
+    E -->|仍有预算| G[NCU / NSYS 诊断与实验登记]
+    G --> B
+    F --> H[封存源码独立终评]
+```
+
+[研发里程碑 v0.16](docs/v016/README.md) 包含实验性 Host Python 调优接口。当前 FlashAttention 适配器由实验脚本调用，未作为 MCP 工具发布。另见 [SwiGLU 真实输入](docs/v014/general/README.md) 和 [KernelBench Mini-5](docs/v015/README.md)。
+
+[v0.17 有界策略自改进实验](docs/v017/README.md) 已完成。H20 上两代四份提案均未通过配对复验，保留固定工作流。见[三组对照](docs/v017/p4.md)和[权重级自改进展望](docs/v017/p5.md)。
+
+## 离线核对与真机复验
+
+在仓库根目录、已安装 NumPy 和 pytest 的 Python 3.12 环境运行。第一条复核历史证据，第二条检查调优、实验与诊断逻辑。均无需 GPU 或模型调用。
+
+```bash
+python3.12 -m benchmarks.experiments.v016.verify_archive
+python3.12 -m pytest -q tests/unit/v016
+```
+
+完整 H20 复验需要 SSH、受支持的远程运行时和独立工作目录。各案例的输入、硬件限制和运行命令见上表。下方保留已发布版本的安装与使用说明。
+
+## 发布版本与使用说明
 
 - 版本：`0.7.2`，采用 [DSH 外层组装上下文与迭代](docs/design/dsh-host-context-workflow.md)。本地交付状态及工件身份见 [v0.7.2 封版记录](docs/status/v072-release-20261106.md)，能力与限制见 [支持清单](docs/testing/v072-support.md)。已封版的 `0.7.1` 与[安装回退记录](docs/testing/v07-delivery.md#12-v071-本地封版)保留。已发布：PyPI [`dsh-operator-agent==0.7.2`](https://pypi.org/project/dsh-operator-agent/) / npm `dsh-operator-agent@0.2.5`；GitHub `main` 与版本标签已推送。
 - 当前开发与封版剩余事项见 [v0.7.2 封版待办](docs/status/v072-todo.md)。
@@ -10,7 +50,7 @@ attention 等），由 LLM agent 设计、生成、修复 Triton / CUDA 核，�
 - [完整执行示例与日志](docs/examples/v072-h20-softmax.md)：真实 DSH 外层在 H20 上生成 Softmax、完成验证和独立终评，并附修复与同会话恢复实例。
 - [v0.7.2 自助试跑指南](docs/testing/v072-quickstart.md)：本机配置、可复制的 ReLU 提示词、日志查看与取消/恢复。
 - 固定 DSH 模型路由已完成[真实模型与 H20 验收](docs/status/v071-model-relay-acceptance-20261105.md)，转发仍需显式启用，性能提升未确立。历史 `0.7.0` 的[冻结支持清单](docs/testing/v07-support.md)保持原样。
-- 运行模式：DSH 外层驱动上下文、生成与迭代；独立 CLI 保留无人值守流程
+- 运行模式：DSH 外层驱动上下文、生成与迭代（**2026-12-08 起旧内层循环已退役** —— `operator_run` / `operator_repair` / `operator_bench` 从工具面删除，写核回到外层模型；见 [退役记录](docs/architecture/legacy-loop-retirement-20261208.md)）
 - DSH 默认配置为绑定后的主模型请求执行任务级调用与输出预留硬门；同会话恢复保留原任务和预算，`operator_resume` 返回候选与证据引用。任务结束后可讨论，用户在新一轮直接提出新任务，由 DSH 自动准备独立任务；`/op new` 保留为手动入口。绑定前准备和辅助调用不在该限额内，费用未知。
 - DSL：Triton / CUDA 为主；后端接口预留模板型后端
 
@@ -27,16 +67,20 @@ pip install torch triton     # 仅真机执行需要
 # 全部单元测试（离线，不碰 GPU / LLM）
 python -m pytest tests/ -q
 
-# 零依赖演示：亲眼看一下「脊柱」的判定
+# 零依赖演示：亲眼看一下「判定链能不能被外层串起来」
 # ⚠️ 它默认用 output/kernel_db.jsonl 那个 KernelDatabase（会往语料追加 retrieved 事件），
 #    所以先把三个落点指到仓库外 —— 与跑测试同一个理由：
 OPERATOR_AGENT_OUTPUT_DIR=/tmp/oa-demo/out \
 OPERATOR_AGENT_LOG_DIR=/tmp/oa-demo/log \
 OPERATOR_AGENT_KERNEL_DB=off \
-python3 benchmarks/demos/demo_spine_local.py
+python3 benchmarks/demos/demo_hitl_chain.py
 
 # 真机端到端（需要 GPU + ~/.ssh/config 里的别名）
-python test_nvidia_matmul.py
+# ⚠️ 2026-12-08：根目录的 test_nvidia_*.py 已随旧内层循环退役**物理删除**，
+#    「一条命令跑完 LLM 全流程」的入口**不再存在** —— 写核回到外层模型后，
+#    真机全流程由宿主（DSH）走 prepare → verify → status 驱动。
+#    仓内真机驱动（benchmarks/drivers/*_h20.py）的执行段现在会**显式报错**停下，
+#    判据层的前半段（计划冻结、授权哈希、准备、claim、清理、留痕）仍然可跑。
 ```
 
 > ⚠️ 请始终用 `python -m pytest tests/`：`pyproject.toml` 已设 `testpaths`，裸跑也只收集
@@ -77,7 +121,7 @@ python -m pytest -q                                                        # 全
   ；[S3 资源预检修复](docs/status/dsh-operator-s3-20261026.md) —— 混合精度、配置作用域、明确存储证据与未知状态
   ；[S5 有限范围结项](docs/status/dsh-operator-s5-closeout-20261030.md)与[三分钟演示/简历口径](docs/design/dsh-operator-s5-resume-demo-20261030.md) —— 真实插件闭环、脱敏案例及独立批次结果；完整重复对照未完成，未建立插件整体增益
  ；[S6 安装与交付验收](docs/status/dsh-operator-s6-acceptance-20261030.md) —— 本地工件安装/卸载、离线证据包和演示材料；按用户决定不录制视频
-- **操作指南**：[docs/user_guide.md](docs/user_guide.md) —— 安装、示例、`Conductor` 参数、环境变量全表
+- **操作指南**：[docs/user_guide.md](docs/user_guide.md) —— 安装、示例、宿主路径参数、环境变量全表
 - **无 GPU 的功能检查**：[FakeBackend 使用说明](docs/testing/fake-backend.md) —— 脚本模型、故障场景、预算/取消与测试结果隔离；真实 GPU 验收另行执行
   ；[一期 A/B 自动执行与回放](docs/testing/phase1-rehearsal.md) —— 八格离线演练、统一预算核对、独立终评和带来源的事件汇总
   ；[模型 / SSH / DSH 入口接入](docs/testing/phase1-connected.md) —— 显式模型与 GPU 身份、共同预算、独立终评；正式同卡对照另行冻结
@@ -123,8 +167,13 @@ python -m pytest -q                                                        # 全
 
 逻辑依赖顺序是 **先可信 → 再可搜 → 最后可生成**。推荐这条路线：
 
-包里按**层**分五个子包（2026-10-31 起；`operator_agent/` 根目录只剩 `__init__.py`，
-公开再导出不变 —— `from operator_agent import Conductor` 照旧）：
+包里按**层**分五个子包（2026-10-31 起；`operator_agent/` 根目录只剩 `__init__.py`）。
+
+> **2026-12-08**：旧内层循环退役 —— `from operator_agent import Conductor` **不再可用**
+> （`Conductor` 与 `Router` 随 `operator_agent/app/conductor.py` 一起删除）。
+> 现在包根导出的是宿主路径那一套（`TaskSchema` / `MockGPU` / `KernelDatabase` /
+> `LLMClient` / `RemoteExecutor` …）。退役清单与覆盖缺口见
+> [旧内层循环退役记录](docs/architecture/legacy-loop-retirement-20261208.md)。
 
 1. `core/` —— 词汇与产物：[schemas.py](operator_agent/core/schemas.py)（`TaskSchema` /
    `SourceSpec` / `TargetSpec` / `ConstraintSpec`）、`contract.py`、`run_contract.py`、
@@ -134,12 +183,17 @@ python -m pytest -q                                                        # 全
 3. `execute/` —— 执行：[remote_executor.py](operator_agent/execute/remote_executor.py)、
    `exec_guard.py`、`task_budget/cancellation/clock`、
    [remote_scripts/run_kernel.py](remote_scripts/run_kernel.py)
-4. `generate/` —— 生成与修复：[agents.py](operator_agent/generate/agents.py) →
-   `coder_pipeline.py` → `fixer.py` / `repair_*` →
-   [prompts/](operator_agent/prompts) + [skills/triton_skill.md](operator_agent/skills/triton_skill.md)
-5. `app/` —— 入口与编排：[conductor.py](operator_agent/app/conductor.py)（`Router` 与主循环
-   `_execute_inner()`。**别顺序读**，3000+ 行，用实现状态 §五 的表跳读）、`cli.py`、
-   `mcp_server.py`、`hitl_tools.py`、`autonomous.py`
+4. `generate/` —— 生成侧：`single_candidate_coder.py`（一次调用出**一个**候选）、
+   `host_context.py`（宿主路径的上下文材料）、`generation_spec.py` /
+   `generation_context.py`（共享规范与上下文校验）、`prompt_manager.py`、
+   `repair_*` / `optimize_diagnoser.py` / `bounded_repair.py` / `search_objective.py`，
+   以及 [prompts/](operator_agent/prompts) + [skills/triton_skill.md](operator_agent/skills/triton_skill.md)
+   —— ⚠️ **2026-12-08**：`agents.py` / `coder_pipeline.py` / `fixer.py` 等 11 个旧内层
+   循环模块已物理删除；「多轮 agent」这个形态不存在了
+5. `app/` —— 入口与编排：`cli.py`、`mcp_server.py`、`hitl_tools.py`、
+   `host_workflow.py`、`framework_accept.py`、`tool_calls.py`
+   —— ⚠️ **2026-12-08**：`conductor.py`（`Router` 与主循环 `_execute_inner()`）与
+   `autonomous.py` 已物理删除
 
 依赖方向是单向的：`app → generate → decide → execute → core`（由
 [tests/hygiene/test_repo_layout.py](tests/hygiene/test_repo_layout.py) 与各层 docstring 守着）。
@@ -152,22 +206,21 @@ operatorAgent/
 │   ├── core/                # 词汇/契约/产物：schemas contract run_contract artifact_store kernel_db …
 │   ├── decide/              # 判定：verifier measurement eligibility correctness* anticheat reference* …
 │   ├── execute/             # 执行：remote_executor exec_guard task_budget task_clock mock_gpu …
-│   ├── generate/            # 生成与修复：agents coder_pipeline fixer repair_* prompt_manager …
-│   ├── app/                 # 入口与编排：conductor cli mcp_server hitl_tools autonomous
+│   ├── generate/            # 生成侧：single_candidate_coder host_context generation_spec prompt_manager repair_* …
+│   ├── app/                 # 入口与编排：cli mcp_server hitl_tools host_workflow framework_accept tool_calls
 │   ├── ops/  prompts/  skills/   # 资源与内嵌子包
 │   └── __main__.py          # `python -m operator_agent` 的委托入口
 ├── remote_scripts/          # 远端执行载荷（run_kernel.py）
 ├── tests/                   # 按用途分三层（见下）
 │   ├── conftest.py  fixtures/  golden_regression.py  # 共享夹具与 golden harness
-│   ├── unit/                # 208 个单模块/单机制用例
-│   ├── acceptance/          # 50 个批次验收（S4/S5/S6 协议、网关、隔离）
+│   ├── unit/                # 179 个单模块/单机制用例（2026-12-08 旧内层循环退役后）
+│   ├── acceptance/          # 5 个批次验收（协议、网关、隔离、交付）
 │   └── hygiene/             # 仓库守卫：打包、凭据扫描、布局预算、契约冻结
 ├── benchmarks/              # 按用途分目录（见下）
 │   ├── probes/  verify/  calibration/  measurement/  demos/
-│   ├── drivers/             # 真机驱动（*_h20、test_nvidia 同族）
+│   ├── drivers/             # 真机驱动（*_h20 同族；执行段随旧内层循环退役 → 显式报错）
 │   └── experiments/s4 s5 misc/   # 批次实验与服务
 │   └── _scratch.py _remote_bench.py …   # 多个驱动共用的私有辅助
-├── test_nvidia_*.py         # 真机端到端 driver：唯一的 LLM 全流程入口
 ├── docs/                    # design / status / research / user_guide
 ├── output -> ~/op-agent-evidence/output   # 审计证据的**符号链接**，!不! 在仓内
 ├── logs/                    # 运行期日志（gitignored）
@@ -197,7 +250,7 @@ operatorAgent/
 - **`config.yaml` 不进仓**：它含真实值，已被 `.gitignore` 忽略；模板是 `config.example.yaml`。
 - **根目录的 `_*.py` 是临时脚本**：由 `.gitignore` 的 `/_*.py` 忽略，**不要 `git add -f`**
   （历史上含过旧凭据）。
-- **跑测试不要污染仓库**：`Conductor` 无条件落盘，见 [tests/conftest.py](tests/conftest.py)
+- **跑测试不要污染仓库**：运行期无条件落盘（产物与日志），见 [tests/conftest.py](tests/conftest.py)
   如何把 `output/` 与 `logs/` 重定向到 tmp。
 - **改实现要留守卫**：本仓的验收标准是「一条能变红的守卫」，而不是一句描述 ——
   规范章节 → 守卫的对应关系见[实现状态 §五](docs/status/autonomous-operator-agent-status.md)。

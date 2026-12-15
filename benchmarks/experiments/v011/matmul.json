@@ -1,0 +1,15 @@
+{
+  "dsl": "triton",
+  "hardware": "nvidia_gpu",
+  "min_speedup": 1.0,
+  "operator": "matmul",
+  "precision": "fp16",
+  "request": "FP16 Triton matmul, FP32 accumulation",
+  "shapes": [
+    [
+      4096,
+      4096,
+      4096
+    ]
+  ]
+}

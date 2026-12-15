@@ -125,6 +125,9 @@ class RoundEvidence:
 
 
 def persist_conductor_round(layout, task, code, results, round_num, *, admitted):
+    """2026-12-08：函数名与产物 schema（`operator-conductor-round-evidence-v1`）**保留原样**
+    —— 它们是**历史产物的读法**，改名会让旧回执读不出来。但那个「conductor」指的是旧
+    内层循环，已随它退役；现在这个函数**没有生产调用点**。"""
     """Retain post-gate round facts using the existing layout's declared writers.
 
     Refused executable source stays hash-only. Unique event names also retain

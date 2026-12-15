@@ -1,0 +1,32 @@
+{
+  "swiglu-128-prefill.bf16": {
+    "layer": 4,
+    "tokens": "f9f494d710d9cbf12e0c781559691a984c82973f1ba87f8b66925c1d40a0a469",
+    "sha256": "ffe4052329cb27ef29253cf1f0bf6385f2c93a43a7e5d3cd7a2bd18d92b24c2a"
+  },
+  "swiglu-128-decode.bf16": {
+    "layer": 4,
+    "tokens": "f9f494d710d9cbf12e0c781559691a984c82973f1ba87f8b66925c1d40a0a469",
+    "sha256": "6a745986a9ca92411591f7de49a04ac476b3e944b966e80cf817ce8473213ea5"
+  },
+  "swiglu-1024-prefill.bf16": {
+    "layer": 12,
+    "tokens": "95129551d85fd59fd70a0287a6f112848459103abf5ee6a80f9d842dfe7f5ccb",
+    "sha256": "798232464122f9910332a21ab44f60489826bbe116cdaac41b037f506c874dd0"
+  },
+  "swiglu-1024-decode.bf16": {
+    "layer": 12,
+    "tokens": "95129551d85fd59fd70a0287a6f112848459103abf5ee6a80f9d842dfe7f5ccb",
+    "sha256": "6ecd758e926a2b14366878265ab3375e8d9c8119ca113edfd2f161f2e61ddfd5"
+  },
+  "swiglu-4096-prefill.bf16": {
+    "layer": 25,
+    "tokens": "9c99109e093ccd53cd8e57f84905e2f332052c7f987b74f4908d9e5f6e1c0139",
+    "sha256": "6e4978370b198fd6ab13ccbca3416c5260bab1f7ba50f61620037c57c7c17f61"
+  },
+  "swiglu-4096-decode.bf16": {
+    "layer": 25,
+    "tokens": "9c99109e093ccd53cd8e57f84905e2f332052c7f987b74f4908d9e5f6e1c0139",
+    "sha256": "229be84c247251867c54c627a2bcc04a4d6379be3acd7ffd99c850571e4687b0"
+  }
+}

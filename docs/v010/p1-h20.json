@@ -1,0 +1,749 @@
+{
+  "schema": "p1-h20-review-v1",
+  "date": "2026-12-12",
+  "model": "GLM-5.3-Flash",
+  "device": "NVIDIA H20",
+  "dsh": {
+    "opt-1": {
+      "wall_s": 233.39,
+      "steps": 10,
+      "rounds": [
+        {
+          "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": true
+          },
+          "median_ms": 1.032,
+          "speedup": 1.0048,
+          "validity": "valid"
+        },
+        {
+          "source_hash": "09525428c27bb2d9feff2c5c8e3aab6915441a4b862d4b9856c8ee43b77b5dae",
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": true
+          },
+          "median_ms": 0.983648,
+          "speedup": 1.0521,
+          "validity": "valid"
+        },
+        {
+          "source_hash": "09525428c27bb2d9feff2c5c8e3aab6915441a4b862d4b9856c8ee43b77b5dae",
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": true
+          },
+          "median_ms": 0.986176,
+          "speedup": 1.0512,
+          "validity": "valid"
+        }
+      ],
+      "comparison": {
+        "counters": {
+          "comparable": true,
+          "delta": {
+            "block_threads": {
+              "after": 128,
+              "before": 128,
+              "change": 0,
+              "relative_pct": 0.0
+            },
+            "dram_read_bytes": {
+              "after": 260790528.0,
+              "before": 315225344.0,
+              "change": -54434816.0,
+              "relative_pct": -17.26854
+            },
+            "dram_throughput_pct": {
+              "after": 7.45,
+              "before": 8.37,
+              "change": -0.92,
+              "relative_pct": -10.991637
+            },
+            "dram_write_bytes": {
+              "after": 33493760.0,
+              "before": 30982912.0,
+              "change": 2510848.0,
+              "relative_pct": 8.103977
+            },
+            "grid_blocks": {
+              "after": 4096,
+              "before": 1024,
+              "change": 3072,
+              "relative_pct": 300.0
+            },
+            "l2_hit_pct": {
+              "after": 87.05,
+              "before": 65.38,
+              "change": 21.67,
+              "relative_pct": 33.144693
+            },
+            "l2_read_bytes": {
+              "after": 4480147296.0,
+              "before": 1797977504.0,
+              "change": 2682169792.0,
+              "relative_pct": 149.17705
+            },
+            "l2_write_bytes": {
+              "after": 50460288.0,
+              "before": 50390304.0,
+              "change": 69984.0,
+              "relative_pct": 0.138884
+            },
+            "local_load_sectors": {
+              "after": 0.0,
+              "before": 0.0,
+              "change": 0.0,
+              "relative_pct": null
+            },
+            "local_store_sectors": {
+              "after": 0.0,
+              "before": 0.0,
+              "change": 0.0,
+              "relative_pct": null
+            },
+            "long_scoreboard_pct": {
+              "after": 4.07,
+              "before": 1.04,
+              "change": 3.03,
+              "relative_pct": 291.346154
+            },
+            "occupancy_limit_blocks_per_sm": {
+              "after": 4,
+              "before": 2,
+              "change": 2,
+              "relative_pct": 100.0
+            },
+            "registers_limit_blocks_per_sm": {
+              "after": 7,
+              "before": 2,
+              "change": 5,
+              "relative_pct": 250.0
+            },
+            "registers_per_thread": {
+              "after": 72,
+              "before": 198,
+              "change": -126,
+              "relative_pct": -63.636364
+            },
+            "shared_memory_bytes_per_block": {
+              "after": 50176.0,
+              "before": 99328.0,
+              "change": -49152.0,
+              "relative_pct": -49.484536
+            },
+            "shared_memory_limit_blocks_per_sm": {
+              "after": 4,
+              "before": 2,
+              "change": 2,
+              "relative_pct": 100.0
+            },
+            "sm_count": {
+              "after": 78,
+              "before": 78,
+              "change": 0,
+              "relative_pct": 0.0
+            },
+            "sm_throughput_pct": {
+              "after": 97.36,
+              "before": 92.37,
+              "change": 4.99,
+              "relative_pct": 5.402187
+            },
+            "tensor_active_pct": {
+              "after": 24.34,
+              "before": 23.09,
+              "change": 1.25,
+              "relative_pct": 5.413599
+            },
+            "warps_pct": {
+              "after": 24.6,
+              "before": 12.19,
+              "change": 12.41,
+              "relative_pct": 101.804758
+            }
+          },
+          "hypothesis": "supported",
+          "prediction": {
+            "direction": "increase",
+            "metric": "warps_pct"
+          },
+          "reasons": [],
+          "scope": "single_kernel",
+          "unavailable": []
+        },
+        "experiment_id": "13492f72f3c94bda92bb89e945963cbc",
+        "l3": {
+          "child_ms": 0.983648,
+          "latency_reduction_pct": 4.685271,
+          "outcome": "faster",
+          "parent_ms": 1.032,
+          "throughput_band_pct": 0.1
+        },
+        "observations": [
+          {
+            "profile_id": 1,
+            "receipt_sha256": "536258dcff10cf01d3361fb989091b42bb5dca53acb8f81bd8039897ebc47497",
+            "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "verification_round": 1
+          },
+          {
+            "profile_id": 2,
+            "receipt_sha256": "5d20d049a0bfe6e5fc06b21461a718a60394e06c9d11d2d808d25026346da850",
+            "source_hash": "09525428c27bb2d9feff2c5c8e3aab6915441a4b862d4b9856c8ee43b77b5dae",
+            "verification_round": 2
+          }
+        ],
+        "schema": "operator-profile-comparison-v1"
+      }
+    },
+    "opt-2": {
+      "wall_s": 258.13,
+      "steps": 10,
+      "rounds": [
+        {
+          "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": true
+          },
+          "median_ms": 1.030304,
+          "speedup": 1.004,
+          "validity": "valid"
+        },
+        {
+          "source_hash": "09525428c27bb2d9feff2c5c8e3aab6915441a4b862d4b9856c8ee43b77b5dae",
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": true
+          },
+          "median_ms": 0.986416,
+          "speedup": 1.0517,
+          "validity": "valid"
+        },
+        {
+          "source_hash": "09525428c27bb2d9feff2c5c8e3aab6915441a4b862d4b9856c8ee43b77b5dae",
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": true
+          },
+          "median_ms": 0.983776,
+          "speedup": 1.0517,
+          "validity": "valid"
+        }
+      ],
+      "comparison": {
+        "counters": {
+          "comparable": true,
+          "delta": {
+            "block_threads": {
+              "after": 128,
+              "before": 128,
+              "change": 0,
+              "relative_pct": 0.0
+            },
+            "dram_read_bytes": {
+              "after": 255899904.0,
+              "before": 323157504.0,
+              "change": -67257600.0,
+              "relative_pct": -20.812638
+            },
+            "dram_throughput_pct": {
+              "after": 7.33,
+              "before": 8.61,
+              "change": -1.28,
+              "relative_pct": -14.866434
+            },
+            "dram_write_bytes": {
+              "after": 33153792.0,
+              "before": 31847680.0,
+              "change": 1306112.0,
+              "relative_pct": 4.101121
+            },
+            "grid_blocks": {
+              "after": 4096,
+              "before": 1024,
+              "change": 3072,
+              "relative_pct": 300.0
+            },
+            "l2_hit_pct": {
+              "after": 87.36,
+              "before": 65.14,
+              "change": 22.22,
+              "relative_pct": 34.111145
+            },
+            "l2_read_bytes": {
+              "after": 4477476224.0,
+              "before": 1787535584.0,
+              "change": 2689940640.0,
+              "relative_pct": 150.483194
+            },
+            "l2_write_bytes": {
+              "after": 51495168.0,
+              "before": 50443136.0,
+              "change": 1052032.0,
+              "relative_pct": 2.08558
+            },
+            "local_load_sectors": {
+              "after": 0.0,
+              "before": 0.0,
+              "change": 0.0,
+              "relative_pct": null
+            },
+            "local_store_sectors": {
+              "after": 0.0,
+              "before": 0.0,
+              "change": 0.0,
+              "relative_pct": null
+            },
+            "long_scoreboard_pct": {
+              "after": 4.06,
+              "before": 1.05,
+              "change": 3.01,
+              "relative_pct": 286.666667
+            },
+            "occupancy_limit_blocks_per_sm": {
+              "after": 4,
+              "before": 2,
+              "change": 2,
+              "relative_pct": 100.0
+            },
+            "registers_limit_blocks_per_sm": {
+              "after": 7,
+              "before": 2,
+              "change": 5,
+              "relative_pct": 250.0
+            },
+            "registers_per_thread": {
+              "after": 72,
+              "before": 198,
+              "change": -126,
+              "relative_pct": -63.636364
+            },
+            "shared_memory_bytes_per_block": {
+              "after": 50176.0,
+              "before": 99328.0,
+              "change": -49152.0,
+              "relative_pct": -49.484536
+            },
+            "shared_memory_limit_blocks_per_sm": {
+              "after": 4,
+              "before": 2,
+              "change": 2,
+              "relative_pct": 100.0
+            },
+            "sm_count": {
+              "after": 78,
+              "before": 78,
+              "change": 0,
+              "relative_pct": 0.0
+            },
+            "sm_throughput_pct": {
+              "after": 97.34,
+              "before": 92.44,
+              "change": 4.9,
+              "relative_pct": 5.300736
+            },
+            "tensor_active_pct": {
+              "after": 24.33,
+              "before": 23.11,
+              "change": 1.22,
+              "relative_pct": 5.2791
+            },
+            "warps_pct": {
+              "after": 24.6,
+              "before": 12.19,
+              "change": 12.41,
+              "relative_pct": 101.804758
+            }
+          },
+          "hypothesis": "insufficient_evidence",
+          "prediction": null,
+          "reasons": [],
+          "scope": "single_kernel",
+          "unavailable": []
+        },
+        "experiment_id": "d8e27cde059047f88c70a474f597aef3",
+        "l3": {
+          "child_ms": 0.986416,
+          "latency_reduction_pct": 4.259714,
+          "outcome": "faster",
+          "parent_ms": 1.030304,
+          "throughput_band_pct": 0.1
+        },
+        "observations": [
+          {
+            "profile_id": 1,
+            "receipt_sha256": "62d020cd4402c557b3f2be5a60cb020da5249a3f0f9dce48f57a9de0c75babf2",
+            "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "verification_round": 1
+          },
+          {
+            "profile_id": 2,
+            "receipt_sha256": "3e2156993b6aa594c5121c3d4a80b5cab59bb55d424bf26e33100f0af05b08af",
+            "source_hash": "09525428c27bb2d9feff2c5c8e3aab6915441a4b862d4b9856c8ee43b77b5dae",
+            "verification_round": 2
+          }
+        ],
+        "schema": "operator-profile-comparison-v1"
+      }
+    }
+  },
+  "controls": {
+    "attention": {
+      "baseline": "stage2",
+      "rounds": 12,
+      "samples_per_round": 8,
+      "results": {
+        "stage2": {
+          "median_ms": 1.208976000547409,
+          "per_round_ms": [
+            1.20905601978302,
+            1.2085599899291992,
+            1.208895981311798,
+            1.2123839855194092,
+            1.2123200297355652,
+            1.2120479941368103,
+            1.2124640345573425,
+            1.2117760181427002,
+            1.2085760235786438,
+            1.2087199687957764,
+            1.2087199687957764,
+            1.2083680033683777
+          ],
+          "paired_reduction_pct": 0.0,
+          "counters": {
+            "grid_blocks": 1024,
+            "block_threads": 128,
+            "registers_per_thread": 168,
+            "shared_memory_bytes_per_block": 82944.0,
+            "occupancy_limit_blocks_per_sm": 2,
+            "warps_pct": 12.43,
+            "sm_throughput_pct": 79.02,
+            "tensor_active_pct": 19.76,
+            "dram_read_bytes": 50360832.0,
+            "long_scoreboard_pct": 10.98,
+            "l2_read_bytes": 1637023392.0,
+            "l2_hit_pct": 90.67
+          },
+          "source_hash": "a2ac2d5b24779799e3951ef705fc65b6229970bf3c98c1778e06699fdbbde9ad"
+        },
+        "stage3": {
+          "median_ms": 1.1837680041790009,
+          "per_round_ms": [
+            1.1828799843788147,
+            1.1829760074615479,
+            1.1833440065383911,
+            1.1856000423431396,
+            1.1861920356750488,
+            1.1862080097198486,
+            1.1862879991531372,
+            1.1855199933052063,
+            1.1826719641685486,
+            1.183903992176056,
+            1.1832320094108582,
+            1.1836320161819458
+          ],
+          "paired_reduction_pct": 2.1376406168962694,
+          "counters": {
+            "grid_blocks": 1024,
+            "block_threads": 128,
+            "registers_per_thread": 168,
+            "shared_memory_bytes_per_block": 115712.0,
+            "occupancy_limit_blocks_per_sm": 2,
+            "warps_pct": 12.4,
+            "sm_throughput_pct": 80.76,
+            "tensor_active_pct": 20.19,
+            "dram_read_bytes": 45969920.0,
+            "long_scoreboard_pct": 2.86,
+            "l2_read_bytes": 1956437792.0,
+            "l2_hit_pct": 95.19
+          },
+          "source_hash": "46a96755fba2e80e9a06a6b716e88e600a88241b9f5a75c2d8098faa22b69c22"
+        }
+      }
+    },
+    "controls": {
+      "baseline": "parent",
+      "rounds": 12,
+      "samples_per_round": 8,
+      "results": {
+        "child": {
+          "median_ms": 0.9861680120229721,
+          "per_round_ms": [
+            0.9832639992237091,
+            0.9835359752178192,
+            0.9837279915809631,
+            0.9836160242557526,
+            0.9862079918384552,
+            0.986160010099411,
+            0.9861760139465332,
+            0.9860799908638,
+            0.986191987991333,
+            0.9864639937877655,
+            0.9864160120487213,
+            0.9862240254878998
+          ],
+          "paired_reduction_pct": 4.46252559833672,
+          "counters": {
+            "grid_blocks": 4096,
+            "block_threads": 128,
+            "registers_per_thread": 72,
+            "shared_memory_bytes_per_block": 50176.0,
+            "occupancy_limit_blocks_per_sm": 4,
+            "warps_pct": 24.6,
+            "sm_throughput_pct": 97.32,
+            "tensor_active_pct": 24.33,
+            "dram_read_bytes": 269307904.0,
+            "long_scoreboard_pct": 4.06,
+            "l2_read_bytes": 4485002144.0,
+            "l2_hit_pct": 86.74
+          },
+          "source_hash": "09525428c27bb2d9feff2c5c8e3aab6915441a4b862d4b9856c8ee43b77b5dae"
+        },
+        "parent": {
+          "median_ms": 1.0315359830856323,
+          "per_round_ms": [
+            1.0305599570274353,
+            1.0305439829826355,
+            1.0310400128364563,
+            1.0297279953956604,
+            1.0321279764175415,
+            1.0322719812393188,
+            1.0315359830856323,
+            1.0315359830856323,
+            1.03220796585083,
+            1.0320639610290527,
+            1.0314559936523438,
+            1.0330399870872498
+          ],
+          "paired_reduction_pct": 0.0,
+          "counters": {
+            "grid_blocks": 1024,
+            "block_threads": 128,
+            "registers_per_thread": 198,
+            "shared_memory_bytes_per_block": 99328.0,
+            "occupancy_limit_blocks_per_sm": 2,
+            "warps_pct": 12.19,
+            "sm_throughput_pct": 92.27,
+            "tensor_active_pct": 23.07,
+            "dram_read_bytes": 326038272.0,
+            "long_scoreboard_pct": 1.04,
+            "l2_read_bytes": 1805601248.0,
+            "l2_hit_pct": 66.99
+          },
+          "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25"
+        },
+        "small_m": {
+          "median_ms": 0.9975119829177856,
+          "per_round_ms": [
+            0.9955359995365143,
+            0.9951039850711823,
+            0.9955199956893921,
+            0.9951039850711823,
+            0.9975519776344299,
+            0.9974719882011414,
+            0.9977920055389404,
+            0.9973759949207306,
+            0.9981119930744171,
+            0.9980320036411285,
+            0.9977440237998962,
+            0.9977279901504517
+          ],
+          "paired_reduction_pct": 3.35620720826717,
+          "counters": {
+            "grid_blocks": 2048,
+            "block_threads": 128,
+            "registers_per_thread": 124,
+            "shared_memory_bytes_per_block": 74752.0,
+            "occupancy_limit_blocks_per_sm": 3,
+            "warps_pct": 18.35,
+            "sm_throughput_pct": 96.03,
+            "tensor_active_pct": 24.01,
+            "dram_read_bytes": 214338048.0,
+            "long_scoreboard_pct": 2.14,
+            "l2_read_bytes": 3252668512.0,
+            "l2_hit_pct": 84.76
+          },
+          "source_hash": "99422d5940da2085570c819f24c7cd79edbcdec74ba2834ae1f1c29692f7ca0e"
+        },
+        "small_n": {
+          "median_ms": 1.0020560026168823,
+          "per_round_ms": [
+            0.9992960095405579,
+            0.9995199739933014,
+            0.9998399913311005,
+            0.9992319941520691,
+            1.0023199915885925,
+            1.0022239685058594,
+            1.0020959973335266,
+            1.0018240213394165,
+            1.0020480155944824,
+            1.0020639896392822,
+            1.002079963684082,
+            1.0025759935379028
+          ],
+          "paired_reduction_pct": 2.9163744895423838,
+          "counters": {
+            "grid_blocks": 2048,
+            "block_threads": 128,
+            "registers_per_thread": 126,
+            "shared_memory_bytes_per_block": 74752.0,
+            "occupancy_limit_blocks_per_sm": 3,
+            "warps_pct": 18.38,
+            "sm_throughput_pct": 95.76,
+            "tensor_active_pct": 23.94,
+            "dram_read_bytes": 337491200.0,
+            "long_scoreboard_pct": 1.19,
+            "l2_read_bytes": 3495976384.0,
+            "l2_hit_pct": 79.12
+          },
+          "source_hash": "c21f708480c301b4eb9c07bccf1065b2a4f02027aaf7012b4013f1bcb7617005"
+        }
+      }
+    },
+    "limit": {
+      "baseline": "native",
+      "rounds": 12,
+      "samples_per_round": 8,
+      "results": {
+        "native": {
+          "median_ms": 0.9857920110225677,
+          "per_round_ms": [
+            0.983135998249054,
+            0.9830079972743988,
+            0.9860000014305115,
+            0.9860160052776337,
+            0.9859840273857117,
+            0.9858559966087341,
+            0.9857920110225677,
+            0.9859519898891449,
+            0.985727995634079,
+            0.9857439994812012,
+            0.9856480062007904,
+            0.9857920110225677
+          ],
+          "paired_reduction_pct": 0.0,
+          "counters": {
+            "grid_blocks": 4096,
+            "block_threads": 128,
+            "registers_per_thread": 72,
+            "shared_memory_bytes_per_block": 50176.0,
+            "occupancy_limit_blocks_per_sm": 4,
+            "warps_pct": 24.59,
+            "sm_throughput_pct": 97.35,
+            "tensor_active_pct": 24.34,
+            "dram_read_bytes": 264076288.0,
+            "long_scoreboard_pct": 4.06,
+            "l2_read_bytes": 4496623968.0,
+            "l2_hit_pct": 86.74
+          }
+        },
+        "three": {
+          "median_ms": 0.9872080087661743,
+          "per_round_ms": [
+            0.9845919907093048,
+            0.984495997428894,
+            0.9871360063552856,
+            0.9871840178966522,
+            0.9873439967632294,
+            0.9870720207691193,
+            0.987392008304596,
+            0.9873600006103516,
+            0.9872960150241852,
+            0.9872319996356964,
+            0.9870719909667969,
+            0.9874399900436401
+          ],
+          "paired_reduction_pct": -0.14628434340905327,
+          "counters": {
+            "grid_blocks": 4096,
+            "block_threads": 128,
+            "registers_per_thread": 72,
+            "shared_memory_bytes_per_block": 74752.0,
+            "occupancy_limit_blocks_per_sm": 3,
+            "warps_pct": 18.53,
+            "sm_throughput_pct": 97.17,
+            "tensor_active_pct": 24.29,
+            "dram_read_bytes": 269607168.0,
+            "long_scoreboard_pct": 4.76,
+            "l2_read_bytes": 4477682400.0,
+            "l2_hit_pct": 86.56
+          }
+        },
+        "two": {
+          "median_ms": 1.0191440284252167,
+          "per_round_ms": [
+            1.0166400074958801,
+            1.0166079998016357,
+            1.0194079875946045,
+            1.019872009754181,
+            1.0191839933395386,
+            1.01883202791214,
+            1.0192319750785828,
+            1.0189760327339172,
+            1.0189120173454285,
+            1.019216001033783,
+            1.0191360116004944,
+            1.019152045249939
+          ],
+          "paired_reduction_pct": -3.3902132636118743,
+          "counters": {
+            "grid_blocks": 4096,
+            "block_threads": 128,
+            "registers_per_thread": 72,
+            "shared_memory_bytes_per_block": 99328.0,
+            "occupancy_limit_blocks_per_sm": 2,
+            "warps_pct": 12.45,
+            "sm_throughput_pct": 94.11,
+            "tensor_active_pct": 23.53,
+            "dram_read_bytes": 560537344.0,
+            "long_scoreboard_pct": 6.44,
+            "l2_read_bytes": 3904091744.0,
+            "l2_hit_pct": 71.92
+          }
+        }
+      },
+      "cubin_sha256": "d1f41a229b5f7ac7bfcb26b558abb054480513463ca1346f01ca7ae179190631"
+    }
+  },
+  "environment": {
+    "torch": "2.14.0+cu130",
+    "triton": "3.8.0",
+    "driver": "580.105.08",
+    "cuda": "13.0",
+    "ncu": "Version 2025.3.0.0 (build 36273991) (public-release)"
+  },
+  "requested_metrics": [
+    "dram__bytes_read.sum",
+    "dram__bytes_write.sum",
+    "lts__t_sectors_op_read.sum",
+    "lts__t_sectors_op_write.sum",
+    "lts__t_sector_hit_rate.pct",
+    "sm__warps_active.avg.pct_of_peak_sustained_active",
+    "smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct",
+    "gpu__time_duration.sum",
+    "launch__grid_size",
+    "launch__block_size",
+    "launch__sm_count",
+    "launch__registers_per_thread",
+    "launch__shared_mem_per_block",
+    "launch__occupancy_limit_registers",
+    "launch__occupancy_limit_shared_mem",
+    "launch__occupancy_limit_warps",
+    "launch__occupancy_limit_blocks",
+    "launch__occupancy_limit_barriers",
+    "sm__throughput.avg.pct_of_peak_sustained_elapsed",
+    "dram__throughput.avg.pct_of_peak_sustained_elapsed",
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed",
+    "l1tex__t_sectors_pipe_lsu_mem_local_op_ld.sum",
+    "l1tex__t_sectors_pipe_lsu_mem_local_op_st.sum"
+  ]
+}

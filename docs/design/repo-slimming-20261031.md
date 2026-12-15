@@ -1,5 +1,10 @@
 # 仓库瘦身：已完成与未完成（2026-10-31）
 
+> **2026-12-09 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/decide/escalation.py`、
+> `operator_agent/decide/exhaustion.py`（§10.3 升级门与 §10.4 覆盖判据）已随旧内层循环退役
+> **物理删除**（见[退役记录](../architecture/legacy-loop-retirement-20261208.md)）。本文作为**历史记录**保留，不按新形态改写。
+
+
 状态：**Phase 0/1（体积出仓 + 布局守卫）、Phase 2（`operator_agent/` 分包）、Phase 3（`tests/`、`benchmarks/` 分目录）全部完成并通过全量回归。**
 
 全量回归：`python -m pytest tests/ -q` → **6185 passed, 1 skipped**（含新增的层依赖棘轮两条）。插件侧 `npm test` **58/58**。
@@ -141,3 +146,72 @@ shasum -a 256 output/... 2>/dev/null || true    # 证据在 ~/op-agent-evidence/
   单独跑、`tests/unit` 整目录跑、`acceptance + 该用例` 组合跑均绿，复跑全量未再现。
   未定位到污染源，记为待办而不是当作噪声。
 - `operator_agent/ops/` 与 `prompts/`、`skills/` 仍在包根（资源目录与内嵌子包），预算里按目录计。
+
+## 6. 2026-12-06 增量（布局守卫又红了三处，逐条按守卫的话处置）
+
+| 红项 | 处置 | 为什么是这个处置 |
+|---|---|---|
+| `tests/unit: 223 > 220` | 10 个 `quality_*` 用例搬进 `tests/unit/quality/`（223→213） | 用例不带身份（不参与 `protocol_identity`），也没有任何 `parents[N]`/路径字符串引用 ⇒ 分组是零代价的真修。 |
+| 根目录多出 `.claude` | 写进 `.gitignore`，并在 `ALLOWED_ROOT` 登记 | 它是编码工具**本机**的权限白名单（`settings.local.json`），不是仓库内容 —— 与 `.workbuddy` 同一处置，不是把白名单当垃圾桶。 |
+| `operator_agent/decide: 36 > 35` | **抬预算到 36**，守卫里写明理由 | 这一层「分组」不便宜：`run_contract.protocol_identity()` 按**路径**登记了 25 个 decide 模块，`quality_evaluation.evaluator_identity()` 按**文件名**做哈希键 ⇒ 挪任一模块都会改掉已冻结验收记录的身份（§3 首条硬约束）。为一个文件付这份代价不划算；真要收，独立一轮成组搬迁并记录身份变更。 |
+
+复核：`python -m pytest tests/hygiene -q` → 99 passed。
+`python -m pytest tests/unit -q` → 仅两条**本机沙箱**用例红（`ps` 被禁，孙进程身份证明拿不到），非代码缺陷。
+
+## 7. 2026-12-06 测试集体检：能减的只有 27 条
+
+问句是「用例太多，有没有实际没用的」。答案是**几乎没有**，但过程与边界值得记，免得下次再从头查一遍。
+
+量具与基线（审计**前**）：`tests/` 共 363 个测试文件、**5274 个测试函数**，收集 **6886 条**
+（参数化展开 +612），全量 `tests/unit` 约 6 分 27 秒。审计后 5269 / 6859，墙钟 6 分 34 秒
+（±10 s 是这台机器的正常抖动，别把差值当收益）。
+
+### 7.1 三重机械判据（全量，不抽样）
+
+| 判据 | 命中 | 判定 |
+|---|---|---|
+| 没有任何断言/异常期望 | 0 | 39 条初筛命中全是**误报**：39 条都靠 `assert_hash(...)`、`self._assert_refused_with_values(...)`、`json.dumps(...)` 这类 helper 或落盘边界断言，删不掉。 |
+| 函数体归一化后完全相同 | 7 组（14 条） | 其中跨文件的 4 组是**真重复**：`test_stage1_acceptance.py` 把 `test_placement.py` 的同卡/同窗四条逐字抄了一遍。 |
+| 同名用例出现在多个文件 | 19 对 | 仅 4 对是同一件事（同上）；其余同名不同题。 |
+
+### 7.2 深读审计（最大的 8 个文件，714 条）后的实际删减
+
+只删**同一子句换字段**的重复条目与被更强用例严格包含的条目；判据是"换一个变异体，这些条目是否同生同死"。
+
+| 文件 | 减 | 依据 |
+|---|---:|---|
+| `test_stride_repair_diagnosis.py` | 13 | 9→3、5→2、6→2：三处都落在 `check_readback(...) is not True` 或 `set(spec) != fields` **同一个子句**，`_typed_equal` 是字段无关的递归比较器；每条只换一个字段名。保留的代表覆盖「数值字段 / 张量形状 / 摘要」。 |
+| `test_scalar_compile_diagnosis.py` | 7 | 7 条篡改后**没有重新封印**，先撞 `evidence_hash != _seal(...)` 就被拒，到不了它们声称在测的字段校验；实测 `line=1/end_line=99/column=0/...` 全部落在封印那一句。逐字段复核由 `test_candidate_compile_evidence.py::test_consumer_rechecks_even_resealed_tampered_payloads` 承担。 |
+| `test_stage1_acceptance.py` | 4 | 与 `test_placement.py` 逐字重复；验收层只留「oracle 运行时复核跨卡观测作废」。 |
+| `test_online_compile_diagnosis.py` | 3 | `missing_storage_bytes` 与 `missing_shape` 同子句；`wrong_readback_dtype/_shape` 与 `wrong_value_digest` 同子句。`wrong_expected_dtype` 是**另一条**子句（两侧一致但与任务 dtype 不同），保留。 |
+| `test_harness_pass_rate.py` | 1 | 换臂判决被 `:790` 覆盖，p 值对称被 `fisher_exact` 的对称用例覆盖。 |
+
+合计 **-27 条**（6886 → 6859 收集，6879 → 6852 passed），覆盖率与变异检出不变。
+
+**带教训的一条：`end_line` 不是删掉而是搬家。** 它在原处只证明"封印会拦"，删掉会丢掉唯一的
+`end_line` 字段复核证人；所以把它加进**重新封印**的那条更强用例里（`+1` 条），而不是删。
+
+### 7.3 看着像冗余、实际是证人的（不要动）
+
+- 参数矩阵里每条打掉**不同子句**的（`both/observed` 两侧、类型-三态 `None ≠ False ≠ 0`、`True` 是 `int` 子类、`falsy ≠ sentinel`）。
+- 反向/控制用例（`env=2,实卡=7` 与 `env=7,实卡=2` 成对）：只留一条时，"返回常量 7"的变异体就漏。
+- 阈值锚点（`H20_FLOOR_US`、`NOISE_BAND`、`DISPERSION_*`、Fisher 已知答案 0.545454）。
+- 只断言 `json.dumps(...)` 的落盘边界、只断言 `note` 字符串的设计约束标记。
+
+### 7.4 已完成批次已归档进 `tests/legacy/`（2026-12-06 决定）
+
+| 原位置 | 现位置 | 收集条数 | 原始墙钟 | 性质 |
+|---|---|---:|---:|---|
+| `tests/unit/v08/` | `tests/legacy/v08/` | 343 函数（216 条只绑 `benchmarks/experiments/`） | ~25 s | v0.8 批次验收协议的守卫 |
+| `tests/unit/phase1/` | `tests/legacy/phase1/` | 157 函数（152 条同上） | ~25 s | 一期实验驱动的守卫 |
+| `tests/unit/test_p1.py` | `tests/legacy/test_p1.py` | 52 函数 | <1 s | P1 里程碑批 |
+
+**处置：归档，不删。** 它们钉的是**已完成批次**的实验驱动行为，而回执已经冻结 ——
+删掉等于把「这段代码曾经怎么被验收过」这层证据扔掉。归档只是把它移出日常门：
+`pyproject.toml` 的 `testpaths` 改成 `tests/unit` / `tests/acceptance` / `tests/hygiene`，
+CI 同步，`tests/legacy/` 仍可 `python -m pytest tests/legacy -q` 复跑（855 条 / 46 s，已验证绿）。
+
+代价与边界：挪动保持**同一深度**，所以 `parents[3]` 这类路径推导不动；两处引用
+（`reference_contract.py` 的注释、`user_guide.md` 的入口命令）已跟着改。
+`tests/legacy/README.md` 写明「只减不增」：新行为进 `tests/unit` / `tests/acceptance` /
+`tests/hygiene`，这个目录只在某一批驱动真的删掉时随之删。

@@ -1,0 +1,48 @@
+{
+  "source_hash": "96e99258a920f666799ef66791bf581153f5a9c966df1bd8032d226272d1b668",
+  "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+  "lengths": {
+    "128": {
+      "packed": {
+        "different_logits": 0,
+        "different_tokens": 0,
+        "max_abs": 0.0
+      },
+      "base": {
+        "different_logits": 0,
+        "different_tokens": 0,
+        "max_abs": 0.0
+      },
+      "mlp_calls": 924,
+      "different_elements": 0
+    },
+    "1024": {
+      "packed": {
+        "different_logits": 3687279,
+        "different_tokens": 0,
+        "max_abs": 0.75
+      },
+      "base": {
+        "different_logits": 3138314,
+        "different_tokens": 0,
+        "max_abs": 0.25
+      },
+      "mlp_calls": 924,
+      "different_elements": 0
+    },
+    "4096": {
+      "packed": {
+        "different_logits": 3425666,
+        "different_tokens": 0,
+        "max_abs": 0.8125
+      },
+      "base": {
+        "different_logits": 3477026,
+        "different_tokens": 0,
+        "max_abs": 1.0
+      },
+      "mlp_calls": 924,
+      "different_elements": 0
+    }
+  }
+}

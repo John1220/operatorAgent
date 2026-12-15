@@ -20,7 +20,6 @@ from benchmarks.calibration.mutation_calibrate import Row
 
 FILES = {
     "caps": "operator_agent/core/hardware_caps.py",
-    "conductor": "operator_agent/app/conductor.py",
 }
 
 TARGETS = [
@@ -51,10 +50,7 @@ ROWS = [
         "改掉后**无 GPU 的开发路径与 CPU 回退一起被判死**。旧写法 `_nvidia_cc_major` 正是把解析失败"
         "折成 0，这条防的是同一个错被搬进新门", True),
 
-    Row("M4 摘掉 Conductor 里的接线（门在但没人调）", "conductor",
-        "        cc_verdict, cc_text = require_triton_support(hw_info, self.backend.label)",
-        '        cc_verdict, cc_text = "ok", ""',
-        "端到端可观察：一台 P4 走完 `Conductor._execute_inner` —— 原实现抛且 `llm.calls == 0`，"
-        "摘掉接线后纯函数用例**照样全绿**（它们测的是没人调的那个函数）。这正是「静态差集拦不住"
-        "写了走不到」那一族，所以配套有 AST 守卫与活性证明两条", True),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 conductor 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

@@ -13,8 +13,10 @@
 与既有 `failure_class` / `stage_directive` 的分工:
   * `kernel_db.failure_class_of` —— 细粒度签名桶 (interface/numeric/cheat/…),
     给 Fixer 取向与复发门用
-  * **本模块** —— 粗粒度五路**动作路由**, 给 Conductor 决定「这轮该怎么办、
+  * **本模块** —— 粗粒度五路**动作路由**, 给编排层决定「这轮该怎么办、
     算不算进度、要不要学」
+    （2026-12-08：旧内层循环退役 ⇒ 那个编排层没了，这五路**没有生产读者**了；
+    判据本身还活着，将来外层编排要用时直接接）
 
 §19.3 修正 2 (外部证据 Don't Regenerate, Debug): 编译通过、仅数值失败时
 **修 > 重写** —— 路由里直接给出 `fix_not_rewrite=True`, 不靠调用方自觉。
@@ -34,6 +36,15 @@ ROUTE_DEBUG_FIX = "debug_fix"     # 正确性失败: 调试式修, **不重写**
 ROUTE_SEARCH = "search"           # 性能不达标: 换配置/结构
 ROUTE_RETRY = "retry"             # 基础设施: 退避重试
 ROUTE_HOLD = "hold"               # 静默退化/参考侧无对象: 不动候选
+
+#: 失败**状态**的闭合词表 (`Route.kind` 的取值)。
+#:
+#: 为什么要有它: 「刚发生了什么」这个维度现在被好几处用 —— 负样本的性质分类
+#: (`core/kernel_db`)、知识装配的状态条件化 (`generate/prompt_manager`)、宿主上下文
+#: 取失败状态 (`generate/host_context`)。各处自己抄一份字符串的话, 抄错一处的失效
+#: 方式是**静默**的 (少给或错给知识都不报错, 只是效果打折)。
+#: 生产者是本模块 (分类在这里算), 别处只引用。
+ROUTE_KINDS = ("compile", "numeric", "performance", "infra", "silent")
 
 
 @dataclass(frozen=True)

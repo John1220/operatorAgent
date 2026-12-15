@@ -1,0 +1,434 @@
+{
+  "budget": 100000,
+  "used": 40469,
+  "runs": [
+    {
+      "arm": "seedA",
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 17000,
+        "bound": 27250
+      },
+      "usage": {
+        "inputTokens": 2998,
+        "outputTokens": 17000,
+        "totalTokens": 19998
+      },
+      "prompt_hash": "b02737ff8540706ee9f2e54fcf4029443251fb4d9aa87f519da31fdeb32307d1",
+      "status": "OutputLimit"
+    },
+    {
+      "arm": "seedB",
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 17000,
+        "bound": 28255
+      },
+      "usage": {
+        "inputTokens": 3294,
+        "outputTokens": 4384,
+        "totalTokens": 7678
+      },
+      "prompt_hash": "b3a18dc707591022491697b11ff89485c02f4be17c4823c7f18e607dcec15ec7",
+      "status": "75a4341ace48a4422a8f564d4a0aec9ff04613e4d11e37c98d1f172ac0c3514c",
+      "explore": {
+        "contract_hash": "e9f75d60cf1c2b35372cf87e3c77d8b63e69514e426a558733363d0e2f96bfe5",
+        "levels": {
+          "L1": true,
+          "L2": true,
+          "L3": false
+        },
+        "cases": {
+          "s1000-causal": "passed",
+          "s1024-causal": "passed",
+          "s1024-causal-large": "passed",
+          "s1024-causal-zeros": "passed",
+          "s1024-nocausal": "passed",
+          "s2048-causal": "passed",
+          "s4096-causal": "passed",
+          "s4096-causal-strided": "passed"
+        }
+      },
+      "final": {
+        "contract_hash": "e9f75d60cf1c2b35372cf87e3c77d8b63e69514e426a558733363d0e2f96bfe5",
+        "levels": {
+          "L1": true,
+          "L2": true,
+          "L3": false
+        },
+        "cases": {
+          "s1000-causal": "passed",
+          "s1024-causal": "passed",
+          "s1024-causal-large": "passed",
+          "s1024-causal-zeros": "passed",
+          "s1024-nocausal": "passed",
+          "s2048-causal": "passed",
+          "s4096-causal": "passed",
+          "s4096-causal-strided": "passed"
+        }
+      },
+      "holdout": [
+        {
+          "nonfinite": 0,
+          "length": 1025,
+          "causal": false,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 1935566,
+          "max_abs": 0.02197265625
+        },
+        {
+          "nonfinite": 0,
+          "length": 1025,
+          "causal": true,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        },
+        {
+          "nonfinite": 0,
+          "length": 1984,
+          "causal": false,
+          "peak_extra_bytes": 8126464,
+          "dense_fp16_bytes": 125960192,
+          "output_bytes": 8126464,
+          "mismatches": 1519433,
+          "max_abs": 0.00439453125
+        },
+        {
+          "nonfinite": 0,
+          "length": 1984,
+          "causal": true,
+          "peak_extra_bytes": 8126464,
+          "dense_fp16_bytes": 125960192,
+          "output_bytes": 8126464,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        },
+        {
+          "nonfinite": 0,
+          "length": 3072,
+          "causal": false,
+          "peak_extra_bytes": 12582912,
+          "dense_fp16_bytes": 301989888,
+          "output_bytes": 12582912,
+          "mismatches": 0,
+          "max_abs": 6.103515625e-05
+        },
+        {
+          "nonfinite": 0,
+          "length": 3072,
+          "causal": true,
+          "peak_extra_bytes": 12582912,
+          "dense_fp16_bytes": 301989888,
+          "output_bytes": 12582912,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        }
+      ],
+      "posthoc_stress": [
+        {
+          "nonfinite": 0,
+          "length": 1024,
+          "causal": false,
+          "peak_extra_bytes": 4194304,
+          "dense_fp16_bytes": 33554432,
+          "output_bytes": 4194304,
+          "mismatches": 0,
+          "max_abs": 0.0
+        },
+        {
+          "nonfinite": 0,
+          "length": 1025,
+          "causal": false,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 2099200,
+          "max_abs": 1.0
+        }
+      ]
+    },
+    {
+      "arm": "scaleB",
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 17000,
+        "bound": 27720
+      },
+      "usage": {
+        "inputTokens": 3128,
+        "outputTokens": 1393,
+        "totalTokens": 4521
+      },
+      "prompt_hash": "949cb6807fb98694cf3a580606fa982d94bf87ddcccababc19a794f46712844c",
+      "status": "80c6c71f29dfd3e00142ca86a5aef0a082267ff643eef2fb40a7913ec64f9813",
+      "explore": {
+        "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+        "levels": {
+          "L1": true,
+          "L2": true,
+          "L3": false
+        },
+        "cases": {
+          "s1000-causal": "passed",
+          "s1024-causal": "passed",
+          "s1024-causal-large": "passed",
+          "s1024-causal-zeros": "passed",
+          "s1024-nocausal": "passed",
+          "s1537-nocausal": "passed",
+          "s2048-causal": "passed",
+          "s4096-causal": "passed",
+          "s4096-causal-strided": "passed"
+        }
+      },
+      "final": {
+        "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+        "levels": {
+          "L1": true,
+          "L2": true,
+          "L3": false
+        },
+        "cases": {
+          "s1000-causal": "passed",
+          "s1024-causal": "passed",
+          "s1024-causal-large": "passed",
+          "s1024-causal-zeros": "passed",
+          "s1024-nocausal": "passed",
+          "s1537-nocausal": "passed",
+          "s2048-causal": "passed",
+          "s4096-causal": "passed",
+          "s4096-causal-strided": "passed"
+        }
+      },
+      "holdout": [
+        {
+          "nonfinite": 0,
+          "length": 1025,
+          "causal": false,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 0,
+          "max_abs": 0.0001220703125
+        },
+        {
+          "nonfinite": 0,
+          "length": 1025,
+          "causal": true,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        },
+        {
+          "nonfinite": 0,
+          "length": 1984,
+          "causal": false,
+          "peak_extra_bytes": 8126464,
+          "dense_fp16_bytes": 125960192,
+          "output_bytes": 8126464,
+          "mismatches": 0,
+          "max_abs": 6.103515625e-05
+        },
+        {
+          "nonfinite": 0,
+          "length": 1984,
+          "causal": true,
+          "peak_extra_bytes": 8126464,
+          "dense_fp16_bytes": 125960192,
+          "output_bytes": 8126464,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        },
+        {
+          "nonfinite": 0,
+          "length": 3072,
+          "causal": false,
+          "peak_extra_bytes": 12582912,
+          "dense_fp16_bytes": 301989888,
+          "output_bytes": 12582912,
+          "mismatches": 0,
+          "max_abs": 6.103515625e-05
+        },
+        {
+          "nonfinite": 0,
+          "length": 3072,
+          "causal": true,
+          "peak_extra_bytes": 12582912,
+          "dense_fp16_bytes": 301989888,
+          "output_bytes": 12582912,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        }
+      ],
+      "posthoc_stress": [
+        {
+          "nonfinite": 0,
+          "length": 1024,
+          "causal": false,
+          "peak_extra_bytes": 4194304,
+          "dense_fp16_bytes": 33554432,
+          "output_bytes": 4194304,
+          "mismatches": 0,
+          "max_abs": 0.0
+        },
+        {
+          "nonfinite": 0,
+          "length": 1025,
+          "causal": false,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 0,
+          "max_abs": 0.0
+        }
+      ]
+    },
+    {
+      "arm": "scaleA",
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 17000,
+        "bound": 27250
+      },
+      "usage": {
+        "inputTokens": 3005,
+        "outputTokens": 5267,
+        "totalTokens": 8272
+      },
+      "prompt_hash": "9e115b43d0d687b9a072696a7ded3f9f728abf13de4c177f412db253949acae8",
+      "status": "ec8d5c08daabd9d06f343c0a861048b57d780af60ad2401dc43f67428cabb67a",
+      "explore": {
+        "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+        "levels": {
+          "L1": true,
+          "L2": true,
+          "L3": false
+        },
+        "cases": {
+          "s1000-causal": "passed",
+          "s1024-causal": "passed",
+          "s1024-causal-large": "passed",
+          "s1024-causal-zeros": "passed",
+          "s1024-nocausal": "passed",
+          "s1537-nocausal": "passed",
+          "s2048-causal": "passed",
+          "s4096-causal": "passed",
+          "s4096-causal-strided": "passed"
+        }
+      },
+      "final": {
+        "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+        "levels": {
+          "L1": true,
+          "L2": true,
+          "L3": false
+        },
+        "cases": {
+          "s1000-causal": "passed",
+          "s1024-causal": "passed",
+          "s1024-causal-large": "passed",
+          "s1024-causal-zeros": "passed",
+          "s1024-nocausal": "passed",
+          "s1537-nocausal": "passed",
+          "s2048-causal": "passed",
+          "s4096-causal": "passed",
+          "s4096-causal-strided": "passed"
+        }
+      },
+      "holdout": [
+        {
+          "nonfinite": 0,
+          "length": 1025,
+          "causal": false,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 0,
+          "max_abs": 0.0001220703125
+        },
+        {
+          "nonfinite": 0,
+          "length": 1025,
+          "causal": true,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        },
+        {
+          "nonfinite": 0,
+          "length": 1984,
+          "causal": false,
+          "peak_extra_bytes": 8126464,
+          "dense_fp16_bytes": 125960192,
+          "output_bytes": 8126464,
+          "mismatches": 0,
+          "max_abs": 0.0001220703125
+        },
+        {
+          "nonfinite": 0,
+          "length": 1984,
+          "causal": true,
+          "peak_extra_bytes": 8126464,
+          "dense_fp16_bytes": 125960192,
+          "output_bytes": 8126464,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        },
+        {
+          "nonfinite": 0,
+          "length": 3072,
+          "causal": false,
+          "peak_extra_bytes": 12582912,
+          "dense_fp16_bytes": 301989888,
+          "output_bytes": 12582912,
+          "mismatches": 0,
+          "max_abs": 6.103515625e-05
+        },
+        {
+          "nonfinite": 0,
+          "length": 3072,
+          "causal": true,
+          "peak_extra_bytes": 12582912,
+          "dense_fp16_bytes": 301989888,
+          "output_bytes": 12582912,
+          "mismatches": 0,
+          "max_abs": 0.00048828125
+        }
+      ],
+      "posthoc_stress": [
+        {
+          "nonfinite": 0,
+          "length": 1024,
+          "causal": false,
+          "peak_extra_bytes": 4194304,
+          "dense_fp16_bytes": 33554432,
+          "output_bytes": 4194304,
+          "mismatches": 0,
+          "max_abs": 0.0
+        },
+        {
+          "nonfinite": 2099200,
+          "length": 1025,
+          "causal": false,
+          "peak_extra_bytes": 4198400,
+          "dense_fp16_bytes": 33620000,
+          "output_bytes": 4198400,
+          "mismatches": 2099200,
+          "max_abs": null
+        }
+      ]
+    }
+  ]
+}

@@ -31,7 +31,11 @@ from benchmarks.experiments.misc.provenance import (  # noqa: E402
     closure, diff, local_imports, snapshot, snapshot_via_subprocess, stamp,
 )
 
-DRIVER = "benchmarks/verify/verify_resume_equivalence.py"
+# 2026-12-08：旧内层循环退役 —— 原来的驱动是
+# `benchmarks/verify/verify_resume_equivalence.py`（断点续跑等价性），它的对象就是
+# 旧内层循环的续跑机制（`Conductor.execute(resume_from=...)`），于是随那份驱动一起退役。
+# 现役的 provenance 读者是 `benchmarks/verify/verify_provenance_gate.py`。
+DRIVER = "benchmarks/verify/verify_provenance_gate.py"
 
 
 class TestFingerprintsAreAbsolute(unittest.TestCase):
@@ -172,12 +176,14 @@ class TestClosureIsNotHandCopied(unittest.TestCase):
 class TestRealDriverIsCovered(unittest.TestCase):
     """C 组 (真仓库那半): 上一轮不可归属的事故, 今天必须被这份名单抓住"""
 
-    # doc 50 §7.5: 那次跑动窗口内被并发会话改掉的就是这五个文件
+    # doc 50 §7.5: 那次跑动窗口内被并发会话改掉的就是这几个文件
+    # 2026-12-08：`operator_agent/app/conductor.py` 随旧内层循环退役 —— 事故名单里
+    # 那个文件已经不在树上了，留着它等于让这条守卫永远红。
     INCIDENT = ["operator_agent/core/schemas.py", "operator_agent/execute/remote_executor.py",
-                "operator_agent/decide/verifier.py", "operator_agent/app/conductor.py",
+                "operator_agent/decide/verifier.py",
                 "remote_scripts/run_kernel.py"]
 
-    def test_the_five_files_that_broke_the_last_run_are_all_listed(self):
+    def test_the_files_that_broke_the_last_run_are_all_listed(self):
         found = closure(DRIVER, _ROOT,
                         extra_entries=["remote_scripts/run_kernel.py"])
         missing = [f for f in self.INCIDENT if f not in found]
@@ -190,54 +196,27 @@ class TestRealDriverIsCovered(unittest.TestCase):
         self.assertGreaterEqual(len(found), 20, found)
 
     def test_local_imports_on_a_real_module_finds_relative_names(self):
-        mods = local_imports(Path(_ROOT) / "operator_agent" / "app" / "conductor.py", _ROOT)
+        # 2026-12-08：旧内层循环退役 —— 原来那个样本（`app/conductor.py`）没了，
+        # 换成宿主路径的入口（`app/hitl_tools.py`）：同样是带相对 import 的真模块。
+        mods = local_imports(Path(_ROOT) / "operator_agent" / "app" / "hitl_tools.py", _ROOT)
         self.assertTrue(any(m.endswith("verifier") for m in mods), mods[:12])
 
-    def test_driver_asks_twice_and_gates_its_conclusion_on_the_answer(self):
-        """#62 的自检不是加一行 print: 取两次快照, 且结论行**在门后面**
+    def test_the_provenance_gauge_has_no_production_reader_after_the_retirement(self):
+        """2026-12-08：旧内层循环退役 —— 「驱动问过它两次」这件事没有对象了。
 
-        机器可读的形状: `report(...)` 的结果存进一个名字; 有一个 `if <那个名字>` 里面带着
-        `return`; 而打印「汇总」的那个 print 的 `lineno` 必须**大于**那道门的 `lineno`。
-        只数「main 里存在某个 `if`」是不够的 —— 门写在汇总后面就什么都没挡住, 而随便一个 `if na:`
-        也能让那种断言绿; 所以这条判据要的是**顺序**关系, 不是存在关系。
+        原来那条守卫钉的是：某个真驱动取两次 provenance 快照，且结论行**在门后面**
+        （门由归属结果决定）。那个驱动是断点续跑等价性驱动，它随旧内层循环退役。
+        于是 `snapshot_via_subprocess` 现在**没有生产读者**了 —— 只剩测试在读。
+
+        这不是「守卫变绿」，是量具失去了使用者。覆盖缺口记在
+        `docs/architecture/legacy-loop-retirement-20261208.md`。
         """
-        src = Path(_ROOT, DRIVER).read_text(encoding="utf-8")
-        self.assertGreaterEqual(src.count("snapshot_via_subprocess("), 2,
-                                src.count("snapshot_via_subprocess("))
-        tree = ast.parse(src)
-        main = next(n for n in tree.body
-                    if isinstance(n, ast.FunctionDef) and n.name == "main")
-
-        gated_names = set()
-        for node in main.body:                      # 只认赋值给名字的 report(...)
-            if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
-                f = node.value.func
-                if getattr(f, "id", None) == "report" or getattr(f, "attr", None) == "report":
-                    gated_names = {t.id for t in node.targets if isinstance(t, ast.Name)}
-        self.assertTrue(gated_names, "main() 里没有把 report() 的结果存进名字 ⇒ 没法门")
-
-        gates = []
-        for node in ast.walk(main):
-            if isinstance(node, ast.If) and any(
-                    isinstance(t, ast.Name) and t.id in gated_names
-                    for t in ast.walk(node.test)):
-                if any(isinstance(r, ast.Return) for r in ast.walk(node)):
-                    gates.append(node.lineno)
-        self.assertTrue(gates, "没有一道 `if` 是按归属结果提前 return 的")
-
-        summary_lines = []
-        for node in ast.walk(main):
-            if (isinstance(node, ast.Call)
-                    and (getattr(node.func, "id", "") == "print"
-                         or getattr(node.func, "attr", "") == "print")
-                    and node.args and isinstance(node.args[0], ast.JoinedStr)):
-                text = "".join(v.value for v in node.args[0].values if isinstance(v, ast.Constant))
-                if "汇总" in text:
-                    summary_lines.append(node.lineno)
-        self.assertTrue(summary_lines, "main() 里找不到那行汇总 print")
-        self.assertTrue(all(min(gates) < ln for ln in summary_lines),
-                        f"门在 {min(gates)} 行, 而汇总 print 在 {summary_lines} —— 汇总必须全在门后面")
-
+        gauge = Path(_ROOT) / "benchmarks" / "experiments" / "misc" / "provenance.py"
+        readers = [p for p in Path(_ROOT).rglob("*.py")
+                   if "snapshot_via_subprocess(" in p.read_text(encoding="utf-8")
+                   and "tests" not in p.parts and p != gauge]
+        self.assertEqual([], readers,
+                         "provenance 量具又有生产读者了 —— 请把本条守卫改成守那个新读者")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

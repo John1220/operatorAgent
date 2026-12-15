@@ -1,0 +1,151 @@
+{
+  "model": "DeepSeek-V4.1-Flash-1017-Event",
+  "provider": "scnet",
+  "runs": [
+    {
+      "run": "run1",
+      "steps": [
+        {
+          "inputTokens": 10013,
+          "outputTokens": 301,
+          "totalTokens": 10314
+        },
+        {
+          "inputTokens": 1970,
+          "outputTokens": 147,
+          "totalTokens": 12101,
+          "cacheReadTokens": 9984
+        },
+        {
+          "inputTokens": 11322,
+          "outputTokens": 4096,
+          "totalTokens": 27322,
+          "cacheReadTokens": 11904
+        }
+      ],
+      "usage": {
+        "inputTokens": 23305,
+        "outputTokens": 4544,
+        "totalTokens": 49737,
+        "cacheReadTokens": 21888
+      },
+      "turn": [
+        "max-tokens"
+      ]
+    },
+    {
+      "run": "run2",
+      "steps": [
+        {
+          "inputTokens": 9996,
+          "outputTokens": 315,
+          "totalTokens": 10311
+        },
+        {
+          "inputTokens": 3220,
+          "outputTokens": 97,
+          "totalTokens": 13301,
+          "cacheReadTokens": 9984
+        },
+        {
+          "inputTokens": 24448,
+          "outputTokens": 796,
+          "totalTokens": 25244
+        },
+        {
+          "inputTokens": 14915,
+          "outputTokens": 117,
+          "totalTokens": 28216,
+          "cacheReadTokens": 13184
+        },
+        {
+          "inputTokens": 36623,
+          "outputTokens": 891,
+          "totalTokens": 39562,
+          "cacheReadTokens": 2048
+        },
+        {
+          "inputTokens": 14500,
+          "outputTokens": 898,
+          "totalTokens": 43430,
+          "cacheReadTokens": 28032
+        },
+        {
+          "inputTokens": 22033,
+          "outputTokens": 918,
+          "totalTokens": 48167,
+          "cacheReadTokens": 25216
+        }
+      ],
+      "usage": {
+        "inputTokens": 125735,
+        "outputTokens": 4032,
+        "totalTokens": 208231,
+        "cacheReadTokens": 78464
+      },
+      "turn": [
+        "error"
+      ]
+    },
+    {
+      "run": "run3",
+      "steps": [
+        {
+          "inputTokens": 10074,
+          "outputTokens": 290,
+          "totalTokens": 10364
+        },
+        {
+          "inputTokens": 2031,
+          "outputTokens": 97,
+          "totalTokens": 12112,
+          "cacheReadTokens": 9984
+        },
+        {
+          "inputTokens": 11378,
+          "outputTokens": 670,
+          "totalTokens": 23952,
+          "cacheReadTokens": 11904
+        },
+        {
+          "inputTokens": 26768,
+          "outputTokens": 670,
+          "totalTokens": 27438
+        },
+        {
+          "inputTokens": 5651,
+          "outputTokens": 712,
+          "totalTokens": 29531,
+          "cacheReadTokens": 23168
+        },
+        {
+          "inputTokens": 4452,
+          "outputTokens": 288,
+          "totalTokens": 33540,
+          "cacheReadTokens": 28800
+        },
+        {
+          "inputTokens": 4636,
+          "outputTokens": 1030,
+          "totalTokens": 38818,
+          "cacheReadTokens": 33152
+        }
+      ],
+      "usage": {
+        "inputTokens": 64990,
+        "outputTokens": 3757,
+        "totalTokens": 175755,
+        "cacheReadTokens": 107008
+      },
+      "turn": [
+        "completed"
+      ]
+    }
+  ],
+  "total": {
+    "inputTokens": 214030,
+    "outputTokens": 12333,
+    "totalTokens": 433723,
+    "cacheReadTokens": 207360
+  }
+}

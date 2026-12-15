@@ -57,6 +57,7 @@ from operator_agent.core.schemas import (  # noqa: E402
     TaskType, VerificationLevel)
 from operator_agent.decide.verifier import Verifier  # noqa: E402
 from operator_agent.execute.mock_gpu import MockGPU  # noqa: E402
+import importlib
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 _VERIFIER_SRC = open(os.path.join(_ROOT, "operator_agent", "decide", "verifier.py"),
@@ -296,79 +297,6 @@ class TestTheSameRuleServesBothHalves(unittest.TestCase):
                          f"判决位置读到了本片新加的名字: {offenders}")
 
 
-class TestBothHalvesHaveReaders(unittest.TestCase):
-    """第 4 层: 写了就要有人读 (#40/#61 那一族的规矩)"""
-
-    def test_the_conductor_writes_the_perf_reading_into_lineage(self):
-        from operator_agent.app.conductor import _round_perf_ruler
-        res = [type("R", (), {"level": VerificationLevel.L3_PERFORMANCE,
-                              "metrics": _l3_legacy().metrics})()]
-        got = _round_perf_ruler(res)
-        self.assertEqual(RULER_REPORTED, got["state"])
-        self.assertEqual(PERF_CRITERION_ABSOLUTE_GFLOPS, got["perf_criterion"])
-
-    def test_a_round_without_l3_writes_unreported_not_a_copy_of_the_previous(self):
-        from operator_agent.app.conductor import _round_perf_ruler
-        self.assertEqual(RULER_UNREPORTED, _round_perf_ruler([])["state"],
-                         "L1/L2 就死了的那轮没有性能尺读数 —— 而它绝不能被读成「与上轮同尺」")
-
-    def test_the_report_prints_both_columns(self):
-        sys.path.insert(0, os.path.join(_ROOT, "benchmarks", "drivers"))
-        import importlib
-        hpr = importlib.import_module("harness_pass_rate")
-        # 报表有一道「分母不足就不出百分数」的门 (下限 4 次运行), 所以夹具至少四个 case;
-        # 形状照抄 tests/unit/test_cross_round_ruler.py 的那份 (`ok`/`rounds`/`levels_passed`),
-        # 自己另发明一份就会测到这个测试文件而不是报表。
-        def _run(case, pairs):
-            rounds = []
-            for i, (l2, l3) in enumerate(pairs, 1):
-                rec = {"round": i, "all_passed": False,
-                       "levels_passed": {VerificationLevel.L1_COMPILE.value: True,
-                                         VerificationLevel.L2_FUNCTION.value: True}}
-                if l2 is not None:
-                    rec[LINEAGE_RULER_KEY] = l2
-                if l3 is not None:
-                    rec[LINEAGE_PERF_RULER_KEY] = l3
-                rounds.append(rec)
-            return {"case": case, "ok": True, "rounds": rounds,
-                    "final_all_passed": False, "rounds_to_pass": None,
-                    "passed_via": None, "admitted": False, "admit_reason": ""}
-
-        same2 = {"state": RULER_REPORTED, "atol": 1e-4}
-        runs = [
-            _run("a", [(same2, l3_ruler_reading(_reading(min_speedup_required=1.0))),
-                       (same2, l3_ruler_reading(_reading(min_speedup_required=2.0)))]),
-            _run("b", [({"state": RULER_UNREPORTED}, {"state": RULER_UNREPORTED})] * 2),
-            _run("c", [(None, None), (None, None)]),
-            _run("d", [(same2, l3_ruler_reading(_reading())),
-                       (same2, l3_ruler_reading(_reading()))]),
-        ]
-        agg = hpr.aggregate(runs)
-        text = hpr.format_report(agg)
-        self.assertIn("【跨轮的尺 · 各轮 L2", text)
-        self.assertIn("【跨轮的尺 · 各轮 L3", text)
-        # 两半的分母各算各的 (H4: 跨口径不许折成一个率):
-        #   a/d 的 L2 同 atol ⇒ 可比 2、变过 0; 而 a 的性能尺 1.0→2.0 ⇒ 可比 2、变过 1。
-        #   b 两半都报了「没报」⇒ 既不记一致也不记变过, 单独进 uncomparable。
-        #   c 的血缘里根本没有这两项 ⇒ 连 uncomparable 都不算, 它落在 measurable 的分母外。
-        self.assertEqual((0, 2), agg["ruler_drift_runs"])
-        self.assertEqual((1, 2), agg["perf_ruler_drift_runs"])
-        self.assertEqual(1, agg["perf_ruler_uncomparable_runs"])
-        # 上面这条我第一版写成 0, 那是**猜**的不是读的: b 那两轮两半都写了 `unreported`
-        # 读数 —— 「写了但没值」在两半里是同一件事, 所以 L2 那一栏也必须各记 1 次。
-        self.assertEqual(1, agg["ruler_uncomparable_runs"],
-                         "两半对「报了读数但没有可比值」的处置必须同形 —— 不同形就是两套口径")
-        self.assertTrue(any(c.startswith("a →") for c in agg["perf_ruler_drift_cases"]),
-                        "明细那一行要能指回是哪个 case 换了尺")
-
-    def test_the_lineage_key_name_is_not_hardcoded_in_the_report(self):
-        """报表那句「测不到」要说的是**这一半**的键名; 写死 `l2_ruler` 就是两栏共用一个假出处"""
-        self.assertNotIn('血缘里没有 {LINEAGE_RULER_KEY}',
-                         open(os.path.join(_ROOT, "benchmarks", "drivers", "harness_pass_rate.py"),
-                              encoding="utf-8").read())
-        self.assertIn("_measurable_lineage_key",
-                      open(os.path.join(_ROOT, "benchmarks", "drivers", "harness_pass_rate.py"),
-                           encoding="utf-8").read())
 
 
 if __name__ == "__main__":

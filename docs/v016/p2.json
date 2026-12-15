@@ -1,0 +1,148 @@
+[
+  {
+    "phase": "repair",
+    "levels": {
+      "L1": true,
+      "L2": false
+    },
+    "bindings": {
+      "contract_hash": "e9f75d60cf1c2b35372cf87e3c77d8b63e69514e426a558733363d0e2f96bfe5",
+      "feedback_hash": "0faa3266ac278d5aa3c493ae3836ba190e748c6f900bb63593e4f11fcb451b0d",
+      "source_hash": "e1b711b7a8c8bd265d1c576766d550d8896015059b7d56184169018055ac3384"
+    },
+    "suite_hash": "97a2a2face18daaf01fd50168c79b58fae94989979a05d814225b1b5bf9b37d4",
+    "case_count": 8,
+    "failed": [
+      "s1000-causal",
+      "s1024-causal",
+      "s2048-causal",
+      "s4096-causal",
+      "s4096-causal-strided"
+    ],
+    "state": "supported_hypothesis",
+    "reason": "attention_suite_and_source_pattern",
+    "findings": [
+      {
+        "kind": "fp16_query_prescale_rounding",
+        "sites": {
+          "query_rounding": 99,
+          "dot": 52
+        },
+        "observations": [
+          {
+            "bad": 34,
+            "case_id": "s1000-causal",
+            "causal": true,
+            "length": 1000,
+            "max_abs": 0.001953125,
+            "pattern": "random",
+            "total": 2048000
+          },
+          {
+            "bad": 39,
+            "case_id": "s1024-causal",
+            "causal": true,
+            "length": 1024,
+            "max_abs": 0.001953125,
+            "pattern": "random",
+            "total": 2097152
+          },
+          {
+            "bad": 37,
+            "case_id": "s2048-causal",
+            "causal": true,
+            "length": 2048,
+            "max_abs": 0.001953125,
+            "pattern": "random",
+            "total": 4194304
+          },
+          {
+            "bad": 53,
+            "case_id": "s4096-causal",
+            "causal": true,
+            "length": 4096,
+            "max_abs": 0.0009765625,
+            "pattern": "random",
+            "total": 8388608
+          },
+          {
+            "bad": 53,
+            "case_id": "s4096-causal-strided",
+            "causal": true,
+            "length": 4096,
+            "max_abs": 0.0009765625,
+            "pattern": "random",
+            "total": 8388608
+          }
+        ],
+        "obligations": [
+          "Check rounding before QK. Test scaling the FP32 dot result, preserving exp2 units.",
+          "Preserve all frozen gates and reverify both mask modes."
+        ]
+      }
+    ]
+  },
+  {
+    "phase": "repair",
+    "levels": {
+      "L1": true,
+      "L2": false
+    },
+    "bindings": {
+      "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+      "feedback_hash": "64e9c40dc1f1b2a900b9d67d36cb87cf9afaacf16ed5b921730eb3972db7702d",
+      "source_hash": "3d6bfb9ab8f137efb80575661ff71b0a91b2a0ec0e5d04658be177a53528827e"
+    },
+    "suite_hash": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+    "case_count": 9,
+    "failed": [
+      "s1537-nocausal"
+    ],
+    "state": "supported_hypothesis",
+    "reason": "attention_suite_and_source_pattern",
+    "findings": [
+      {
+        "kind": "noncausal_tail_softmax_padding",
+        "sites": {
+          "key_load": 48,
+          "scores": 52,
+          "row_max": 57
+        },
+        "observations": [
+          {
+            "bad": 2770456,
+            "case_id": "s1537-nocausal",
+            "causal": false,
+            "length": 1537,
+            "max_abs": 0.010986328125,
+            "pattern": "random",
+            "total": 3147776
+          }
+        ],
+        "obligations": [
+          "Zero-filled keys still contribute to softmax. Check invalid columns before max and exp2.",
+          "Preserve all frozen gates and reverify both mask modes."
+        ]
+      }
+    ]
+  },
+  {
+    "phase": "optimize",
+    "levels": {
+      "L1": true,
+      "L2": true,
+      "L3": false
+    },
+    "bindings": {
+      "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+      "feedback_hash": "bbd32c32b09759eb406ac0f0b25beba8c0436a4c2e23a488f18bf020d1eda1e7",
+      "source_hash": "571e2fcfd0a778d7152c55d21b439808ccd4ff9193781373325ba2bcdda8a215"
+    },
+    "suite_hash": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+    "case_count": 9,
+    "failed": [],
+    "state": "unknown",
+    "reason": "no_supported_attention_evidence",
+    "findings": []
+  }
+]

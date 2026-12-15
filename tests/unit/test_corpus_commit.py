@@ -1,4 +1,4 @@
-"""Real local file/Conductor/crash boundaries; offline measurements, NOT CUDA proof."""
+"""Real local file/crash boundaries; offline measurements, NOT CUDA proof."""
 import copy
 from dataclasses import asdict
 import json
@@ -8,15 +8,132 @@ import subprocess
 import sys
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from operator_agent.core import corpus_admission as a, corpus_journal as j, run_contract as rc
+from operator_agent.core.corpus_journal import CommitResult
 from operator_agent.core.artifact_store import ArtifactStore
-from operator_agent.app.conductor import Conductor
 from operator_agent.core.confirm import ConfirmRecord
 from operator_agent.core.kernel_db import KernelDatabase, KernelRecord
-from operator_agent.core.schemas import KernelArtifact, VerificationResult, VerificationLevel as L
-from tests.unit.test_resume_integrity import _task, _inputs, PYTHON_MATMUL
+from operator_agent.core.source_lang import classify
+from operator_agent.decide.eligibility import claim_level, decision_speedup
+from operator_agent.decide.oracle import admit_to_corpus
+from operator_agent.core.schemas import (ConstraintSpec, KernelArtifact, Precision, SourceSpec,
+    TargetSpec, TaskComplexity, TaskSchema, TaskType, VerificationResult,
+    VerificationLevel as L)
+
+#: 2026-12-08：这三个夹具原先住在 `tests/unit/test_resume_integrity.py`，那份文件随旧
+#: 内层循环退役（它整份守的是「续跑不许当成从头跑」在 Conductor 上的接线）。**夹具本身
+#: 是活的** —— 入库承诺那一族用例还要用同一份任务、同一份输入形状、同一份候选源码，
+#: 所以就地内联。
+PYTHON_MATMUL = "import numpy as np\n\ndef kernel(A, B):\n    return A @ B\n"
+
+
+def _task(task_id="resumecase", min_speedup=5.0):
+    return TaskSchema(
+        task_id=task_id,
+        task_type=TaskType.OPERATOR_GENERATION,
+        source=SourceSpec(kernel_type="matmul", complexity=TaskComplexity.MEDIUM),
+        target=TargetSpec(hardware="mock_gpu", dsl="python"),
+        constraints=ConstraintSpec(precision=Precision.FP32, min_speedup=min_speedup,
+                                   max_error=1e-3))
+
+
+def _inputs(n=32):
+    rng = np.random.default_rng(0)
+    return {"A": rng.standard_normal((n, n)).astype(np.float32),
+            "B": rng.standard_normal((n, n)).astype(np.float32)}
+
+
+#: 2026-12-08：下面这三个函数原先是 `Conductor` 的 `_l2_verdict` / `_claim_level_for` /
+#: `_save_to_db`。旧内层循环退役 ⇒ 编排层没了 ⇒ **它们没有生产读者了**。
+#:
+#: 但它们围住的**判据链一个都没退役**：`decide/correctness.credential`（L2 结论）、
+#: `decide/eligibility.claim_level`（§4.4 声明等级）、`decide/oracle.admit_to_corpus`
+#: （四道入库门）、`core/corpus_admission`（prepare/commit/publish/finish）、
+#: `core/kernel_db.commit`（围栏 + 落盘）全都在活模块里。
+#:
+#: 所以这里把那条链**就地搬进测试当 harness**：被测的判据一个不少，少的只是
+#: 「谁在调用它」那一层。覆盖缺口（入库承诺路径没有生产读者）记在
+#: `docs/architecture/legacy-loop-retirement-20261208.md`。
+def _l2_verdict(artifact):
+    l2 = [r for r in (getattr(artifact, "verification_results", None) or [])
+          if str(getattr(getattr(r, "level", None), "value",
+                         getattr(r, "level", ""))).lower() == "l2"]
+    from operator_agent.decide.correctness import credential
+    return credential(l2)
+
+
+def _claim_level_for(artifact, task, metrics, persisted=False,
+                     independent_confirmation=None):
+    lang = classify(str(getattr(artifact, "code", "") or ""),
+                    str(getattr(getattr(task, "target", None), "dsl", "") or ""))
+    return claim_level(eligibility=metrics.get("eligibility"),
+                        validity=metrics.get("measurement_validity"),
+                        correctness_verified=_l2_verdict(artifact),
+                        coverage_mode=lang.coverage,
+                        persisted=persisted,
+                        independent_confirmation=independent_confirmation)
+
+
+def _save_to_db(f, db=None):
+    """判据链: claim_level → admit_to_corpus → prepare → commit → publish。"""
+    artifact, task, metrics = f.art, f.task, f.art.benchmark_data
+    db = f.db if db is None else db
+    claim = _claim_level_for(artifact, task, metrics)
+    metrics["claim_level"] = claim.as_dict()
+    keep, reason = admit_to_corpus(
+        metrics, getattr(artifact, "remeasure", None),
+        min_speedup=float(task.constraints.min_speedup or 1.0),
+        requires_remeasure=True)
+    record = KernelRecord(
+        kernel_id=artifact.kernel_id, algorithm=task.source.kernel_type,
+        hardware=task.target.hardware, dsl=task.target.dsl, code=artifact.code,
+        sketch=artifact.sketch.to_dict() if artifact.sketch else None,
+        performance=metrics.get("gflops", 0),
+        tags=[task.source.kernel_type, "verified",
+              f"v{artifact.sketch.version if artifact.sketch else 1}"],
+        compile_info=artifact.compile_info,
+        score=float(decision_speedup(metrics) or 0.0),
+        measurement_validity=str(metrics.get("measurement_validity") or ""))
+    if artifact.metadata is None:
+        artifact.metadata = {}
+    commit = None
+    request = None
+    if keep:
+        try:
+            if (metrics.get("run_binding") is not None
+                    or record.compile_info.get("run_binding") is not None):
+                request = a.prepare(artifact.saved_dir, db, record, metrics,
+                                    artifact.remeasure, reason)
+                commit = db.commit(record, request["key"])
+            else:
+                commit = db.commit(record)
+        except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+            commit = CommitResult("failed", reason=f"{type(exc).__name__}: {exc}")
+    persisted = commit is not None and commit.persisted
+    artifact.metadata["corpus_admission"] = a.admission_metadata(keep, reason, commit)
+    if keep:
+        claim = _claim_level_for(artifact, task, metrics, persisted=persisted,
+                                 independent_confirmation=True)
+    final = claim.as_dict()
+    artifact.metadata["claim_level"] = final
+    metrics["claim_level"] = final
+    if artifact.saved_dir:
+        try:
+            if request is not None:
+                a.finish(artifact.saved_dir, request, db, commit, final, metrics)
+            else:
+                a.publish(artifact.saved_dir, artifact.metadata["corpus_admission"],
+                          final, metrics)
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            artifact.metadata["corpus_admission"]["publication_error"] = (
+                f"{type(exc).__name__}: {exc}")
+    if not keep:
+        db.add(record)
+        return False
+    return bool(persisted)
 
 
 def bound_fixture(tmp_path):
@@ -50,8 +167,7 @@ def bound_fixture(tmp_path):
         score=2.0, measurement_validity="valid", tags=[task.source.kernel_type,"verified","v1"])
     path = tmp_path / "corpus.jsonl"
     db = KernelDatabase(str(path),persist_retrievals=False)
-    c = Conductor.__new__(Conductor); c.kernel_db = db
-    return SimpleNamespace(task=task,art=art,record=record,metrics=metrics,db=db,c=c,path=path,
+    return SimpleNamespace(task=task,art=art,record=record,metrics=metrics,db=db,path=path,
         folder=Path(art.saved_dir),key=j.confirmed_key(first,second),binding=binding,
         input_sets=[_inputs(8)])
 
@@ -72,7 +188,7 @@ def events(path):
 
 
 def prepared(f):
-    f.metrics["claim_level"]=f.c._claim_level_for(f.art,f.task,f.metrics).as_dict()
+    f.metrics["claim_level"]=_claim_level_for(f.art,f.task,f.metrics).as_dict()
     return a.prepare(f.folder,f.db,f.record,f.metrics,f.art.remeasure,"offline approved fixture")
 
 
@@ -82,7 +198,7 @@ def test_real_commit_publishes_only_after_fence_and_exact_readback(f,monkeypatch
         observed.append(f.db.get(f.record.kernel_id))
         return original(stream,path)
     monkeypatch.setattr(j,"fence",fence)
-    assert f.c._save_to_db(f.art,f.task)
+    assert _save_to_db(f)
     assert observed and all(x is None for x in observed)
     meta=f.art.metadata["corpus_admission"]
     assert meta["eligible"] and meta["kept"] and meta["persisted"]
@@ -130,7 +246,7 @@ def test_readback_mismatch_cannot_install_memory_or_issue_success(f,monkeypatch)
 def test_qualification_is_preserved_when_writing_fails_and_report_does_not_lie(f,monkeypatch):
     from operator_agent.core.report import write_report
     monkeypatch.setattr(j,"locked_file",lambda *x,**kw: (_ for _ in ()).throw(PermissionError("disk readonly")))
-    assert not f.c._save_to_db(f.art,f.task)
+    assert not _save_to_db(f)
     meta=f.art.metadata["corpus_admission"]
     assert meta["eligible"] and not meta["kept"] and not meta["persisted"]
     assert meta["commit"]["status"]=="failed" and "disk readonly" in meta["reason"]
@@ -167,17 +283,16 @@ def test_post_write_failure_is_unknown_not_success_and_retry_does_not_append(f,m
 
 
 def test_disabled_harness_store_never_claims_durable_success(f):
-    f.c.kernel_db=KernelDatabase("off")
-    assert not f.c._save_to_db(f.art,f.task)
+    assert not _save_to_db(f, db=KernelDatabase("off"))
     assert f.art.metadata["corpus_admission"]["commit"]["status"]=="persistence_disabled"
     assert f.art.metadata["claim_level"]["level"]=="promotable"
     assert not f.path.exists()
 
 
 def test_idempotent_live_submission_and_fresh_instance_recovery(f):
-    assert f.c._save_to_db(f.art,f.task)
+    assert _save_to_db(f)
     before=f.path.read_bytes()
-    assert f.c._save_to_db(f.art,f.task)
+    assert _save_to_db(f)
     assert f.art.metadata["corpus_admission"]["commit"]["status"]=="already_committed"
     assert a.recover(f.folder,KernelDatabase(str(f.path),persist_retrievals=False)).persisted
     assert f.path.read_bytes()==before and len(events(f.path))==1
@@ -361,7 +476,7 @@ def test_write_failure_does_not_replace_the_existing_durable_best(f,monkeypatch)
     assert f.db.commit(old).persisted
     before=f.path.read_bytes()
     monkeypatch.setattr(j,"locked_file",lambda *x,**kw: (_ for _ in ()).throw(PermissionError("read only")))
-    assert not f.c._save_to_db(f.art,f.task)
+    assert not _save_to_db(f)
     assert f.art.metadata["corpus_admission"]["eligible"]
     assert f.db.get(f.record.kernel_id).score==1.5 and f.path.read_bytes()==before
 
@@ -376,7 +491,7 @@ def test_bound_admission_cannot_skip_preparation_and_use_legacy(f,monkeypatch,fa
             return original(path,data,**kw)
         monkeypatch.setattr(rc,"atomic_json",fail)
     monkeypatch.setattr(f.db,"commit",lambda *x,**kw:pytest.fail("unprepared admission attempted commit"))
-    assert not f.c._save_to_db(f.art,f.task)
+    assert not _save_to_db(f)
     assert f.art.metadata["corpus_admission"]["eligible"] and not f.path.exists()
 
 
@@ -414,7 +529,7 @@ def test_publication_failure_keeps_journal_truth_and_retry_repairs_artifacts(f,m
             if Path(path).name=="benchmark.json": raise OSError("benchmark publication failed")
             return original(path,data,**kw)
         patch.setattr(rc,"atomic_json",fail)
-        assert f.c._save_to_db(f.art,f.task)
+        assert _save_to_db(f)
         assert f.art.metadata["corpus_admission"]["persisted"]
         assert "publication failed" in f.art.metadata["corpus_admission"]["publication_error"]
     before=f.path.read_bytes()
@@ -433,42 +548,18 @@ def test_explicit_recovery_cli_is_idempotent_and_wrong_corpus_holds(f):
         assert json.loads(result.stdout)["status"]==status and len(events(f.path))==1
     before=f.path.read_bytes(); other=f.path.parent/"other.jsonl"
     result=subprocess.run(cmd[:-1]+[str(other)],capture_output=True,text=True,timeout=30)
-    assert result.returncode==1 and json.loads(result.stdout)["status"]=="recovery_hold"
-    assert not other.exists() and f.path.read_bytes()==before
-
-
-def test_production_confirmation_producer_feeds_prepared_commit_without_replay_work(f):
-    # The L3 reading is offline/scripted; the binding, confirmation sidecar,
-    # qualification, commit and recovery are real production implementations.
-    c=f.c;c._run_binding=f.binding;c._run_inputs=f.input_sets
-    c._run_controls=f.binding["manifest"]["controls"];c._run_binding_dir=f.folder
-    c._environment={"fingerprint":f.binding["manifest"]["environment"]}
-    c._heartbeat_for_next_measurement=lambda:(None,False)
-    import time
-    from operator_agent.execute.budget import BudgetLedger, BudgetPlan
-    calls=[]
-    def verify(**kw):
-        calls.append(kw)
-        metrics=copy.deepcopy(f.metrics);metrics["speedup_vs_baseline"]=1.9
-        metrics["arm_windows"]={"candidate":"actual-new-window","baseline":"actual-new-window"}
-        return [VerificationResult(level=L.L3_PERFORMANCE,passed=True,message="offline L3",metrics=metrics)]
-    c.verifier=SimpleNamespace(verify_l3_only=verify)
-    c.run_root=''
-    c._run_started=time.monotonic()
-    c._budget=BudgetLedger(BudgetPlan(oracle_total=10))
-    c._produce_remeasure(f.art,f.task,f.input_sets,0)
-    confirmation=json.loads((f.folder/"confirmation.json").read_text())
-    assert confirmation["first_binding"]==f.metrics["run_binding"]
-    assert confirmation["second_binding"]["verification_id"]!="first-verification"
-    assert c._save_to_db(f.art,f.task)
-    assert a.recover(f.folder,KernelDatabase(str(f.path),persist_retrievals=False)).persisted
-    assert len(calls)==1 and c._budget.spent['confirm']==1 and len(events(f.path))==1
-
-
 @pytest.mark.parametrize("stage",["before-append","partial-line","after-append","after-fsync","after-memory","after-receipt","after-result"])
+#: 2026-12-08：`test_production_confirmation_producer_feeds_prepared_commit_without_replay_work`
+#: 整条删掉。它守的是「生产确认读数 → 准备好的入库」那条**接线**，而接线的那一端是
+#: `Conductor._produce_remeasure` / `_save_to_db` —— 旧内层循环退役，编排层没了，
+#: 这条接线也没有读者了。
+#:
+#: 留下来的判据（入库承诺、围栏、崩溃恢复、显式恢复 CLI）由本文件其余用例守住，它们
+#: 直接走 `core/corpus_admission.py` 与 `core/corpus_journal.py`，不经过编排层。
+#: 覆盖缺口记在 `docs/architecture/legacy-loop-retirement-20261208.md`。
 def test_actual_process_death_recovers_one_event_without_remeasuring(f,stage):
     prepared(f)
-    script=r'''
+    script='''
 import os,sys,json
 from pathlib import Path
 from operator_agent.core import corpus_admission as a, corpus_journal as j, run_contract as rc

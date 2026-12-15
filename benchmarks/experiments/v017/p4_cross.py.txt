@@ -1,0 +1,20 @@
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _pointwise(x, y, count, width, row_pitch, TILE: tl.constexpr):
+    linear = tl.program_id(0) * TILE + tl.arange(0, TILE)
+    r = linear // width
+    c = linear % width
+    live = linear < count
+    value = tl.load(x + r * row_pitch + c, live, other=0.).to(tl.float32)
+    tl.store(y + linear, tl.maximum(value, 0.), live)
+
+
+def kernel(X):
+    m, n = X.shape
+    out = torch.empty((m, n), device=X.device, dtype=X.dtype)
+    _pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), TILE=128)
+    return out

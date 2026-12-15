@@ -1,0 +1,111 @@
+{
+  "schema": "operator-v09-forward-acceptance-v1",
+  "ok": true,
+  "implementation": "candidate",
+  "inputs": "/data3/agent-fw/benchmarks/drivers/adapters/sdpa_mha-inputs.json",
+  "inputs_sha256": "f9af28094ed06b17a098cd30e1913020e4a8bfc3c0f5e5cc4528a5eb9909aaf5",
+  "batches": 2,
+  "adapter": {
+    "module": "benchmarks.drivers.adapters.sdpa_mha",
+    "function": "make",
+    "identity": {
+      "torch": "2.13.0+cu130",
+      "device": "cuda",
+      "call_counts": {
+        "candidate": 126,
+        "reference": 0
+      },
+      "dtype": "torch.float16",
+      "heads": 8,
+      "embed_dim": 512,
+      "implementation": "candidate",
+      "call_site": "torch.nn.MultiheadAttention weights, decomposed forward; attention entry = injected candidate",
+      "gpu": "NVIDIA H20",
+      "candidate_kernel": "benchmarks.repro.attention_causal_20261109.historical_fix",
+      "causal": true
+    }
+  },
+  "environment": {
+    "platform": "Linux-5.15.0-144-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12"
+  },
+  "kernel_ms": {
+    "n": 60,
+    "p50": 0.04806043580174446,
+    "p95": 0.05372217856347561,
+    "min": 0.04514399915933609,
+    "max": 0.07244804874062538
+  },
+  "forward_ms": {
+    "n": 60,
+    "p50": 0.09689899161458015,
+    "p95": 0.11234800331294537,
+    "min": 0.09340117685496807,
+    "max": 0.24590082466602325
+  },
+  "quality": [
+    {
+      "batch": 0,
+      "passed": true,
+      "max_abs_error": 0.0,
+      "bad_elements": 0,
+      "compared_elements": 65536,
+      "nonfinite_elements": 0,
+      "candidate_nonfinite": 0,
+      "reference_nonfinite": 0,
+      "atol": 0.01,
+      "rtol": 0.01
+    },
+    {
+      "batch": 1,
+      "passed": true,
+      "max_abs_error": 0.000244140625,
+      "bad_elements": 0,
+      "compared_elements": 131072,
+      "nonfinite_elements": 0,
+      "candidate_nonfinite": 0,
+      "reference_nonfinite": 0,
+      "atol": 0.01,
+      "rtol": 0.01
+    }
+  ],
+  "kernel_quality": [
+    {
+      "batch": 0,
+      "passed": true,
+      "max_abs_error": 0.0,
+      "bad_elements": 0,
+      "compared_elements": 65536,
+      "nonfinite_elements": 0,
+      "candidate_nonfinite": 0,
+      "reference_nonfinite": 0,
+      "atol": 0.01,
+      "rtol": 0.01
+    },
+    {
+      "batch": 1,
+      "passed": true,
+      "max_abs_error": 0.0001220703125,
+      "bad_elements": 0,
+      "compared_elements": 131072,
+      "nonfinite_elements": 0,
+      "candidate_nonfinite": 0,
+      "reference_nonfinite": 0,
+      "atol": 0.01,
+      "rtol": 0.01
+    }
+  ],
+  "fallback": null,
+  "call_site": {
+    "reported": true,
+    "candidate_calls": 126,
+    "reference_calls": 0,
+    "reached": true
+  },
+  "limits": {
+    "kernel_p95_max_ms": 50.0,
+    "forward_p95_max_ms": 80.0
+  },
+  "limit_failures": [],
+  "note": "Kernel and forward timings are separate; NCU replay time is not forward latency."
+}

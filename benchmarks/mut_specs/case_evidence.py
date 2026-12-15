@@ -24,7 +24,6 @@ from benchmarks.calibration.mutation_calibrate import Row  # noqa: E402
 FILES = {
     "ct": "operator_agent/core/contract.py",
     "el": "operator_agent/decide/eligibility.py",
-    "cu": "operator_agent/app/conductor.py",
 }
 
 TARGETS = ["tests/unit/test_case_evidence.py",
@@ -81,19 +80,7 @@ ROWS = [
         "**具体输入**: 声明了必判 case 的任务走 `freeze_from_task` ⇒ 变异后契约里是空"
         " ⇒ `test_a_declared_task_reaches_the_frozen_contract` 与 E 组的三条红。"
         "这正是「声明渠道断了」的样子: 调用方声明了, 判据面看不见"),
-    Row("M9 评测侧不发布「本次评了哪条 case」", "cu",
-        '                artifact.benchmark_data["case_key"] = case_key(test_inputs)',
-        '                pass',
-        "**具体输入**: 真跑一次 `Conductor.execute`（任务声明了必判 case）⇒ 变异后"
-        " `metrics` 里没有这一格 ⇒ E 组 `test_the_run_publishes_the_case_it_evaluated`"
-        " 与 `test_a_declared_case_reaches_use_custom_and_stops_at_corpus_admission` 红"
-        "（两条证据退回恒 `None`）"),
-    Row("M10 证据值不走 L2 判定（调用点自己写 True）", "cu",
-        '            evaluated = {case: self._l2_verdict(artifact)} if case else {}',
-        '            evaluated = {case: True} if case else {}',
-        "**具体输入**: 今天**行为不可区分**: 裁决只在 `all_passed` 那一支写（L2 必然通过）"
-        " ⇒ 只有结构守卫杀得掉 —— `tests/unit/test_case_evidence.py::TestOneProducerPerFact`"
-        " 钉住「这条 case 的正确性必须由 `_l2_verdict` 这一处读」（§4.4 的"
-        " `correctness_verified` 与条款 2 读的是同一份 L2 结果）",
-        behavioral=False),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 cu 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

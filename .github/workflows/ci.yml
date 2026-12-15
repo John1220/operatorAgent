@@ -36,7 +36,9 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Run the suite
         # 裸 pytest 会钻进 vendored 的 triton/ 检出，并收集根目录的真机 driver。
-        run: python -m pytest tests/ -q -rfE
+        # `tests/legacy/` 是冻结批次的守卫（v08 / phase1 / P1 里程碑），默认门不跑它；
+        # 需要时单独 `python -m pytest tests/legacy -q`。
+        run: python -m pytest tests/unit tests/acceptance tests/hygiene -q -rfE
 
   plugin:
     name: dsh plugin contract

@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
-from operator_agent import Conductor, KernelDatabase, MockGPU
+from operator_agent import KernelDatabase, MockGPU
 from operator_agent.core.contract import (CASE_AGGREGATE_MEAN, CASE_AGGREGATE_WORST_CASE,
                                      CASE_AGGREGATES, BaselineDef, ContractError,
                                      DTypeSemantics, ShapeDist, case_key, freeze,
@@ -283,78 +283,6 @@ class TestTheCaseLedgerInTheVerifier(unittest.TestCase):
         self.assertEqual(2, len(m["cases"]), "身份 = 形状签名 ⇒ 同形状不重复记")
 
 
-class TestThroughARealRun(unittest.TestCase):
-    """D 组: 多组输入 ⇒ 账本 ⇒ 两条判据 ⇒ 目标函数 ⇒ 报告（一条链全在）"""
-
-    def _run(self, sets, *, required=(), limits=None, weights=None,
-             aggregate="weighted_geomean"):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        c = Conductor(backend=MockGPU(), kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=_Llm(), max_optimize_rounds=1)
-        c.store.output_dir = Path(tmp.name)
-        task = _task_with(required_cases=tuple(required),
-                          max_regression=dict(limits or {}),
-                          case_weights=dict(weights or {}), aggregate=aggregate)
-        with contextlib.redirect_stdout(io.StringIO()):
-            art = c.execute(task, sets, None, target_gflops=0.0)
-        return art, (art.benchmark_data or {})
-
-    def test_the_ledger_covers_every_case(self):
-        a, b = case_key(_inputs(32)), case_key(_inputs(16))
-        _, m = self._run([_inputs(32), _inputs(16)], required=(a, b),
-                         limits={a: LOOSE_LIMIT, b: LOOSE_LIMIT}, weights={a: 3.0, b: 1.0})
-        self.assertEqual({a, b}, set(m["cases"]))
-
-    def test_both_required_cases_are_established(self):
-        a, b = case_key(_inputs(32)), case_key(_inputs(16))
-        _, m = self._run([_inputs(32), _inputs(16)], required=(a, b),
-                         limits={a: LOOSE_LIMIT, b: LOOSE_LIMIT}, weights={a: 3.0, b: 1.0})
-        d = m["implementation_decision"]
-        self.assertIs(True, d["required_cases_ok"])
-        self.assertIs(False, d["regression_over_limit"])
-        self.assertIn("2 条必判 case", " ".join(d["reasons"]))
-
-    def test_the_objective_is_the_declared_aggregate_of_the_ledger(self):
-        """产物里的那个数要能从账本**手工复算**（不是自己编的第二个数）"""
-        a, b = case_key(_inputs(32)), case_key(_inputs(16))
-        _, m = self._run([_inputs(32), _inputs(16)], required=(a, b),
-                         limits={a: LOOSE_LIMIT, b: LOOSE_LIMIT}, weights={a: 3.0, b: 1.0})
-        led = m["cases"]
-        manual = math.exp(sum(w * math.log(led[k]["speedup_vs_baseline"])
-                              for k, w in ((a, 3.0), (b, 1.0))) / 4.0)
-        obj = m["objective"]
-        self.assertEqual("weighted_geomean", obj["aggregate"])
-        self.assertEqual(2, obj["evaluated_cases"])
-        self.assertEqual(2, obj["weighted_cases"])
-        self.assertAlmostEqual(manual, obj["speedup"], places=3)
-
-    def test_a_declared_case_that_was_not_evaluated_is_unestablished(self):
-        a, b = case_key(_inputs(32)), case_key(_inputs(16))
-        _, m = self._run([_inputs(32)], required=(a, b), limits={a: LOOSE_LIMIT},
-                         weights={a: 1.0})
-        d = m["implementation_decision"]
-        self.assertIsNone(d["required_cases_ok"], "声明了但没评过 ⇒ 未确立")
-        self.assertIn(b, " ".join(d["reasons"]))
-        self.assertEqual("inconclusive", d["decision"])
-
-    def test_an_undeclared_extra_case_does_not_block(self):
-        """只声明了 A, 却传了两组: A 的判据照常成立, B 只在账本里（不许自锁）"""
-        a, b = case_key(_inputs(32)), case_key(_inputs(16))
-        _, m = self._run([_inputs(32), _inputs(16)], required=(a,),
-                         limits={a: LOOSE_LIMIT}, weights={a: 1.0})
-        self.assertEqual({a, b}, set(m["cases"]))
-        self.assertIs(True, m["implementation_decision"]["required_cases_ok"])
-        self.assertIs(False, m["implementation_decision"]["regression_over_limit"])
-
-    def test_the_report_carries_the_objective_and_its_boundary(self):
-        a, b = case_key(_inputs(32)), case_key(_inputs(16))
-        art, _ = self._run([_inputs(32), _inputs(16)], required=(a, b),
-                           limits={a: LOOSE_LIMIT, b: LOOSE_LIMIT}, weights={a: 3.0, b: 1.0})
-        txt = (Path(art.saved_dir) / REPORT_NAME).read_text(encoding="utf-8")
-        self.assertIn("目标函数 (§6.2)", txt)
-        self.assertIn("weighted_geomean", txt)
-        self.assertIn("独立确认与入库 score", txt, "声明的目标函数贯穿性能门、确认和入库")
 
 
 class TestOneProducerPerFact(unittest.TestCase):
@@ -382,9 +310,11 @@ class TestOneProducerPerFact(unittest.TestCase):
         el = self._src("operator_agent/decide/eligibility.py")
         self.assertEqual(1, el.count("def case_speedups("))
         self.assertEqual(1, el.count("def performance_verdict("))
-        for rel in ("operator_agent/app/conductor.py", "operator_agent/decide/verifier.py"):
+        # 2026-12-08：旧内层循环退役 —— `app/conductor.py` 从名单里去掉（文件已不存在）。
+        for rel in ("operator_agent/decide/verifier.py",):
             self.assertNotIn("def case_speedups(", self._src(rel), rel)
-        self.assertIn("case_speedups(metrics)", self._src("operator_agent/app/conductor.py"))
+        # 现役读者是评测侧：判据在 `decide/eligibility.py`，门在 `decide/verifier.py` 里读。
+        self.assertIn("case_speedups(metrics", self._src("operator_agent/decide/verifier.py"))
 
     def test_the_reporter_derives_nothing(self):
         rp = self._src("operator_agent/core/report.py")

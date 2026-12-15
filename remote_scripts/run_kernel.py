@@ -524,6 +524,17 @@ def _reference_torch(kernel_type: str, inputs: dict, reference_contract=None):
             "v2 reference profile outside the registered semantics: " + str(profile))
     if ("matmul" in kind or "gemm" in kind) and {"A", "B"} <= values.keys():
         return lambda: values["A"] @ values["B"], "pytorch_eager"
+    if kind == 'swiglu':
+        pair = _qwen_views(values)
+        return lambda: F.silu(pair['gate']) * pair['up'], 'pytorch_eager'
+    if kind == 'rmsnorm' and set(values) == {'X', 'weight'} and values['X'].dtype == torch.int16:
+        x, w = (values[k].view(torch.bfloat16) for k in ('X', 'weight'))
+        def reference():
+            v = x.float()
+            return w * (v * torch.rsqrt(v.pow(2).mean(-1, keepdim=True) + 1e-6)).bfloat16()
+        return reference, 'pytorch_eager'
+    if kind == "log_softmax" and "X" in values:
+        return lambda: F.log_softmax(values["X"], dim=-1), "pytorch_eager"
     if "softmax" in kind and "X" in values:
         return lambda: F.softmax(values["X"], dim=-1), "pytorch_eager"
     if "layernorm" in kind or "layer_norm" in kind:
@@ -640,9 +651,25 @@ def _error_shape_torch(bad, *, n_bad: int, total: int, has_nonfinite: bool):
         has_nonfinite=bool(has_nonfinite))
 
 
+def _qwen_views(values):
+    import torch
+    if set(values) == {'gate', 'up'}:
+        g, u = values['gate'], values['up']
+        if (g.shape != u.shape or g.device != u.device or g.ndim != 3 or g.shape[0] != 1
+                or g.shape[1] not in (1, 128, 1024, 4096) or g.shape[2] != 6144
+                or any(t.dtype != torch.int16 or not t.is_contiguous() for t in (g,u))):
+            raise ValueError('Invalid SwiGLU BF16 storage')
+        return {k: v.view(torch.bfloat16) for k,v in values.items()}
+    if (set(values) != {'X', 'weight'} or values['X'].ndim != 2
+            or values['weight'].shape != values['X'].shape[-1:]
+            or any(t.dtype != torch.int16 or not t.is_contiguous() for t in values.values())):
+        raise ValueError('Expected exact Qwen3 BF16 storage')
+    return {k: v.view(torch.bfloat16) for k, v in values.items()}
+
+
 def run_verify(code: str, inputs: dict, kernel_type: str, max_error: float,
               precision: str = "", reference_source: str = "", reference_contract=None,
-              preloaded_inputs=None) -> dict:
+              preloaded_inputs=None, frozen_tolerance=None) -> dict:
     """Run candidate and reference on one device; return only verification summary.
 
     `preloaded_inputs`（2026-10-20）：调用方已经在**本进程内**按契约 seed 物化并核过
@@ -655,10 +682,15 @@ def run_verify(code: str, inputs: dict, kernel_type: str, max_error: float,
     try:
         import torch
         if reference_contract is not None:
-            validate_gate(reference_contract, precision, max_error, reference_source, kernel_type)
+            if frozen_tolerance is not None:
+                raise ReferenceIdentityError("v2 requires the reference contract's numerical gate")
+            spec = validate_gate(reference_contract, precision, max_error, reference_source, kernel_type)
+            atol, rtol, rho = max_error, spec.rtol, spec.required_matched_ratio
             evidence["reference_receipt"] = execution_receipt(reference_contract)
             if preloaded_inputs is None and inputs.get("protocol") != JSON_PROTOCOL:
                 raise ReferenceIdentityError("v2 requires exact inputs; generated lookalikes forbidden")
+        else:
+            atol, rtol, rho = tolerance.l2_ruler(frozen_tolerance, precision, max_error)
         if preloaded_inputs is not None:
             real_inputs = preloaded_inputs
             exact_inputs = True
@@ -696,10 +728,16 @@ def run_verify(code: str, inputs: dict, kernel_type: str, max_error: float,
         # 恰恰要合法地调用 torch.matmul / F.softmax, 把 with 套在外面会连它一起打死。
         # 候选先跑、参考后跑这个顺序本身也是一道防护 (参考还没算出来, 候选无从
         # 回收它的显存), 见 docs/research/12 第四节。
+        qwen = kernel_type in ('rmsnorm', 'swiglu') and precision == 'bf16'
+        if qwen:
+            candidate_inputs = _qwen_views(candidate_inputs)
         with shield_torch(), torch.no_grad():
-            execution_phase = "candidate_launch"
+            execution_phase = 'candidate_launch'
             actual = module.kernel(**candidate_inputs)
             execution_phase = None
+        if qwen and (not isinstance(actual, torch.Tensor) or actual.dtype != torch.bfloat16
+                     or actual.device != next(iter(candidate_inputs.values())).device):
+            raise ValueError('Expected BF16 output on input device')
         if reference_contract is not None:
             evidence["reference_receipt"] = execution_receipt(reference_contract)
             # 设备从**实际输入张量**推导, 不认某个输入名: layernorm 只有 X, attention 是
@@ -734,7 +772,8 @@ def run_verify(code: str, inputs: dict, kernel_type: str, max_error: float,
         #
         # 原实现是 `max_abs_error <= max_error`, 纯绝对容差: 实测在 4096³ fp16 上
         # 允许把结果整体缩小 14.93% 仍判通过 (docs/research/12 第一节)。
-        atol, rtol, rho = tolerance.effective_atol(precision, max_error)
+        if kernel_type == 'swiglu' and (atol, rtol, rho) != (0.0, 0.0, 1.0):
+            raise ValueError('SwiGLU requires the frozen exact BF16 gate')
         abs_error = (actual_f - expected_f).abs()
         total = int(abs_error.numel())
         comparable = torch.isfinite(expected_f)
@@ -743,10 +782,9 @@ def run_verify(code: str, inputs: dict, kernel_type: str, max_error: float,
         if total:
             # EPS=1e-8 而不是原先的 clamp_min(1e-12): 后者会让近零参考点上的
             # rel_err 再放大 4 个数量级。
-            rel_error = abs_error / (expected_f.abs() + tolerance.EPS)
+            bad, rel_error = tolerance.compare_arrays(abs_error, expected_f.abs(), atol, rtol, comparable)
             # AND: 只有同时超绝对阈值和相对阈值才算坏点。这是不误杀合法 fp16
             # 累加核的关键 —— 那种核在近零参考处的 rel_err 可达 2.1e4。
-            bad = (abs_error > atol) & (rel_error > rtol) & comparable
             n_bad = int(bad.sum().item())
             max_abs_error = float(abs_error[comparable].max().item()) if n_compared else 0.0
             max_rel_error = float(rel_error[comparable].max().item()) if n_compared else 0.0
@@ -1028,6 +1066,19 @@ def _l2_flush_buffer():
 WARMUP_MS_BUDGET = 25
 REPEAT_MS_BUDGET = 50
 MAX_REPEATS = 5000        # 上限兜底: 极快的核不至于把一次 L3 拖到几十秒
+
+#: 采样协议身份的 schema 号。权威在控制端 `operator_agent/decide/timing_policy.SCHEMA`，
+#: 这里写同一份字面量是因为 runner 被 scp 到远端单独跑、依赖越少越好；两边由
+#: `test_l3_protocol_identity.py::test_the_runner_and_the_control_side_share_one_schema` 钉住相等。
+TIMING_POLICY_SCHEMA = "timing-policy-v1"
+
+
+def timing_policy(warmup: int, repeat: int, *, runs: int, language: str = "",
+                  device_is_cuda: bool = True) -> dict:
+    """回报请求的预热和计时次数，以及这一轮实际采集的样本数。"""
+    mode = "time_budget" if device_is_cuda else "fixed_counts"
+    return dict(schema=TIMING_POLICY_SCHEMA, mode=mode,
+                warmup=int(warmup), repeat=int(repeat), effective_runs=int(runs))
 
 
 def _resolve_counts(fn, warmup: int, repeat: int, device_is_cuda: bool) -> tuple:
@@ -1414,7 +1465,9 @@ def run_benchmark_with_baselines(code: str, inputs: dict, kernel_type: str,
             evidence["reference_receipt"] = execution_receipt(reference_contract)
             if inputs.get("protocol") != JSON_PROTOCOL or baseline_priority not in (None, [], ["pytorch_eager"]):
                 raise ReferenceIdentityError("v2 exact inputs / fixed eager baseline required; fallback forbidden")
-        real_inputs = preloaded_inputs if preloaded_inputs is not None else _deserialize_inputs(inputs)
+        # v2 的参考契约从精确载荷读取输入，旧契约可复用分派阶段核验过的种子输入。
+        real_inputs = (preloaded_inputs if reference_contract is None and preloaded_inputs is not None
+                       else _deserialize_inputs(inputs))
         reference, reference_type = _load_reference_from_source(reference_source, real_inputs)
         if reference is None:
             reference, reference_type = _reference_torch(kernel_type, real_inputs, reference_contract)
@@ -1438,6 +1491,9 @@ def run_benchmark_with_baselines(code: str, inputs: dict, kernel_type: str,
         if reference_contract is not None:
             candidate_inputs = to_torch_inputs(real_inputs, device)
             evidence["input_fidelity"] = torch_input_readback(candidate_inputs)
+        if kernel_type in ('rmsnorm', 'swiglu') and precision == 'bf16':
+            evidence['input_fidelity'] = torch_input_readback(candidate_inputs)
+            candidate_inputs = _qwen_views(candidate_inputs)
         candidate = lambda: module.kernel(**candidate_inputs)
         is_cuda = device.type == "cuda"
         is_matmul = ("matmul" in (kernel_type or "").lower() or
@@ -1508,6 +1564,8 @@ def run_benchmark_with_baselines(code: str, inputs: dict, kernel_type: str,
                 requested_counts=dict(warmup=warmup, repeat=repeat), paired=paired,
                 candidate_runs=candidate_stats["runs"], baseline_runs=base_stats["runs"],
                 default_stream_after=torch.cuda.current_stream() == torch.cuda.default_stream())
+        evidence["timing_policy"] = timing_policy(
+            warmup, repeat, runs=candidate_stats["runs"], device_is_cuda=is_cuda)
         elapsed = candidate_stats["median_time_ms"] / 1000
         gflops, bandwidth = _compute_metrics(real_inputs, elapsed)
         return {"success": True, "device": str(device), "candidate": candidate_stats,
@@ -1562,6 +1620,8 @@ def _triton_compile_metadata(module) -> dict:
     为什么必须从这里取: 控制端的 L1 只有 4 个键、L3 的 87 个键里没有一个关于线程数/
     寄存器/溢出 —— `num_warps`/`shared`/`n_regs`/`n_spills` 今天没人发布, 于是
     §10.3 条件 2 的第二把量具 (`occupancy_bound_evidence`) 在真机上不可能产出证据。
+    2026-12-09: 那把量具随旧内层循环退役了, 但这个**发布动作**留着 —— 这些键是
+    「关于被测量那份码」的真源, 读者是控制端的 L3 metrics 与产物 (不是那道门)。
     而「被测量的是哪份码」这件事, 只有编译产物说得准: 控制端的 sketch 与 LLM 真出的
     码本来就允许不一致 (所以**不**在控制端解析源码文本)。
 
@@ -1898,6 +1958,30 @@ def _write_profile_result(result: dict, result_path: str) -> dict:
     return result
 
 
+def _profile_capture(spec, result_path):
+    import hashlib
+    from pathlib import Path
+    shape = tuple(spec['shape'])
+    path = Path(result_path).with_name('inputs.bf16')
+    if shape in ((1,128,6144), (1,1024,6144), (1,4096,6144)):
+        if path.stat().st_size != shape[1]*shape[2]*4:
+            raise ValueError('Invalid SwiGLU profile size')
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != spec['digest']:
+            raise ValueError('SwiGLU profile digest mismatch')
+        g, u = np.frombuffer(raw, dtype='<i2').reshape(2,*shape)
+        return dict(gate=g.copy(), up=u.copy())
+    m, n = shape
+    if (type(m) is not int or type(n) is not int or n not in (128, 2048)
+            or not 0 < m <= 81920 or path.stat().st_size != (m + 1) * n * 2):
+        raise ValueError('Invalid Qwen profile shape or byte count')
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != spec['digest']:
+        raise ValueError('Qwen profile capture digest mismatch')
+    data = np.frombuffer(raw, dtype='<i2')
+    return dict(X=data[:m*n].reshape(m, n).copy(), weight=data[m*n:].copy())
+
+
 def run_profile(code: str, inputs: dict, *, inputs_spec=None, result_path: str = '',
                 range_name: str = 'candidate', warmup: int = 3,
                 decoy: bool = True) -> dict:
@@ -1916,7 +2000,11 @@ def run_profile(code: str, inputs: dict, *, inputs_spec=None, result_path: str =
             result['error'] = 'CUDA is not available on the remote runner'
             return _write_profile_result(result, result_path)
         device = torch.device('cuda')
-        if inputs_spec is not None:
+        captured = (inputs_spec or {}).get('protocol') == 'qwen-bf16-capture-v1'
+        if captured:
+            real_inputs = _profile_capture(inputs_spec, result_path)
+            result['capture_sha256'] = inputs_spec['digest']
+        elif inputs_spec is not None:
             preloaded = materialize_seed_inputs(inputs_spec)
             if seed_input_digest(preloaded) != inputs_spec.get('digest'):
                 result['error'] = 'profile input seed digest mismatch'
@@ -1929,13 +2017,17 @@ def run_profile(code: str, inputs: dict, *, inputs_spec=None, result_path: str =
         if not callable(kernel):
             result['error'] = 'candidate module has no callable kernel()'
             return _write_profile_result(result, result_path)
-        torch_inputs = _device_inputs(real_inputs, device, contiguous=True)
+        with torch.cuda.nvtx.range("input_prepare"):
+            torch_inputs = _device_inputs(real_inputs, device, contiguous=True)
+            if captured:
+                result['input_fidelity'] = torch_input_readback(torch_inputs)
+                torch_inputs = _qwen_views(torch_inputs)
         with shield_torch(), torch.no_grad():
             for _ in range(max(0, int(warmup))):
                 kernel(**torch_inputs)
             torch.cuda.synchronize()
         if decoy:
-            with torch.no_grad():
+            with torch.cuda.nvtx.range("decoy"), torch.no_grad():
                 side = torch.ones(1024, device=device, dtype=torch.float32)
                 _ = side + 1.0
                 torch.cuda.synchronize()
@@ -1950,7 +2042,7 @@ def run_profile(code: str, inputs: dict, *, inputs_spec=None, result_path: str =
             if pushed:
                 torch.cuda.nvtx.range_pop()
         if decoy:
-            with torch.no_grad():
+            with torch.cuda.nvtx.range("decoy"), torch.no_grad():
                 _ = side + 2.0
                 torch.cuda.synchronize()
         checksum = None
@@ -2015,7 +2107,8 @@ def run_action(payload: dict) -> dict:
                             precision=payload.get("precision", ""),
                             reference_source=payload.get("reference_source", ""),
                             reference_contract=payload.get("reference_contract"),
-                            preloaded_inputs=preloaded)
+                            preloaded_inputs=preloaded,
+                            frozen_tolerance=payload.get("frozen_tolerance"))
     elif action == "profile":
         result = run_profile(payload.get("code", ""), payload.get("inputs", {}),
                              inputs_spec=payload.get("inputs_spec"),
@@ -2068,6 +2161,7 @@ def run_action(payload: dict) -> dict:
                 baseline_priority=payload.get("baseline_priority") or None,
                 reference_source=payload.get("reference_source", ""),
                 reference_contract=payload.get("reference_contract"),
+                preloaded_inputs=preloaded,
             )
         # D2: 窗口之后的时钟/throttle 读数。窗口之前那次由 _sample_gpu_idle 顺路带回,
         # 所以整个 L3 只多付一次 nvidia-smi 调用 (~130 ms), 不是三次。

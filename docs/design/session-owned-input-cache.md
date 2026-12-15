@@ -175,5 +175,5 @@ H20 launch 地板仍沿用既有 20.24 µs 标定，不是本轮动态调低；�
 当前尚欠 **valid 主测 + 原独立确认门通过 + 实际 corpus admission**；若继续扩展，
 应事先声明有界的大工作负载与其身份，或独立标定测量口径，不能降低 validity/精度门。
 
-后续验收：[有界大 workload 与实际 corpus 读回](bounded-workload-and-corpus-acceptance.md)。
+后续验收：[有界大 workload 与实际 corpus 读回](archive/bounded-workload-and-corpus-acceptance.md)。
 上文两轮 degraded 是本阶段历史记录，不把它们改写成 valid。

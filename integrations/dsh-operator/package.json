@@ -1,6 +1,6 @@
 {
   "name": "dsh-operator-agent",
-  "version": "0.2.7",
+  "version": "0.2.13",
   "description": "GPU 算子开发判定层 for DeepSeek Harness — 把 operator-agent 的判定/修复/无人值守能力接成 DSH 工具（MCP）",
   "type": "module",
   "private": false,
@@ -15,6 +15,7 @@
     "host-session-lifecycle.mjs",
     "journal.mjs",
     "bin/setup.mjs",
+    "bin/dshtest.mjs",
     "cordis.patch.yml",
     "icon.svg",
     "locale/*.json",
@@ -59,6 +60,8 @@
     "test": "node --test test/*.test.mjs"
   },
   "bin": {
-    "dsh-operator-agent-setup": "./bin/setup.mjs"
+    "dsh-operator-agent-setup": "./bin/setup.mjs",
+    "operator-agent": "./bin/operator-agent",
+    "operator-agent-mcp": "./bin/operator-agent-mcp"
   }
 }

@@ -5,6 +5,7 @@ operator families. Unsupported declarations remain unknown before any execution.
 """
 from dataclasses import replace
 
+import os
 import re
 
 import numpy as np
@@ -12,7 +13,8 @@ import numpy as np
 from ..decide.bench_cases import BenchCaseError
 from ..decide.correctness import as_suite, CorrectnessCase, CorrectnessSuite
 from ..decide.bench_cases import BenchmarkCase, TensorSpec
-from ..decide.reference_contract import (PROFILE_ATTENTION, PROFILE_FUSED_LN_RESIDUAL,
+from ..decide.reference_contract import (ATTENTION_PY312, FUSED_LN_RESIDUAL_PY312,
+                                         PROFILE_ATTENTION, PROFILE_FUSED_LN_RESIDUAL,
                                          PROFILE_V2, as_reference, registered_reference,
                                          validate_gate, REGISTERED_ATOL)
 #: attention 的 correctness profile 与它的参考 profile 是**同一个字符串** ——
@@ -22,7 +24,7 @@ from ..decide.correctness_boundaries import (BoundaryAxis, BoundaryPolicy, Tenso
                                     as_policy, lint_coverage)
 
 PROFILE_VERSION = "builtin-l2-v1"
-OPERATORS = ("relu", "matmul", "softmax", "layernorm")
+OPERATORS = ("relu", "matmul", "softmax", "log_softmax", "layernorm")
 #: 已注册的融合族（kernel_type 白名单）。规则解析把它们视为**已知语义**，
 #: 不再打 `unresolved_fusion` 标记 —— 那标记是给"没注册的融合"用的。
 REGISTERED_FUSED_KERNEL_TYPES = ("fused_layernorm_residual",)
@@ -50,6 +52,8 @@ def unresolved_semantics(request: str, kernel_type: str) -> tuple:
     fused = []
     parameters = {}
     request = request or ""
+    if kernel_type == "log_softmax":
+        request = re.sub(r"\blog[ _]softmax\b", "softmax", request, flags=re.I)
     if kernel_type == 'layernorm':
         explicit_default = re.sub(
             r'\beps\s*[:=]\s*(?:1e-5|0\.00001)\b', '', request, flags=re.I)
@@ -176,14 +180,17 @@ def attention_scope_problem(shapes):
     return "; ".join(dict.fromkeys(problems)) or None
 
 
-def attention_suite(seed=23):
+def attention_suite(seed=23, *, tail=False):
     """attention 的默认正确性套件：8 条显式 case（不是全域证明）。
 
     声明的是"这 8 条", 不是"attention 都一样"。causal 走 case 级标量按值直传;
     strided 与 large 各一条, 后者对应标定里那个容差抓不住的失败模式。
     """
     cases = []
-    for case_id, (b, h, s_len, d), causal, pattern, layout in ATTENTION_CASES:
+    specs = ATTENTION_CASES
+    if tail:
+        specs += (("s1537-nocausal", (1, 16, 1537, 128), False, "random", "contiguous"),)
+    for case_id, (b, h, s_len, d), causal, pattern, layout in specs:
         inputs = BenchmarkCase(
             name=f"attention-b{b}h{h}s{s_len}d{d}",
             tensors=(TensorSpec("Q", (b, h, s_len, d), "fp16"),
@@ -215,7 +222,7 @@ def fused_ln_residual_suite(seed=17):
 def default_policy(kernel_type, dtype, version=PROFILE_VERSION):
     if version not in (PROFILE_VERSION, PROFILE_V2):
         raise BenchCaseError(f"未知 correctness profile 版本: {version!r}")
-    if kernel_type not in OPERATORS:
+    if kernel_type not in OPERATORS or (kernel_type == "log_softmax" and dtype != "fp32"):
         raise BenchCaseError(f"没有可信默认正确性配置: {kernel_type!r}（不猜算子语义）")
     if dtype not in ("fp16", "fp32"):
         raise BenchCaseError(f"默认正确性配置不支持 dtype={dtype!r}，不伪造转换")
@@ -235,6 +242,8 @@ def default_policy(kernel_type, dtype, version=PROFILE_VERSION):
         axes = (BoundaryAxis("rows", 1, 9, 8, 8), BoundaryAxis("cols", 1, 33, 32, 32))
         tensors = (TensorAxes("X", ("rows", "cols")),)
     policy = BoundaryPolicy(axes, tensors, dtypes=(dtype,), seed=17)
+    if kernel_type == "log_softmax":
+        policy = replace(policy, patterns=policy.patterns + ("signed_large",))
     if version == PROFILE_V2:
         policy = replace(policy, patterns=policy.patterns + (
             "constant_nonbinary", "near_constant", "large_varying", "small_varying", "signed_large"))
@@ -295,11 +304,13 @@ def declaration_check(kernel_type, dtype, version, suite, reference_contract=Non
             spec = as_reference(reference_contract)
             if spec.profile != ATTENTION_PROFILE_VERSION:
                 raise BenchCaseError("attention profile 与参考身份不一致")
-            if as_suite(suite).digest() != attention_suite().digest():
+            actual = as_suite(suite).digest()
+            count = 9 if actual == attention_suite(tail=True).digest() else 8
+            if count == 8 and actual != attention_suite().digest():
                 raise BenchCaseError("attention 必须保留全部 8 条显式 case（含 strided 与 large）")
             result.update(status="passed", reference_hash=spec.digest(),
-                          scope="H20 CUDA SDPA 参考；8 条有限 L2 case，不证明任意 S/D/mask",
-                          policy_hash=attention_suite().digest())
+                          scope=f"H20 CUDA SDPA 参考；{count} 条有限 L2 case，不证明任意 S/D/mask",
+                          policy_hash=actual)
             # 早返回：attention 不走下面那套"axis policy 必须与默认 policy 相等"的检查
             # （那套只对二维生成器成立）。
             return result
@@ -442,12 +453,16 @@ def with_default_correctness(task):
                 # attention 用显式套件 + 自己的受信任参考（不在 OPERATORS 的
                 # axis 生成器里 —— 那套只服务二维算子）。
                 version = ATTENTION_PROFILE_VERSION
-                reference = registered_reference(PROFILE_ATTENTION).content_dict()
+                runtime = (ATTENTION_PY312 if os.environ.get('OPERATOR_AGENT_INSTALLED_PY312') == '1'
+                           else registered_reference(PROFILE_ATTENTION))
+                reference = runtime.content_dict()
                 suite = attention_suite().content_dict()
             elif (task.source.kernel_type == "fused_layernorm_residual"
                     and getattr(task.constraints.precision, "value", None) == "fp16"):
                 version = PROFILE_FUSED_LN_RESIDUAL
-                reference = registered_reference(PROFILE_FUSED_LN_RESIDUAL).content_dict()
+                runtime = (FUSED_LN_RESIDUAL_PY312 if os.environ.get('OPERATOR_AGENT_INSTALLED_PY312') == '1'
+                           else registered_reference(PROFILE_FUSED_LN_RESIDUAL))
+                reference = runtime.content_dict()
                 suite = fused_ln_residual_suite().content_dict()
             elif task.source.kernel_type == "layernorm" and getattr(task.constraints.precision, "value", None) == "fp16":
                 version = PROFILE_V2

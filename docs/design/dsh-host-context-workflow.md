@@ -22,7 +22,7 @@ flowchart TB
     end
     Gate -->|"通过预留后发送"| Model["DSH 已配置的模型服务"]
     Model -->|"回答或工具调用意图"| Agent
-    Agent -->|"七个 host 工具"| MCP
+    Agent -->|"十个 host 工具"| MCP
     User --> Slash
     subgraph Plugin["Python 算子插件"]
         MCP["MCP 接口<br/>prepare / context / verify / resume / status / cancel / capabilities"]
@@ -67,7 +67,7 @@ flowchart TB
 
 ## 用户入口与分工
 
-正式路径由 DSH 组合包选定：`cordis.patch.yml` 设 `OPERATOR_AGENT_WORKFLOW=host`，Python 侧 `host_workflow.DEFAULT_WORKFLOW` 仍是 `legacy`（独立 CLI 与裸跑保留原行为）。host 模式暴露 capabilities、prepare、normalize、context、verify、resume、status、cancel；run/repair/bench 既不出现在 `tools/list` 里，实际调用也会被 `host_workflow_only` 拒绝。使用 legacy MCP 须同时设 `OPERATOR_AGENT_WORKFLOW=legacy` 与 `hostModelBudget: false`。`integrations/dsh-operator/manifest.json`（构建期由 `--emit-manifest` 生成）记录 host 与 legacy 两侧的工具名，JS 侧读它而不是手抄；`tests/hygiene/test_manifest.py` 钉住「捆包必须选 host」，所以「正式路径只暴露宿主生成」这件事由**清单 + 守卫**保证，而不是靠谁记得配置。把默认值本身翻成 host 是一次专门的迁移（实测影响 ≈30 个用例），**尚未做**，原因记在 `host_workflow.DEFAULT_WORKFLOW` 的注释里。改变 profile 配置会整体替换 config，必须保留所选模式与 MCP 连接字段。
+正式路径由 DSH 组合包选定：`cordis.patch.yml` 设 `OPERATOR_AGENT_WORKFLOW=host`。**2026-12-08 起 Python 侧 `host_workflow.DEFAULT_WORKFLOW` 也是 `host`** —— 旧内层循环（`operator_run` / `operator_repair` / `operator_bench`）与 `legacy` 工作流模式一并退役，此前「默认仍是 legacy（独立 CLI 与裸跑保留原行为）」那条依据已随那条无人值守流程没有真实用户而失效。决策与影响面见 [旧内层循环退役记录](../architecture/legacy-loop-retirement-20261208.md)。host 模式暴露 capabilities、prepare、normalize、context、verify、framework_accept、resume、status、cancel；run/repair/bench 已从工具面删除，调用它们会得到 `unknown_tool`。`integrations/dsh-operator/manifest.json`（构建期由 `--emit-manifest` 生成）记录 host 与 legacy 两侧的工具名，JS 侧读它而不是手抄；`tests/hygiene/test_manifest.py` 钉住「捆包必须选 host」，所以「正式路径只暴露宿主生成」这件事由**清单 + 守卫**保证，而不是靠谁记得配置。改变 profile 配置会整体替换 config，必须保留所选模式与 MCP 连接字段。
 
 1. DSH 理解用户与项目目标，调用 `operator_prepare` 冻结任务和 host_budget。
 2. `operator_context(run_dir, backend, phase=generate)` 返回权威任务事实、接口、生成规约、角色技能及原始模板。
@@ -130,7 +130,7 @@ context 不生成最终 messages、不调用模型、不物化测试值、不连
 
 模型截止以现场 Python 剩余时间校准 Node 的持久单调时间锚点，并取原墙钟、单调时间及本进程定时器的更早上界；停机、时钟回拨或旧 transcript 不授予额外时间。恢复要求同一次系统启动的可读身份（macOS `kern.bootsessionuuid` / Linux `boot_id`）；身份变化、不可读或时钟证据缺失时拒绝模型派发，直接查询与取消仍可使用。
 
-本候选支持一个主会话顺序执行多项任务，同时只允许一个活动任务。活动任务绑定后仅允许七个 host 算子工具，拒绝 shell、子代理、PTC 和其他工具工作流；不能通过新目录补额度。项目文件与背景须在绑定前取材，已在 DSH 会话中的背景保留，后续用户消息仍进入外层上下文。绑定后由 `operator_context` 交付当前阶段领域材料，验证、resume、status 返回候选与证据路径；本版没有通用的绑定后文件读取工具。白名单是本版有限支持策略，不是内外层分工的必然要求。
+本候选支持一个主会话顺序执行多项任务，同时只允许一个活动任务。活动任务绑定后仅允许十个 host 工具（含框架验收 `operator_framework_accept`），拒绝 shell、子代理、PTC 和其他工具工作流；不能通过新目录补额度。项目文件与背景须在绑定前取材，已在 DSH 会话中的背景保留，后续用户消息仍进入外层上下文。绑定后由 `operator_context` 交付当前阶段领域材料，验证、resume、status 返回候选与证据路径；本版没有通用的绑定后文件读取工具。白名单是本版有限支持策略，不是内外层分工的必然要求。
 
 同 session 重启时，原生 `agent/created` 从该会话自己的持久 prepare/resume 回执恢复绑定，首个后续模型请求前完成核对，不使用 fork 继承的绑定。主会话的未完成模型记录只有在确认旧 owner 进程已退出后才能标为 abandoned，仍不退款；PID 存活、复用或无法确定时拒绝接管。恢复不延长原 deadline、不增加预算，也不重新打开终评后的开发。旧 policy 缺少模型字段、坏账本或绑定身份不符时不会静默获得额度。
 
@@ -216,3 +216,35 @@ sequenceDiagram
 ## rc3 自动入口补充
 
 Python `0.7.2rc3` / 插件 `0.2.2-rc.6` 允许自然语言新任务。DSH 负责意图判断：明确新 case 时直接 prepare 新目录，普通讨论只读，含糊要求先澄清。插件不做关键词匹配，也不额外调用模型分类；它检查上一任务已结束、原生直接用户消息晚于上一轮结束、当前轮尚未成功绑定新任务、全新目录与旧任务清理状态。成功 prepare 消费该用户轮次的入口；恢复后同样约束。runtime-context、skill 等辅助消息不计为用户要求。该模式信任 DSH 对用户意图的判断，硬门不声称能确定性证明自然语言语义。`/op new` 保留手动兼容。
+
+## 实验记录：为什么选这次实验（2026-12-07 恢复）
+
+`operator_context(phase=optimize, ...)` 每调用一次，就在 `run/experiments/<id>.json` 写下一条
+**实验记录**；`operator_verify(experiment_id=<id>, ...)` 再把结果写回同一条。于是「Agent 为什么
+做这次实验」不再只活在会话里：
+
+| 字段 | 谁写 | 回答什么 |
+| --- | --- | --- |
+| `parent_source_hash` / `parent_verification_round` | context | 这一轮从哪份源码、**哪一轮**出发 |
+| `bottleneck_hypothesis` / `expected_metric_change` | context | 可证伪的假设与预期（不是事后描述） |
+| `change_description` | context | 打算怎么改（模型的话，原样留档） |
+| `change.configuration_changes` / `text_diff` | verify | 代码里**真的**改了哪几个常量（从源码抽，不采信描述） |
+| `independent_l3` | verify | 子代独立 L3 的投影（闭合键集：只收判定与读数，不是判决原文） |
+| `l3_comparison` | verify | 相对父代与「子代之前的最好」各改善多少，以及两次读数**可不可比** |
+
+两条口径值得单独记：
+
+1. **父代按精确轮次取**。同一份源码可以被验多次（探索、终评、追认），只按 `source_hash`
+   找「最后一条」会取到子代之后的那次，「这次实验带来了什么」永远算不准。
+2. **不可比就不给数字**。换了卡、换了计时身份、换了 L2 冲刷，`delta_pct` 一律 `null` 并把
+   理由写进 `reasons` —— 两个没有共同指称对象的数相减，看起来像结论，实际只是一次减法。
+
+### 上下文保持有界
+
+上下文里带的是**预算视图**，不是账本快照：`records` 每轮长一条（≈1.8 KB），八轮之后光它就
+吃掉小半个窗口，而上下文要回答的是「现在能不能再验、下一步做什么、交付哪份源码」。回执在
+`verify-N/`，账本在 `journal.jsonl`，两边都可查。上界与 MCP 结果同一处：48000 字符；超了
+**在落盘之前**就拒（`context_too_large`），拒绝也不许留下实验记录 —— 否则下一次 context 会把
+一条从没被看过的「计划」读进历史，等于凭空造了一次实验。
+
+实测（`tests/unit/host/test_context_budget.py`）：八轮完整 L3 + 七次 resume，每次回包都 ≤48000。

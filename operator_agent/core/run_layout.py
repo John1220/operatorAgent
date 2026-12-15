@@ -53,6 +53,7 @@ run_root/
   （§22.2 清单里的编译超时 / 运行超时 / watchdog / quota / 网络关闭 / 进程树清理 /
   artifact 大小限制**都还没落地**）。
 - **生产调用点只覆盖一部分驱动**：`Conductor(run_root=...)` 默认 `""`（不传就不建布局），
+  2026-12-08：`Conductor` 已退役 ⇒ 这一格**现在没有生产调用点**（形态是「声明 + 可运行守卫」）；
   生产驱动与插件无人值守入口显式提供根目录。**过门**的当前候选落进 `candidate/`，
   S1 轮次历史另经 candidate/oracle/report_writer 各自的 `write_for` 留存源码、
   完整判定和报告。被 §21 拒掉的候选只留哈希，不保存其执行源码。
@@ -208,7 +209,7 @@ def layout_path(run_root: str, rel: str) -> str:
     分开的理由：`agent_runtime.candidate_path` 在 §21 的**判据**路径上被调，那里
     只该做字符串运算 —— 判据顺手建目录会把「判一下」变成「有副作用」。
 
-    读者：`Conductor` 把 `Patch.path` 接成真路径（§22.1 落地后 §21.5 的判据判的是
+    读者：旧内层循环把 `Patch.path` 接成真路径（§22.1 落地后 §21.5 的判据判的是
     真实路径，而不是声明的角色路径）。
     """
     if not isinstance(run_root, str) or not run_root.strip():

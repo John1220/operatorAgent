@@ -16,8 +16,16 @@ from operator_agent.core.artifact_store import ArtifactStore
 from operator_agent.execute.llm_budget import LLMCallBudget, LLMCallLimits, LLMCallRefused
 from operator_agent.core.schemas import VerificationLevel as Level, VerificationResult
 from operator_agent.generate.single_candidate_coder import SingleCandidateCoder
-from tests.unit.test_single_candidate_coder import CODE, response, conductor
 from tests.unit.test_workload_evidence import task, inputs, backend
+from tests.unit.test_single_candidate_coder import CODE, response
+from tests.unit.test_workload_decision_driver import _metrics
+from operator_agent.decide.reference_contract import check_observed
+from operator_agent.decide.eligibility import DEGRADED
+from operator_agent.core.workload import apply_qualification
+from dataclasses import asdict
+from operator_agent.core.confirm import ConfirmRecord
+from operator_agent.core.workload import confirmation_evidence
+import os
 
 
 def args(tmp_path, *extra):
@@ -100,7 +108,11 @@ def test_frozen_plan_and_exact_sources_drift_refused(tmp_path, monkeypatch, what
     if what=='task': t.constraints.min_speedup=1.
     elif what=='source': monkeypatch.setattr(d,'sources',lambda:{'different':'source'})
     elif what=='snapshot':
-        p=root/'frozen-sources'/'operator_agent'/'app/conductor.py';p.chmod(0o600);p.write_text('different')
+        # 2026-12-08：这份快照的靶子从 `operator_agent/app/conductor.py` 改成**从冻结清单里
+        # 现取一个**。原来那个路径随旧内层循环退役后不存在了，写死它会让这条守卫在
+        # `freeze()` 之前就 FileNotFoundError —— 测的不是漂移，是路径失效。
+        name=next(n for n in sorted(plan['evaluator_sources']) if n.startswith('operator_agent/'))
+        p=root/'frozen-sources'/name;p.chmod(0o600);p.write_text('different')
     elif what=='symlink':
         p=root/'plan.json';p.unlink();p.symlink_to(tmp_path/'missing')
     else:
@@ -193,61 +205,10 @@ def test_offline_model_audit_rejects_missing_torn_forged_evidence(tmp_path,monke
     assert before=={str(p):p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
 
 
-def product_fixture(tmp_path,monkeypatch,phase='valid_below_target'):
-    t,xs,coder,client,plan,_=generation_fixture(tmp_path,monkeypatch)
-    def change(p,n,count):
-        if phase=='degraded' and n==32:p['gpu_util_pct']=80
-    b,_=backend(change);c=conductor(tmp_path,coder,b)
-    c.verifier._verify_compile=lambda *a,**k:VerificationResult(Level.L1_COMPILE,phase!='l1_failed',
-        'fake compile only',error_log='original mock diagnostic' if phase=='l1_failed' else None,metrics={'static_guards':True})
-    c.verifier._verify_function=lambda *a,**k:VerificationResult(Level.L2_FUNCTION,phase!='l2_failed',
-        'fake correctness only',metrics={'max_error':0.})
-    original=c.verifier.verify;rounds=[]
-    def capture(*a,**k):
-        rs=original(*a,**k);rounds.append((k['kernel_code'],rs));return rs
-    c.verifier.verify=capture
-    with contextlib.redirect_stdout(io.StringIO()):art=c.execute(t,xs,target_gflops=0.)
-    retain_model(tmp_path,client);proof=d.audit_model(tmp_path,plan)
-    assert proof['completed']
-    return t,xs,c,art,rounds,plan,proof
 
 
-@pytest.mark.parametrize('phase',['valid_below_target','degraded','l1_failed','l2_failed'])
-def test_single_product_audit_reads_failure_and_degraded_without_backfill(tmp_path,monkeypatch,phase):
-    t,xs,c,art,rounds,plan,model=product_fixture(tmp_path,monkeypatch,phase)
-    folder=Path(art.saved_dir);before={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
-    monkeypatch.setattr(ArtifactStore,'save',lambda *a:pytest.fail('audit wrote artifact'))
-    proof=d.audit_durable(art,rounds,plan,model,task=t,input_sets=xs,controls=c._run_controls)
-    assert proof['completed'],proof
-    assert proof['status']==('correctness_failed' if phase in ('l1_failed','l2_failed') else phase)
-    assert proof['gpu_measurements']==0 and not proof['resumed'] and not proof['restored_eligibility']
-    assert before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
 
 
-@pytest.mark.parametrize('what',['source','sketch','verification','benchmark','report','checkpoint',
-    'model_budget','lineage','usage','selection','confirmation','symlink'])
-def test_single_product_audit_rejects_forged_missing_or_repaired_product(tmp_path,monkeypatch,what):
-    t,xs,c,art,rounds,plan,model=product_fixture(tmp_path,monkeypatch)
-    folder=Path(art.saved_dir)
-    def change(name,fn):
-        p=folder/name;raw=json.loads(p.read_text());fn(raw);p.write_text(json.dumps(raw))
-    if what=='source':(folder/'code.py').write_text(CODE+'\n# repaired')
-    elif what=='sketch':change('sketch.json',lambda r:r.update(version=9))
-    elif what=='verification':change('verification.json',lambda r:r[0].update(passed=False))
-    elif what=='benchmark':change('benchmark.json',lambda r:r.update(gflops=9999))
-    elif what=='report':(folder/'report.md').write_text('fictional acceptance')
-    elif what=='checkpoint':change('execution_snapshot.json',lambda r:r.update(round_done=2))
-    elif what=='model_budget':change('result.json',lambda r:r['llm_call_budget'].update(reserved_calls=2))
-    elif what=='lineage':change('result.json',lambda r:r['code_generation']['lineage'].update(source_author='template'))
-    elif what=='usage':change('result.json',lambda r:r['llm_cost'].update(total_tokens=0))
-    elif what=='selection':change('result.json',lambda r:r['candidate_selection'].update(selected_round=2))
-    elif what=='confirmation':rc.atomic_json(folder/'confirmation.json',{})
-    else:
-        p=folder/'sketch.json';q=tmp_path/'sketch-copy';q.write_bytes(p.read_bytes());p.unlink();p.symlink_to(q)
-    before={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
-    proof=d.audit_durable(art,rounds,plan,model,task=t,input_sets=xs,controls=c._run_controls)
-    assert not proof['completed'] and proof['errors']
-    assert before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
 
 
 def ssh_fixture(monkeypatch):

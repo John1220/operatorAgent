@@ -7,7 +7,7 @@
    `raise NotImplementedError`。于是 `hasattr()` 恒为真、`getattr(..., None)` 恒不为 None,
    「静默 no-op」在这个设计下**不可表达**。本仓那一整类缺陷就是这么活下来的:
    `hasattr` 返回 False 时, 调用方把它读成「不需要」而不是「没有」——
-   `conductor.py` 的 `analyze_dependencies` 分支因此在生产里死了很久 (doc 49 §3.2 B6)。
+   旧内层循环的 `analyze_dependencies` 分支因此在生产里死了很久 (doc 49 §3.2 B6)。
 2. **能力是提供方声明的闭合词汇**, 不是调用方猜的类型 (Triton 用类属性
    `supports_native_tensor_specialization` 声明差异、无人 `isinstance`;
    DSH `docs/subsystems/sandbox.md:22` 的说法是「完备度是**被上报的事实**」)。
@@ -65,6 +65,7 @@ class Cap(str, Enum):
     #: 跨轮固定同一张卡 (依赖 nvidia-smi; 非 NVIDIA 平台上 `_pinned_gpu` 返回 None)
     GPU_PINNING = "gpu_pinning"
     #: 真机上采集候选 NVTX 范围的 NCU 原始报告
+    NSYS_PROFILE = "nsys_profile"
     NCU_PROFILE = "ncu_profile"
     #: `execute()` 回传**完整输出张量** (`ExecutionResult.output`), 而不是采样
     #: (`RemoteExecutionResult.output_sample`)。L2 的比对方式由它决定: 全量比对走
@@ -81,6 +82,7 @@ OPTIONAL_CAP_METHODS = {
     Cap.SAME_DEVICE_BASELINE: "benchmark_with_baselines",
     Cap.NATIVE_CUDA_CALIBRATION: "calibration_probe",
     Cap.READONLY_QUALITY_PREFLIGHT: "quality_preflight",
+    Cap.NSYS_PROFILE: "profile",
     Cap.NCU_PROFILE: "profile",
     Cap.ENV_PROVISION: "ensure_environment",
     Cap.DEPLOY: "deploy",
@@ -297,7 +299,8 @@ class Backend(ABC):
         raise CapabilityMissing(Cap.READONLY_QUALITY_PREFLIGHT, self)
 
     def profile(self, *args, **kwargs):
-        raise CapabilityMissing(Cap.NCU_PROFILE, self)
+        cap = Cap.NSYS_PROFILE if kwargs.get('kind') == 'nsys' else Cap.NCU_PROFILE
+        raise CapabilityMissing(cap, self)
 
     def cleanup_profile(self, *args, **kwargs):
         raise CapabilityMissing(Cap.NCU_PROFILE, self)

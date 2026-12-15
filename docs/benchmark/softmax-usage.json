@@ -1,0 +1,136 @@
+{
+  "trial": {
+    "turn": "completed",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare"
+        ],
+        "usage": {
+          "inputTokens": 1952,
+          "outputTokens": 292,
+          "totalTokens": 6340,
+          "cacheReadTokens": 4096
+        },
+        "input_with_cache": 6048
+      },
+      {
+        "step": 2,
+        "receipts": [
+          "operator_context"
+        ],
+        "usage": {
+          "inputTokens": 1567,
+          "outputTokens": 96,
+          "totalTokens": 7679,
+          "cacheReadTokens": 6016
+        },
+        "input_with_cache": 7583
+      },
+      {
+        "step": 3,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 700,
+          "outputTokens": 715,
+          "totalTokens": 8967,
+          "cacheReadTokens": 7552
+        },
+        "input_with_cache": 8252
+      },
+      {
+        "step": 4,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 1538,
+          "outputTokens": 274,
+          "totalTokens": 10004,
+          "cacheReadTokens": 8192
+        },
+        "input_with_cache": 9730
+      },
+      {
+        "step": 5,
+        "usage": {
+          "inputTokens": 1022,
+          "outputTokens": 1113,
+          "totalTokens": 11863,
+          "cacheReadTokens": 9728
+        },
+        "input_with_cache": 10750
+      }
+    ],
+    "totals": {
+      "inputTokens": 6779,
+      "outputTokens": 2490,
+      "totalTokens": 44853,
+      "cacheReadTokens": 35584
+    }
+  },
+  "repair": {
+    "turn": "stopped_after_final_receipt",
+    "steps": [
+      {
+        "step": 1,
+        "tool": "mcp__operator__operator_prepare",
+        "usage": {
+          "inputTokens": 949,
+          "outputTokens": 293,
+          "totalTokens": 6746,
+          "cacheReadTokens": 5504
+        }
+      },
+      {
+        "step": 2,
+        "tool": "mcp__operator__operator_verify",
+        "usage": {
+          "inputTokens": 1585,
+          "outputTokens": 264,
+          "totalTokens": 8249,
+          "cacheReadTokens": 6400
+        }
+      },
+      {
+        "step": 3,
+        "tool": "mcp__operator__operator_context",
+        "usage": {
+          "inputTokens": 1194,
+          "outputTokens": 117,
+          "totalTokens": 9247,
+          "cacheReadTokens": 7936
+        }
+      },
+      {
+        "step": 4,
+        "tool": "mcp__operator__operator_verify",
+        "usage": {
+          "inputTokens": 13512,
+          "outputTokens": 1024,
+          "totalTokens": 20040,
+          "cacheReadTokens": 5504
+        }
+      },
+      {
+        "step": 5,
+        "tool": "mcp__operator__operator_verify",
+        "usage": {
+          "inputTokens": 11719,
+          "outputTokens": 293,
+          "totalTokens": 21100,
+          "cacheReadTokens": 9088
+        }
+      }
+    ],
+    "totals": {
+      "inputTokens": 28959,
+      "outputTokens": 1991,
+      "totalTokens": 65382,
+      "cacheReadTokens": 34432
+    }
+  }
+}

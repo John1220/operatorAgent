@@ -42,6 +42,35 @@ class TestPythonPackaging(unittest.TestCase):
         self.assertTrue((ROOT / "operator_agent" / "prompts").is_dir())
         self.assertTrue((ROOT / "operator_agent" / "skills").is_dir())
 
+    def test_the_framework_layer_is_a_real_subpackage(self):
+        """框架验收层随包发行 —— 少了这几个 `__init__.py`，setuptools 不会当它是包。
+
+        这一条防的是 2026-12-07 之前那种形状：测量驱动住在 `benchmarks/`（研究场，被
+        `MANIFEST.in` prune 掉、也不在 `packages.find` 里），于是装出来的包里
+        `operator_framework_accept` **永远**回 `framework_driver_unavailable` ——
+        一个只在仓库树里存在的能力，不能算产品能力。
+        """
+        layer = ROOT / "operator_agent" / "framework"
+        self.assertTrue((layer / "__init__.py").is_file())
+        self.assertTrue((layer / "from_run.py").is_file())
+        self.assertTrue((layer / "adapters" / "__init__.py").is_file())
+        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn('include = ["operator_agent*", "remote_scripts*"]', text,
+                      "packages.find 的 include 必须覆盖 operator_agent.* 子包")
+
+    def test_torch_is_an_optional_dependency_not_a_hard_one(self):
+        """控制面零第三方依赖是承诺：torch 只能出现在 `[framework]` 这个 extra 里。
+
+        硬依赖会让 `import operator_agent` 在没有 GPU 栈的机器上就要求 4.7 GB；
+        而 prepare/verify 的判定、账本、绑定都不需要它。
+        """
+        text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+        self.assertIn("[project.optional-dependencies]", text)
+        self.assertIn('framework = ["torch', text)
+        hard = re.search(r'^dependencies = \[(.*?)\]', text, re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(hard)
+        self.assertNotIn("torch", hard.group(1), "torch 又变成硬依赖了")
+
     def test_runtime_directories_never_enter_the_distribution(self):
         text = (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
         for name in ("output", "logs", "triton"):

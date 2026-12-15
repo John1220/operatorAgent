@@ -1,0 +1,381 @@
+{
+  "artifact": "<TEMP_DIR>/evidence2/dsh/training-repro/tool-calls/80168bc24932463585bce61b7ec359f0/training-repro-export",
+  "export": {
+    "call": {
+      "artifact_dir": "<TEMP_DIR>/evidence2/dsh/training-repro/tool-calls/80168bc24932463585bce61b7ec359f0/training-repro-export",
+      "call_site": "model.layers.1.down_proj.backward",
+      "case_id": "h20-captured-dx",
+      "case_sha256": "2db914131220c5e2acb165d3575911812475216ce1a11d1ad617e25ce9a76fa2",
+      "device": "cuda",
+      "evidence": "<TEMP_DIR>/evidence2/dsh/training-repro/tool-calls/80168bc24932463585bce61b7ec359f0/training-repro-export/training-repro-receipt.json",
+      "invocation_id": "80168bc24932463585bce61b7ec359f0",
+      "ok": true,
+      "origin": "captured",
+      "run_dir": "<TEMP_DIR>/evidence2/dsh/training-repro",
+      "self_check": "passed",
+      "tool_call_dir": "<TEMP_DIR>/evidence2/dsh/training-repro/tool-calls/80168bc24932463585bce61b7ec359f0"
+    },
+    "prepare": {
+      "assumptions": [
+        {
+          "field": "hardware",
+          "value": "mock_gpu",
+          "why": "declaration 未给出 hardware，取本层的成文默认值"
+        },
+        {
+          "field": "framework",
+          "value": "pytorch",
+          "why": "declaration 未给出 framework，取本层的成文默认值"
+        },
+        {
+          "field": "min_speedup",
+          "value": 1.0,
+          "why": "declaration 未给出 min_speedup，取本层的成文默认值"
+        },
+        {
+          "field": "complexity",
+          "value": "medium",
+          "why": "declaration 未给出 complexity，取本层的成文默认值"
+        }
+      ],
+      "cases": [
+        {
+          "key": "A=8x8|B=8x8",
+          "name": "matmul-8x8x8",
+          "tensors": [
+            {
+              "dtype": "fp32",
+              "name": "A",
+              "shape": [
+                8,
+                8
+              ]
+            },
+            {
+              "dtype": "fp32",
+              "name": "B",
+              "shape": [
+                8,
+                8
+              ]
+            }
+          ]
+        }
+      ],
+      "contract_hash": "7c0a71286df7bf45c095d91d23a958171a93fd7459d82735b29014e44e28b830",
+      "correctness_profile": "builtin-l2-v1",
+      "framework_inputs": null,
+      "generation_spec": {
+        "sha256": "61bf08032cc94ba935677ad44c7bca4efcaa50aac90a02c3e105b4f833b53d32",
+        "version": "operator-generation-spec-v1"
+      },
+      "host_task": {
+        "baseline": null,
+        "best_candidate": null,
+        "can_reserve_exploration": true,
+        "can_reserve_final": false,
+        "candidates": [],
+        "contract_hash": "7c0a71286df7bf45c095d91d23a958171a93fd7459d82735b29014e44e28b830",
+        "deadline_epoch": 1796870851.31442,
+        "development_closed": false,
+        "elapsed_s": 0.0007660388946533203,
+        "expired": false,
+        "final_recommendation_reason": "final_not_eligible",
+        "final_recommended": false,
+        "final_selection": null,
+        "final_verification": null,
+        "formal_delivery": {
+          "band_pct": 0.1,
+          "baseline_round": null,
+          "comparison": null,
+          "delta_pct": null,
+          "gain": false,
+          "pending": true,
+          "reasons": [
+            "final_not_reserved"
+          ],
+          "scope": "delivered_source_independent_final",
+          "submitted_round": null,
+          "submitted_source": null,
+          "threshold_pct": 2.5
+        },
+        "last_correct_candidate": null,
+        "limits": {
+          "final_reserve": 1,
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 8192,
+          "max_verifications": 6,
+          "total_output_token_reservations": 98304,
+          "wall_clock_s": 600.0
+        },
+        "model_budget": {
+          "calls": null,
+          "cost": "unknown",
+          "enforcement": "not_bound",
+          "limits": {
+            "max_model_calls": 12,
+            "max_output_tokens_per_call": 8192,
+            "total_output_token_reservations": 98304
+          },
+          "owner": "host",
+          "preparation_request": "excluded_before_successful_task_binding",
+          "receipt_verified": false,
+          "scope": "native_main_model_dispatches_after_successful_prepare",
+          "task_id": "3fb314510ffb4fbfbc0e662cb27b83a4",
+          "tokens": null
+        },
+        "noise_band": {
+          "channel": null,
+          "created_at": null,
+          "created_epoch": null,
+          "device": null,
+          "empirical_pct": null,
+          "gpu_index": null,
+          "gpu_uuid": null,
+          "identity": {},
+          "nominal_pct": 0.1,
+          "pct": 0.1,
+          "planned_effect_pct": null,
+          "source": "nominal_table"
+        },
+        "phase": "awaiting_host",
+        "policy_hash": "3cdde19a3fb0e5675c3291d9d937397f214cb4c7c16e11ed8731362973986725",
+        "ptx_duplicates": [],
+        "records": [],
+        "remaining_exploration": 5,
+        "remaining_final": 1,
+        "remaining_s": 599.9992339611053,
+        "remaining_verifications": 6,
+        "reservation_unit": "verification_dispatches_no_refund_not_gpu_seconds",
+        "reserved": 0,
+        "run_dir": "<TEMP_DIR>/evidence2/dsh/operator-task",
+        "schema": "operator-host-task-budget-v1",
+        "seed": null,
+        "selection": {
+          "band_pct": 0.1,
+          "baseline_round": null,
+          "best_round": null,
+          "comparison": null,
+          "delta_pct": null,
+          "gain": false,
+          "pending": true,
+          "reasons": [
+            "no_eligible_baseline"
+          ],
+          "scope": "explore_recommendation_not_delivery",
+          "threshold_pct": 2.5
+        },
+        "stop_reason": null,
+        "task_id": "3fb314510ffb4fbfbc0e662cb27b83a4",
+        "terminal": false,
+        "terminal_deferred": null,
+        "terminal_scope": "task_budget_only_not_worker_or_provider_stop",
+        "unfinished": 0,
+        "wall_clock_scope": "task_elapsed_across_calls; worker supervisor enforces in-flight deadline"
+      },
+      "inputs": {
+        "A": {
+          "dtype": "float32",
+          "shape": [
+            8,
+            8
+          ]
+        },
+        "B": {
+          "dtype": "float32",
+          "shape": [
+            8,
+            8
+          ]
+        }
+      },
+      "judgement": {
+        "dtype": "fp32",
+        "kernel_type": "matmul",
+        "max_error": 1e-05,
+        "min_speedup": 1.0,
+        "required_caps": []
+      },
+      "notes": [
+        "hardware='mock_gpu' 取自成文默认值（声明未给出）",
+        "framework='pytorch' 取自成文默认值（声明未给出）",
+        "min_speedup=1.0 取自成文默认值（声明未给出）",
+        "complexity='medium' 取自成文默认值（声明未给出）"
+      ],
+      "ok": true,
+      "preflight": null,
+      "required_cases": [
+        "A=8x8|B=8x8"
+      ],
+      "run_dir": "<TEMP_DIR>/evidence2/dsh/operator-task",
+      "run_id": "operator-task",
+      "seed": null,
+      "task": {
+        "dsl": "python",
+        "hardware": "mock_gpu",
+        "kernel_type": "matmul",
+        "precision": "fp32",
+        "shapes": [
+          [
+            8,
+            8,
+            8
+          ]
+        ]
+      },
+      "workflow": "host"
+    },
+    "status": {
+      "calls": [
+        {
+          "backend": null,
+          "budget": null,
+          "cancellation": null,
+          "cleanup": {
+            "all_descendants_proven": false,
+            "groups_observed": 1,
+            "provider_call": "unknown",
+            "remote_execution": "unknown",
+            "stale_groups_skipped": 0,
+            "status": "observed_groups_terminated",
+            "worker_reaped": true
+          },
+          "detail": null,
+          "duration_s": null,
+          "error": null,
+          "execution_context": null,
+          "finished_at": 1796870250.220219,
+          "generation_evidence": null,
+          "invocation_id": "80168bc24932463585bce61b7ec359f0",
+          "log_tail": [],
+          "max_rounds": null,
+          "ok": true,
+          "partial_artifacts": {},
+          "phase": "done",
+          "pid": 54984,
+          "process_alive": null,
+          "result": {
+            "artifact_dir": "<TEMP_DIR>/evidence2/dsh/training-repro/tool-calls/80168bc24932463585bce61b7ec359f0/training-repro-export",
+            "call_site": "model.layers.1.down_proj.backward",
+            "case_id": "h20-captured-dx",
+            "case_sha256": "2db914131220c5e2acb165d3575911812475216ce1a11d1ad617e25ce9a76fa2",
+            "device": "cuda",
+            "evidence": "<TEMP_DIR>/evidence2/dsh/training-repro/tool-calls/80168bc24932463585bce61b7ec359f0/training-repro-export/training-repro-receipt.json",
+            "invocation_id": "80168bc24932463585bce61b7ec359f0",
+            "ok": true,
+            "origin": "captured",
+            "run_dir": "<TEMP_DIR>/evidence2/dsh/training-repro",
+            "self_check": "passed",
+            "tool_call_dir": "<TEMP_DIR>/evidence2/dsh/training-repro/tool-calls/80168bc24932463585bce61b7ec359f0"
+          },
+          "stage": null,
+          "started_at": 1796870233.361993,
+          "stopped_reason": "tool_returned",
+          "summary": null,
+          "task_budget": null
+        }
+      ],
+      "ok": true,
+      "phase": "tool_calls"
+    }
+  },
+  "host_task_journal": [
+    "task_prepared",
+    "budget_opened",
+    "budget_reserved",
+    "budget_settled",
+    "budget_reserved",
+    "budget_settled",
+    "budget_reserved",
+    "budget_settled",
+    "budget_reserved",
+    "budget_settled"
+  ],
+  "observed": {
+    "bound_dir_refused": true,
+    "bound_reaches_python": true,
+    "export_self_check": true,
+    "new_dir_blocked_by_guard": true,
+    "probes_present": true,
+    "replay_reproduced": true,
+    "reused_refused": true,
+    "same_card": true,
+    "unbound_blocks_context_tool": true
+  },
+  "passed": true,
+  "phase": {
+    "binding_allows_context_tool": true,
+    "note": "相位是插件内部状态；三个出口能把它看出来：/op status 的标签、守卫的拒绝文案、以及同一工具在绑定前后的放行差异。",
+    "op_status_label": null,
+    "probe_after_binding": "raw: Error: {\n  \"detail\": \"Select a completed verification_round.\",\n  \"error\": \"verification_required\",\n  \"ok\": false\n}",
+    "probe_after_binding_source": "python",
+    "probe_before_binding": "raw: Error: Prepare or explicitly resume the original host task before using its development tools.",
+    "probe_before_binding_source": "guard",
+    "unbound_session_blocks_context_tool": true
+  },
+  "replay": {
+    "card": "0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+    "identity": {
+      "case_sha256": "2db914131220c5e2acb165d3575911812475216ce1a11d1ad617e25ce9a76fa2",
+      "gate_sha256": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+      "inputs_sha256": {
+        "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+        "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52"
+      },
+      "reference": {
+        "path": "reference.py",
+        "sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc"
+      },
+      "runner_sha256": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+      "submission": {
+        "from": "case",
+        "path": "test_repro.py",
+        "sha256": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+      },
+      "test": {
+        "path": "test_repro.py",
+        "sha256": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+      },
+      "tolerance_sha256": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+      "versions": {
+        "defect": {
+          "env": [],
+          "path": "impl.py",
+          "sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8"
+        },
+        "fix": {
+          "env": [],
+          "path": "<eval-side>/fixed.py",
+          "sha256": "32a7ab69ccb61ba6b37fb4fac675d45af4c9f1003a1df0d0e0a8733131b89405"
+        }
+      }
+    },
+    "output": "<TEMP_DIR>/evidence2/evaluation.json",
+    "reason_code": "ok",
+    "reasons": [
+      "缺陷版 1 个目标用例每轮均为 gate_failure；对照 1 个通过；修复版 2 个用例每轮全过",
+      "各版本重复 2 轮结论一致；每轮比较记录的 impl/reference 哈希与绑定清单一致"
+    ],
+    "runs": 4,
+    "same_card": true,
+    "verdict": "reproduced"
+  },
+  "run_dir_rules": {
+    "active_task_bound_dir": "raw: Error: {\n  \"detail\": \"Choose a new run_dir for this snapshot export.\",\n  \"error\": \"training_repro_run_exists\",\n  \"ok\": false\n}",
+    "active_task_bound_dir_source": "python",
+    "active_task_new_dir": "raw: Error: 请保留当前任务目录；开始独立的新任务需用户直接输入 /op new。",
+    "active_task_new_dir_blocked_by_guard": true,
+    "active_task_new_dir_source": "guard",
+    "bound_dir_refusal_code": "training_repro_run_exists",
+    "fresh_directory_accepted": true,
+    "new_dir_refusal_code": null,
+    "reused_directory_refused": "raw: Error: {\n  \"detail\": \"Choose a new run_dir for this snapshot export.\",\n  \"error\": \"training_repro_run_exists\",\n  \"ok\": false\n}",
+    "reused_directory_source": "python"
+  },
+  "schema": "dsh-training-repro-evidence-v1",
+  "session": {
+    "stderr": "<TEMP_DIR>/evidence2/dsh/stderr.log",
+    "stdout": "<TEMP_DIR>/evidence2/dsh/stdout.jsonl",
+    "turns": 9
+  }
+}

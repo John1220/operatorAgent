@@ -51,8 +51,7 @@ const USAGE = [
   "折叠时只显示首行（以 ✓ 开头的那行），点它展开看完整明细。这是旁路查询，不产生轮次。",
   "",
   "开发请用模型工具 mcp__operator__*：",
-  "  host: prepare → context → 外层写核 → verify；resume 恢复原任务",
-  "  legacy: repair（已有核）· run + status（内层无人值守）",
+  "  prepare → context → 外层写核 → verify；resume 恢复原任务",
 ].join("\n");
 
 

@@ -1,0 +1,37 @@
+{
+  "Aa": {
+    "first_diff": 11,
+    "first_token": null,
+    "peak_step": 159,
+    "max_abs": 6.25,
+    "steps": 246
+  },
+  "Bb": {
+    "first_diff": 11,
+    "first_token": null,
+    "peak_step": 219,
+    "max_abs": 9.203125,
+    "steps": 246
+  },
+  "Cc": {
+    "first_diff": 17,
+    "first_token": null,
+    "peak_step": 189,
+    "max_abs": 3.875,
+    "steps": 240
+  },
+  "BC": {
+    "first_diff": 11,
+    "first_token": null,
+    "peak_step": 129,
+    "max_abs": 6.25,
+    "steps": 246
+  },
+  "bc": {
+    "first_diff": 11,
+    "first_token": null,
+    "peak_step": 219,
+    "max_abs": 9.125,
+    "steps": 246
+  }
+}

@@ -9,7 +9,6 @@ import pytest
 
 from operator_agent.decide import cuda_calibration as cc
 from operator_agent.core.backend_caps import Cap
-from operator_agent.app.conductor import Conductor
 from operator_agent.core.kernel_db import KernelDatabase
 from operator_agent.execute.remote_executor import SSHExecutor, RemoteExecutor
 from operator_agent.core.run_contract import atomic_json, protocol_identity
@@ -89,60 +88,15 @@ class NativeBackend(DeclaredFakeBackend):
     def selected_gpu(self): return 2
 
 
-def conductor(probe):
-    b = NativeBackend(calibration_probe=probe,
-                      benchmark=lambda *a, **k: pytest.fail("CPU proxy cannot certify CUDA"))
-    c = Conductor(backend=b, kernel_db=KernelDatabase(), heartbeat_interval=1)
-    c._environment["fingerprint"] = {"device": "cuda"}
-    return c
 
 
-def test_conductor_runs_native_once_per_due_measurement_and_binds_provenance():
-    probe = Mock(return_value=receipt())
-    c = conductor(probe)
-    hb, expected = c._heartbeat_for_next_measurement()
-    assert expected and hb.ok and hb.channel == cc.CHANNEL
-    assert c._heartbeat_for_next_measurement() == (hb, True)
-    probe.assert_called_once_with(mode="heartbeat")
-    obs = _eval(heartbeat=hb, heartbeat_expected=True, candidate_window=hb.window_id,
-        measure=lambda: dict(value=1.5, validity="valid", provenance=dict(
-            heartbeat_channel="cpu-forged", heartbeat_identity_hash="forged", heartbeat_evidence={})))
-    assert obs.provenance["heartbeat_channel"] == cc.CHANNEL
-    assert obs.provenance["heartbeat_identity_hash"] == hb.identity_hash
-    assert obs.provenance["heartbeat_evidence"] == hb.evidence
 
 
-@pytest.mark.parametrize("bad", ["flat", "transport", "drift", "nonfinite"])
-def test_native_failure_revokes_window_eligibility_without_cpu_fallback(bad):
-    p = receipt()
-    if bad == "flat": p["slow"] = p["good"]; p["paired"]["speedup_paired_median"] = 1
-    if bad == "transport": p = dict(success=False, error="deadline expired")
-    if bad == "drift": p["identity_hash"] = "0" * 64
-    if bad == "nonfinite": p["good"]["median_time_ms"] = float("inf")
-    hb, due = conductor(lambda **k: p)._heartbeat_for_next_measurement()
-    assert due and not hb.ok
-    assert "RULER_BROKEN" in str(hb.reasons)
-    obs = _eval(heartbeat=hb, heartbeat_expected=True, candidate_window=hb.window_id)
-    assert not obs.eligibility.can_persist and not obs.eligibility.can_verdict
 
 
-def test_cuda_missing_capability_is_due_and_unchecked_not_cpu_green():
-    c = conductor(lambda **k: receipt())
-    c.backend = DeclaredFakeBackend(benchmark=lambda *a, **k: pytest.fail("CPU fallback"))
-    assert c._heartbeat_for_next_measurement() == (None, True)
 
 
-def test_independent_frozen_identity_drift_fails_heartbeat():
-    c = conductor(lambda **k: receipt())
-    c.cuda_calibration_identity_hash = "0" * 64
-    hb, due = c._heartbeat_for_next_measurement()
-    assert due and not hb.ok and "frozen calibration identity drift" in str(hb.reasons)
 
-
-@pytest.mark.parametrize("bad", [None, True, 0, "short", "A" * 64, "g" * 64])
-def test_conductor_rejects_ambiguous_frozen_identity_at_construction(bad):
-    with pytest.raises(ValueError, match="exact SHA256"):
-        Conductor(cuda_calibration_identity_hash=bad)
 
 
 def test_calibrated_workload_rejects_tamper_or_gpu_drift_before_backend(tmp_path, monkeypatch):

@@ -104,11 +104,16 @@ def test_rank_requires_explicit_typed_two(rank):
     assert diagnose(source(), rank=rank) is None
 
 
+# 这里只留**封印之前**就被拒的字段：schema/producer/phase/source_hash 走
+# `validate_compile_failure` 的取值校验，`line=True` 走 `type(...) is int` 的类型校验。
+# 其余字段（helper_name / line / column / end_line / end_column / node_ast_hash /
+# evidence_hash）改值后**没有重新封印**，于是先撞上 `evidence_hash != _seal(...)` 就被拒 ——
+# 本条根本到不了那些字段自己的检查，删掉它们不会丢任何变异检出；真正逐字段复核的是
+# `test_candidate_compile_evidence.py::test_consumer_rechecks_even_resealed_tampered_payloads`
+# （重新封印后仍被拒）。
 @pytest.mark.parametrize('field,value', [
     ('schema', 'CompilationError'), ('producer', 'other.CompilationError'), ('phase', 'reference'),
-    ('source_hash', '0' * 64), ('helper_name', 'kernel'), ('line', 1), ('column', 0),
-    ('end_line', 99), ('end_column', 99), ('node_ast_hash', '0' * 64),
-    ('evidence_hash', '0' * 64), ('line', True),
+    ('source_hash', '0' * 64), ('line', True),
 ])
 def test_typed_payload_tampering_never_becomes_source_evidence(field, value):
     text = source()

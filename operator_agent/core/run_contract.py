@@ -36,6 +36,63 @@ def code_hash(code):
     return hashlib.sha256(code.encode("utf-8")).hexdigest()
 
 
+def stable_task_id(run) -> str:
+    """这一轮 run 的**稳定任务 ID** (prepare 定的那一个); 认不出 ⇒ **空串**。
+
+    为什么不能直接用 `task.task_id`: `build_task` 每次都新建一份 `TaskSchema`, 而它的
+    `task_id` 是 `default_factory` 现生成的 uuid ⇒ 同一任务里连烧三轮修复会被记成
+    **三个任务**, 复发门 (跨 ≥3 个不同任务) 当场烧穿 —— 而那正是复发门要挡的方向
+    (doc 45: 「同一任务里连烧三轮修复 = 同一次失败被观测三次」)。
+
+    两个来源, 都取「整轮不变」的那个:
+    1. **run.json** —— prepare 写下的;
+    2. **任务账本** (`core/task_journal`) —— 它的每一条事件都带着这个 task_id, 所以
+       run.json 没了 (临时目录被清理 / 老 run) 也能认出来 (评审 P2: 去掉 run.json
+       之后三轮同签名失败又被算成三个任务 ⇒ 复发门被**一个**任务烧穿)。
+
+    ⚠️ **两个来源都没有 ⇒ 空串 (身份未知)**, 不退回调用方手上的 `task.task_id` ——
+    那个正是每轮现生成的 uuid, 拿它当身份等于「每轮一个新任务」。身份未知时, 这条
+    记录**不参与跨任务复发计数** (见 `FailureDatabase.recurrence`): 说不出来属于哪个
+    任务, 就不能算成「一个任务」。
+
+    写侧 (失败库) 与读侧 (生成上下文) 必须用**同一个**来源, 否则同任务的记录在读侧
+    认不出来 (跨任务那条路是默认关的, 认不出来 = 什么都不给)。
+    """
+    try:
+        data = json.loads((Path(run) / "run.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = None
+    if isinstance(data, dict):
+        task_id = str(data.get("task_id") or "")
+        if task_id:
+            return task_id
+    # 回退到**任务账本**: 它记着 prepare 建立的那个身份 (每条事件都带着它)。
+    try:
+        from .task_journal import fold, read_events
+        projection = fold(read_events(run))
+    except Exception:                                   # noqa: BLE001 — 账本读不出来就是认不出
+        return ""
+    return str((projection.get("task") or {}).get("task_id") or "")
+
+
+def semantics_id(contract) -> str:
+    """契约**数值语义 + 能力要求**的指纹 (空串 = 算不出)。
+
+    为什么要有它: 同一段源码在 tf32 与 fp32 下错的不是同一件事; 语义不同的两次观测
+    之间, 失败**不可迁移** —— 而「修它」的起点本身就得建立在同一个语义上。
+
+    写侧 (记一条失败) 与读侧 (取一份资产) 必须用**同一个**指纹, 否则读侧永远匹配不上
+    (那看起来像「隔离生效了」, 其实是「一条都没发出去」)。
+    """
+    try:
+        from dataclasses import asdict
+        return digest(dict(dtype_semantics=asdict(contract.dtype_semantics),
+                           required_caps=sorted(contract.required_caps or ()),
+                           target_metric=str(contract.target_metric or "")))
+    except Exception:                                   # noqa: BLE001 — 算不出就是算不出
+        return ""
+
+
 def json_value(value):
     # FrozenContract uses tuples in memory; comparisons must use the same JSON
     # normal form in this process and after a round trip through disk.
@@ -69,8 +126,14 @@ def protocol_identity():
     """
     root = Path(__file__).resolve().parents[2]
     files = (
+        # 2026-12-08：旧内层循环退役，`app/conductor.py`、`app/autonomous.py` 与
+        # `generate/` 里的 planner / coder_pipeline / agents / fixer / repair_loop /
+        # bandit / selection / optimization_planner / triton_opt_rules 一并删除，
+        # 它们从这份身份清单里**同批**消失（清单是路径清单：文件没了、条目也必须没了，
+        # 否则写证据时会在几十条哈希中间埋一个 FileNotFoundError）。
         "operator_agent/core/run_contract.py", "operator_agent/core/contract.py",
-        "operator_agent/app/conductor.py", "operator_agent/decide/verifier.py",
+        "operator_agent/core/schemas.py",
+        "operator_agent/decide/verifier.py",
         "operator_agent/decide/measurement.py", "operator_agent/decide/correctness.py",
         "operator_agent/decide/correctness_profiles.py", "operator_agent/decide/reference_contract.py",
         "operator_agent/decide/builtin_layernorm.py",
@@ -87,15 +150,13 @@ def protocol_identity():
         "operator_agent/decide/oracle.py", "operator_agent/core/backend_caps.py",
         "operator_agent/core/workload.py",
         "operator_agent/generate/search_objective.py",
-        "operator_agent/generate/bandit.py", "operator_agent/generate/selection.py",
         "operator_agent/core/tolerance.py", "operator_agent/decide/eligibility.py",
         "operator_agent/decide/correctness_boundaries.py", "operator_agent/core/source_lang.py",
         "operator_agent/decide/resource_check.py", "operator_agent/core/hardware_caps.py",
-        "operator_agent/core/candidates.py", "operator_agent/generate/coder_pipeline.py",
-        "operator_agent/generate/triton_matmul_template.py",
-        "operator_agent/generate/agents.py",
-        "operator_agent/execute/exec_guard.py", "operator_agent/execute/budget.py", "operator_agent/decide/calibration.py",
-        "operator_agent/execute/task_budget.py", "operator_agent/app/autonomous.py",
+        "operator_agent/core/candidates.py",
+        "operator_agent/execute/exec_guard.py", "operator_agent/execute/budget.py",
+        "operator_agent/decide/calibration.py",
+        "operator_agent/execute/task_budget.py",
         "operator_agent/execute/fake_backend/backend.py",
         "operator_agent/execute/fake_backend/config.py", "operator_agent/execute/fake_backend/model.py",
         "operator_agent/execute/llm_client.py", "operator_agent/execute/llm_budget.py",
@@ -106,7 +167,6 @@ def protocol_identity():
         "operator_agent/generate/repair_scalar_diagnoser.py", "operator_agent/decide/compile_evidence.py",
         "operator_agent/generate/generation_spec.py", "operator_agent/generate/generation_context.py",
         "operator_agent/generate/prompt_manager.py",
-        "operator_agent/generate/fixer.py", "operator_agent/generate/repair_loop.py",
         "operator_agent/decide/tool_evidence.py", "operator_agent/app/hitl_tools.py",
         "operator_agent/decide/verdict_cache.py",
         "operator_agent/core/report.py",
@@ -115,7 +175,11 @@ def protocol_identity():
         "operator_agent/execute/task_clock.py",
         "operator_agent/core/execution_audit.py", "operator_agent/execute/backend_ownership.py",
         "operator_agent/execute/s5_shared_budget.py", "operator_agent/execute/s5_inner_budget.py",
-        "operator_agent/execute/s5_verify_client.py",
+        # 2026-12-08：探针传输、远端路径处理与受信任 worker 的进程监督下沉到执行层。
+        # 探针代码的身份由这三条承担；`decide/quality_preflight.py` 只剩回执校验，
+        # 继续由 `quality_evaluation.evaluator_identity()` 覆盖。
+        "operator_agent/execute/ssh/preflight.py", "operator_agent/execute/ssh/paths.py",
+        "operator_agent/execute/worker_supervision.py",
         "remote_scripts/run_kernel.py", "remote_scripts/runner_server.py",
         "remote_scripts/run_kernel_xpu.py",
     )

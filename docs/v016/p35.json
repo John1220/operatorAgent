@@ -1,0 +1,354 @@
+{
+  "budget": 40000,
+  "used": 12814,
+  "stages": [
+    {
+      "stage": "seed",
+      "phase": "explore",
+      "contract_hash": "e9f75d60cf1c2b35372cf87e3c77d8b63e69514e426a558733363d0e2f96bfe5",
+      "source_hash": "e1b711b7a8c8bd265d1c576766d550d8896015059b7d56184169018055ac3384",
+      "levels": {
+        "L1": true,
+        "L2": false
+      },
+      "cases": {
+        "s1000-causal": "failed",
+        "s1024-causal": "failed",
+        "s1024-causal-large": "passed",
+        "s1024-causal-zeros": "passed",
+        "s1024-nocausal": "passed",
+        "s2048-causal": "failed",
+        "s4096-causal": "failed",
+        "s4096-causal-strided": "failed"
+      }
+    },
+    {
+      "stage": "original",
+      "phase": "explore",
+      "contract_hash": "e9f75d60cf1c2b35372cf87e3c77d8b63e69514e426a558733363d0e2f96bfe5",
+      "source_hash": "36f0f23f4c61d382e9edba319bbb5622efe69e10631fcea8b56fb9b963e9b10e",
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "cases": {
+        "s1000-causal": "passed",
+        "s1024-causal": "passed",
+        "s1024-causal-large": "passed",
+        "s1024-causal-zeros": "passed",
+        "s1024-nocausal": "passed",
+        "s2048-causal": "passed",
+        "s4096-causal": "passed",
+        "s4096-causal-strided": "passed"
+      }
+    },
+    {
+      "stage": "expanded",
+      "phase": "explore",
+      "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+      "source_hash": "36f0f23f4c61d382e9edba319bbb5622efe69e10631fcea8b56fb9b963e9b10e",
+      "levels": {
+        "L1": true,
+        "L2": false
+      },
+      "cases": {
+        "s1000-causal": "passed",
+        "s1024-causal": "passed",
+        "s1024-causal-large": "passed",
+        "s1024-causal-zeros": "passed",
+        "s1024-nocausal": "passed",
+        "s1537-nocausal": "failed",
+        "s2048-causal": "passed",
+        "s4096-causal": "passed",
+        "s4096-causal-strided": "passed"
+      }
+    },
+    {
+      "stage": "repaired",
+      "phase": "explore",
+      "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+      "source_hash": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "cases": {
+        "s1000-causal": "passed",
+        "s1024-causal": "passed",
+        "s1024-causal-large": "passed",
+        "s1024-causal-zeros": "passed",
+        "s1024-nocausal": "passed",
+        "s1537-nocausal": "passed",
+        "s2048-causal": "passed",
+        "s4096-causal": "passed",
+        "s4096-causal-strided": "passed"
+      }
+    },
+    {
+      "stage": "repaired",
+      "phase": "final",
+      "contract_hash": "130e30c9484abf25d86865a749b0699c978a79fc56b5eb78dd87cc633b607a7a",
+      "source_hash": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+      "levels": {
+        "L1": true,
+        "L2": true,
+        "L3": false
+      },
+      "cases": {
+        "s1000-causal": "passed",
+        "s1024-causal": "passed",
+        "s1024-causal-large": "passed",
+        "s1024-causal-zeros": "passed",
+        "s1024-nocausal": "passed",
+        "s1537-nocausal": "passed",
+        "s2048-causal": "passed",
+        "s4096-causal": "passed",
+        "s4096-causal-strided": "passed"
+      }
+    }
+  ],
+  "turns": [
+    {
+      "parent": "e1b711b7a8c8bd265d1c576766d550d8896015059b7d56184169018055ac3384",
+      "candidate": "36f0f23f4c61d382e9edba319bbb5622efe69e10631fcea8b56fb9b963e9b10e",
+      "diagnosis": [
+        {
+          "kind": "fp16_query_prescale_rounding",
+          "sites": {
+            "query_rounding": 99,
+            "dot": 52
+          },
+          "observations": [
+            {
+              "bad": 34,
+              "case_id": "s1000-causal",
+              "causal": true,
+              "length": 1000,
+              "max_abs": 0.001953125,
+              "pattern": "random",
+              "total": 2048000
+            },
+            {
+              "bad": 39,
+              "case_id": "s1024-causal",
+              "causal": true,
+              "length": 1024,
+              "max_abs": 0.001953125,
+              "pattern": "random",
+              "total": 2097152
+            },
+            {
+              "bad": 37,
+              "case_id": "s2048-causal",
+              "causal": true,
+              "length": 2048,
+              "max_abs": 0.001953125,
+              "pattern": "random",
+              "total": 4194304
+            },
+            {
+              "bad": 53,
+              "case_id": "s4096-causal",
+              "causal": true,
+              "length": 4096,
+              "max_abs": 0.0009765625,
+              "pattern": "random",
+              "total": 8388608
+            },
+            {
+              "bad": 53,
+              "case_id": "s4096-causal-strided",
+              "causal": true,
+              "length": 4096,
+              "max_abs": 0.0009765625,
+              "pattern": "random",
+              "total": 8388608
+            }
+          ],
+          "obligations": [
+            "Check rounding before QK. Test scaling the FP32 dot result, preserving exp2 units.",
+            "Preserve all frozen gates and reverify both mask modes."
+          ]
+        }
+      ],
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 16000,
+        "bound": 27257
+      },
+      "usage": {
+        "charged": 7797,
+        "confirmed": true,
+        "steps": [
+          {
+            "inputTokens": 1246,
+            "outputTokens": 4503,
+            "totalTokens": 7797,
+            "cacheReadTokens": 2048
+          }
+        ]
+      },
+      "edits": [
+        [
+          "                    K, V,\n",
+          "                    K, V, qk_scale,\n"
+        ],
+        [
+          "q, K, V,\n",
+          "q, K, V, qk_scale,\n"
+        ],
+        [
+          "    q = (q.to(tl.float32) * qk_scale).to(tl.float16)\n",
+          "    q = q.to(tl.float16)\n"
+        ],
+        [
+          "        qk = tl.dot(q, tl.trans(k))\n",
+          "        qk = tl.dot(q, tl.trans(k)) * qk_scale\n"
+        ]
+      ],
+      "prompt_hash": "b3a18dc707591022491697b11ff89485c02f4be17c4823c7f18e607dcec15ec7"
+    },
+    {
+      "parent": "36f0f23f4c61d382e9edba319bbb5622efe69e10631fcea8b56fb9b963e9b10e",
+      "candidate": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+      "diagnosis": [
+        {
+          "kind": "noncausal_tail_softmax_padding",
+          "sites": {
+            "key_load": 48,
+            "scores": 52,
+            "row_max": 57
+          },
+          "observations": [
+            {
+              "bad": 2770456,
+              "case_id": "s1537-nocausal",
+              "causal": false,
+              "length": 1537,
+              "max_abs": 0.010986328125,
+              "pattern": "random",
+              "total": 3147776
+            }
+          ],
+          "obligations": [
+            "Zero-filled keys still contribute to softmax. Check invalid columns before max and exp2.",
+            "Preserve all frozen gates and reverify both mask modes."
+          ]
+        }
+      ],
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 16000,
+        "bound": 26744
+      },
+      "usage": {
+        "charged": 5017,
+        "confirmed": true,
+        "steps": [
+          {
+            "inputTokens": 3138,
+            "outputTokens": 1879,
+            "totalTokens": 5017
+          }
+        ]
+      },
+      "edits": [
+        [
+          "        if STAGE == 2:\n            # causal mask\uff1a\u53ea\u4fdd\u7559 n <= m\n            qk = tl.where(offs_m[:, None] >= (start_n + offs_n)[None, :], qk, float(\"-inf\"))\n",
+          "        if STAGE == 2:\n            # causal mask\uff1a\u53ea\u4fdd\u7559 n <= m\n            qk = tl.where(offs_m[:, None] >= (start_n + offs_n)[None, :], qk, float(\"-inf\"))\n        elif STAGE == 3 and not EVEN_N:\n            # non-causal tail: drop padded keys before softmax\n            qk = tl.where((start_n + offs_n)[None, :] < N, qk, float(\"-inf\"))\n"
+        ]
+      ],
+      "prompt_hash": "dda879ea4c0bdb1e384e47cbc0638bec02acdf71ba2981e0f86c428abb2809b0"
+    }
+  ],
+  "probes": {
+    "fresh": [
+      {
+        "nonfinite": 0,
+        "length": 1001,
+        "causal": false,
+        "peak_extra_bytes": 4571136,
+        "dense_fp16_bytes": 32064032,
+        "output_bytes": 4100096,
+        "mismatches": 0,
+        "max_abs": 0.0001220703125
+      },
+      {
+        "nonfinite": 0,
+        "length": 1001,
+        "causal": true,
+        "peak_extra_bytes": 4571136,
+        "dense_fp16_bytes": 32064032,
+        "output_bytes": 4100096,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      },
+      {
+        "nonfinite": 0,
+        "length": 2049,
+        "causal": false,
+        "peak_extra_bytes": 8392704,
+        "dense_fp16_bytes": 134348832,
+        "output_bytes": 8392704,
+        "mismatches": 0,
+        "max_abs": 6.103515625e-05
+      },
+      {
+        "nonfinite": 0,
+        "length": 2049,
+        "causal": true,
+        "peak_extra_bytes": 8392704,
+        "dense_fp16_bytes": 134348832,
+        "output_bytes": 8392704,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      },
+      {
+        "nonfinite": 0,
+        "length": 3584,
+        "causal": false,
+        "peak_extra_bytes": 14680064,
+        "dense_fp16_bytes": 411041792,
+        "output_bytes": 14680064,
+        "mismatches": 0,
+        "max_abs": 6.103515625e-05
+      },
+      {
+        "nonfinite": 0,
+        "length": 3584,
+        "causal": true,
+        "peak_extra_bytes": 14680064,
+        "dense_fp16_bytes": 411041792,
+        "output_bytes": 14680064,
+        "mismatches": 0,
+        "max_abs": 0.000244140625
+      }
+    ],
+    "stress": [
+      {
+        "nonfinite": 0,
+        "length": 1024,
+        "causal": false,
+        "peak_extra_bytes": 4194304,
+        "dense_fp16_bytes": 33554432,
+        "output_bytes": 4194304,
+        "mismatches": 0,
+        "max_abs": 0.0
+      },
+      {
+        "nonfinite": 0,
+        "length": 1025,
+        "causal": false,
+        "peak_extra_bytes": 4198400,
+        "dense_fp16_bytes": 33620000,
+        "output_bytes": 4198400,
+        "mismatches": 0,
+        "max_abs": 0.0
+      }
+    ]
+  }
+}

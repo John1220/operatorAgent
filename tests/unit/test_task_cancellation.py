@@ -17,9 +17,10 @@ import pytest
 pytestmark = pytest.mark.serial
 
 from operator_agent.execute.task_clock import monotonic
-from operator_agent.app import autonomous, hitl_tools as ht
+from operator_agent.app import hitl_tools as ht
 from operator_agent.core import task_journal
 from operator_agent.execute import exec_guard
+from operator_agent.execute import worker_supervision as supervision
 from operator_agent.execute.task_cancellation import (cancellation, launch_identity, publish_json,
                                              request_cancel, stop_event)
 
@@ -81,87 +82,10 @@ def test_cancel_identity_idempotence_and_terminal_no_signal(tmp_path, monkeypatc
         request_cancel(legacy, identity)
 
 
-def test_immediate_cancel_uses_returned_launch_identity_and_starts_no_worker(tmp_path, monkeypatch):
-    monkeypatch.setattr(ht, '_llm_problem', lambda: None)
-    monkeypatch.setattr(exec_guard, 'start_background_worker', lambda *a, **k: SimpleNamespace(pid=os.getpid()))
-    run = tmp_path/'run'
-    launched = ht.run_autonomous(DECL, run)
-    request_cancel(run, launched['invocation_id'])
-    monkeypatch.setattr(autonomous, '_start_worker', lambda *a: pytest.fail('cancelled before start'))
-    assert autonomous.main([str(run)]) == 1
-    status = ht.autonomous_status(run)
-    assert status['phase'] == 'cancelled'
-    assert status['cleanup']['status'] == 'no_worker_started'
-    assert status['invocation_id'] == launched['invocation_id']
-    assert status['budget']['model_calls']['reserved'] is None
-    with pytest.raises(ht.ToolError, match='run_already_started'):
-        ht.run_autonomous(DECL, run)
 
 
-def test_cancel_cleans_owned_sessions_preserves_partial_and_unrelated_process(tmp_path, monkeypatch):
-    run, identity = run_identity(tmp_path)
-    ready = run/'ready'
-    marker = run/'should-not-survive'
-    child = 'import time;from pathlib import Path;time.sleep(2);Path('+repr(str(marker))+').touch()'
-    script = ('import subprocess,sys,time;from pathlib import Path;'
-        'subprocess.Popen([sys.executable,"-c",'+repr(child)+'],start_new_session=True);'
-        'Path('+repr(str(ready))+').touch();time.sleep(60)')
-    (run/'candidate').mkdir()
-    partial = run/'candidate/source.py'
-    partial.write_text('partial candidate remains')
-    monkeypatch.setattr(autonomous, '_start_worker', lambda *a: subprocess.Popen(
-        [sys.executable, '-c', script], start_new_session=True))
-    unrelated = subprocess.Popen([sys.executable, '-c', 'import time;time.sleep(60)'], start_new_session=True)
-    def cancel_when_ready():
-        wait_for(ready.exists)
-        time.sleep(.3)  # allow the separate session to be observed
-        request_cancel(run, identity)
-    thread = threading.Thread(target=cancel_when_ready)
-    thread.start()
-    try:
-        assert autonomous.main([str(run)]) == 1
-        thread.join(timeout=3)
-        status = ht.autonomous_status(run)
-        assert status['phase'] == 'cancelled' and status['stopped_reason'] == 'user_cancelled'
-        assert status['cleanup']['worker_reaped']
-        assert status['cleanup']['remote_execution'] == 'unknown'
-        assert status['cleanup']['provider_call'] == 'unknown'
-        assert not status['summary']['all_passed']
-        assert 'candidate' in status['partial_artifacts']
-        assert partial.read_text() == 'partial candidate remains'
-        assert unrelated.poll() is None
-        time.sleep(2)
-        assert not marker.exists()
-        assert not request_cancel(run, identity)['accepted']
-    finally:
-        unrelated.kill()
-        unrelated.wait()
 
 
-@pytest.mark.parametrize('finish_before_cancel', [True, False])
-@pytest.mark.parametrize('phase', ['done', 'failed'])
-def test_terminal_result_vs_cancel_uses_event_order(tmp_path, monkeypatch, finish_before_cancel, phase):
-    run, identity = run_identity(tmp_path)
-    class Finished:
-        pid = 123456789
-        def poll(self): return 0
-        def wait(self, **kw): return 0
-    def start(run, deadline, started, invocation):
-        if not finish_before_cancel:
-            request_cancel(run, invocation)
-        finished = monotonic()
-        publish_json(run/autonomous.WORKER_RESULT, dict(phase=phase, invocation_id=invocation,
-            finished_monotonic=finished, error='OriginalFailure' if phase == 'failed' else None))
-        if finish_before_cancel:
-            request_cancel(run, invocation)
-        return Finished()
-    monkeypatch.setattr(autonomous, '_start_worker', start)
-    monkeypatch.setattr(autonomous, '_stop_worker', lambda *a: dict(status='fixture'))
-    autonomous.main([str(run)])
-    status = ht.autonomous_status(run)
-    assert status['phase'] == (phase if finish_before_cancel else 'cancelled')
-    if phase == 'failed' and finish_before_cancel:
-        assert status['error'] == 'OriginalFailure'
 
 
 def test_deadline_cancel_order_and_bad_marker(tmp_path):
@@ -175,11 +99,11 @@ def test_deadline_cancel_order_and_bad_marker(tmp_path):
 
 
 def test_stale_pgid_identity_is_not_signalled(monkeypatch):
-    observed = exec_guard.OwnedGroups([11, 22])
+    observed = supervision.OwnedGroups([11, 22])
     observed.identities = {11: 'worker-start', 22: 'old-start'}
-    current = exec_guard.OwnedGroups([11])
+    current = supervision.OwnedGroups([11])
     current.identities = {11: 'worker-start'}
-    monkeypatch.setattr(exec_guard, '_process_rows', lambda: [
+    monkeypatch.setattr(supervision, '_process_rows', lambda: [
         (11, 1, 11, 'worker-start'), (22, 1, 22, 'unrelated-new-start')])
     killed = []
     monkeypatch.setattr(os, 'killpg', lambda group, sig: killed.append(group))
@@ -188,7 +112,7 @@ def test_stale_pgid_identity_is_not_signalled(monkeypatch):
         exited = False
         def poll(self): return 0 if self.exited else None
         def wait(self, **kw): self.exited = True
-    result = exec_guard.stop_task_worker(Process(), observed, discover=lambda pid: (current, True))
+    result = supervision.stop_task_worker(Process(), observed, discover=lambda pid: (current, True))
     assert killed == [11]
     assert result['stale_groups_skipped'] == 1 and result['worker_reaped']
 
@@ -197,7 +121,7 @@ def test_lost_owner_and_reused_status_pid_are_explicit_unknown(tmp_path, monkeyp
     run, identity = run_identity(tmp_path)
     task_journal.append(run, 'task_activated', invocation=identity, pid=os.getpid(),
                         pid_identity='old-owner-start')
-    monkeypatch.setattr(exec_guard, 'process_identity', lambda pid: 'different-process-start')
+    monkeypatch.setattr(supervision, 'process_identity', lambda pid: 'different-process-start')
     monkeypatch.setattr(os, 'killpg', lambda *a: pytest.fail('unrelated process must survive'))
     response = request_cancel(run, identity)
     assert response['phase'] == 'lost' and not response['accepted']
@@ -225,7 +149,7 @@ def test_a_tool_call_owner_is_read_from_the_task_journal(tmp_path, monkeypatch):
                         operation='verify', pid=os.getpid(), pid_identity='old-owner-start')
     task_journal.append(run, 'job_started', job_id=identity, invocation=identity,
                         operation='verify', worker_pid=4242)
-    monkeypatch.setattr(exec_guard, 'process_identity', lambda pid: 'different-process-start')
+    monkeypatch.setattr(supervision, 'process_identity', lambda pid: 'different-process-start')
     response = request_cancel(call, identity)
     assert response['phase'] == 'lost' and not response['accepted']
     assert response['reason'] == 'owner_unavailable'
@@ -237,14 +161,14 @@ def test_cleanup_signal_failure_and_failed_discovery_remain_unknown(monkeypatch)
         pid = 1234
         def poll(self): return None
         def wait(self, **kw): raise subprocess.TimeoutExpired('fixture', 2)
-    groups = exec_guard.OwnedGroups([1234])
+    groups = supervision.OwnedGroups([1234])
     groups.discovery_complete = False
     groups.identities = {1234: 'owned-start'}
-    monkeypatch.setattr(exec_guard, '_process_rows', lambda: [(1234, 1, 1234, 'owned-start')])
+    monkeypatch.setattr(supervision, '_process_rows', lambda: [(1234, 1, 1234, 'owned-start')])
     def refuse(*args):
         raise PermissionError('fixture cannot signal')
     monkeypatch.setattr(os, 'killpg', refuse)
-    result = exec_guard.stop_task_worker(Process(), groups, discover=lambda pid: (groups, True))
+    result = supervision.stop_task_worker(Process(), groups, discover=lambda pid: (groups, True))
     assert result['status'] == 'cleanup_unknown' and not result['worker_reaped']
     assert result['all_descendants_proven'] is False
 
@@ -255,18 +179,19 @@ def controlled_worker_patch():
     return '''
 import sys
 from operator_agent.app import tool_calls
-from operator_agent.execute import exec_guard
+from operator_agent.execute import worker_supervision as supervision
 def start(directory):
     code = "from pathlib import Path;import time;Path("+repr(str(directory/'ready'))+").touch();print('worker noise',flush=True);time.sleep(60)"
-    return exec_guard.start_task_worker([sys.executable,'-c',code],cwd=str(directory),log_path=directory/'execution.log')
+    return supervision.start_task_worker([sys.executable,'-c',code],cwd=str(directory),log_path=directory/'execution.log')
 tool_calls._start_call_worker = start
 '''
 
 
-@pytest.mark.parametrize('tool', ['operator_verify', 'operator_repair', 'operator_bench'])
+# 2026-12-08：`operator_repair` / `operator_bench` 随旧内层循环退役，只剩 verify。
+@pytest.mark.parametrize('tool', ['operator_verify'])
 def test_mcp_cancellation_notification_is_live_and_correlated(tmp_path, tool):
     run = tmp_path/'run'
-    ht.prepare(DECL, run)
+    ht.prepare(DECL, run, host_budget=dict(max_verifications=6, wall_clock_s=60))
     script = controlled_worker_patch()+'\nfrom operator_agent.app.mcp_server import main\nmain()\n'
     proc = subprocess.Popen([sys.executable, '-c', script], cwd=str(REPO),
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -304,7 +229,7 @@ def test_mcp_cancellation_notification_is_live_and_correlated(tmp_path, tool):
 @pytest.mark.parametrize('sig', [signal.SIGINT, signal.SIGTERM])
 def test_cli_interrupt_is_acknowledged_after_cleanup(tmp_path, sig):
     run = tmp_path/'run'
-    ht.prepare(DECL, run)
+    ht.prepare(DECL, run, host_budget=dict(max_verifications=6, wall_clock_s=60))
     script = controlled_worker_patch()+'\nfrom operator_agent.app.cli import main\nsys.exit(main())\n'
     proc = subprocess.Popen([sys.executable, '-c', script, 'verify', '--run-dir', str(run),
         '--code', 'def kernel(A,B): return A@B'], cwd=str(REPO),
@@ -325,7 +250,7 @@ def test_cli_interrupt_is_acknowledged_after_cleanup(tmp_path, sig):
 
 def test_mcp_transport_termination_cleans_foreground_call(tmp_path):
     run = tmp_path/'run'
-    ht.prepare(DECL, run)
+    ht.prepare(DECL, run, host_budget=dict(max_verifications=6, wall_clock_s=60))
     script = controlled_worker_patch()+'\nfrom operator_agent.app.mcp_server import main\nsys.exit(main())\n'
     proc = subprocess.Popen([sys.executable, '-c', script], cwd=str(REPO),
         stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -359,60 +284,5 @@ def test_explicit_mcp_cancel_and_status_use_the_same_invocation(tmp_path):
         mcp_server._call_tool('operator_cancel', dict(run_dir=str(run)))
 
 
-def test_real_blocked_model_cancel_keeps_reservation(tmp_path, monkeypatch):
-    from tests.unit.test_task_budget_runtime import Server
-    from tests.unit.test_autonomous import SKETCH
-    with Server([json.dumps(SKETCH)], delay=3) as server:
-        monkeypatch.setenv('LLM_BASE_URL', f'http://127.0.0.1:{server.server.server_port}/v1')
-        monkeypatch.setenv('LLM_API_KEY', 'synthetic-cancel-fixture-key')
-        monkeypatch.setenv('LLM_MODEL', 'local-cancel-fixture')
-        run = tmp_path/'run'
-        launched = ht.run_autonomous(DECL, run, wall_clock_s=20, max_llm_calls=2)
-        wait_for(lambda: server.calls)
-        request_cancel(run, launched['invocation_id'])
-        status = wait_for(lambda: (s if (s := ht.autonomous_status(run))['phase'] != 'running' else None))
-    assert status['phase'] == 'cancelled'
-    assert status['budget']['model_calls']['reserved'] == 1
-    assert status['budget']['model_calls']['remaining'] == 1
-    assert status['summary']['all_passed'] is False
-    assert status['budget']['remote_cancellation_proven'] is False
-    assert (run/'model-journal/call-001.json').is_file()
 
 
-def test_real_mcp_repair_cancel_preserves_completed_verification(tmp_path, monkeypatch):
-    from tests.unit.test_task_budget_runtime import Server
-    from tests.unit.test_autonomous import CODE
-    run = tmp_path/'run'
-    ht.prepare(DECL, run)
-    with Server([CODE], delay=4) as server:
-        monkeypatch.setenv('LLM_BASE_URL', f'http://127.0.0.1:{server.server.server_port}/v1')
-        monkeypatch.setenv('LLM_MODEL', 'local-repair-cancel-fixture')
-        monkeypatch.setenv('LLM_API_KEY', 'synthetic-repair-cancel-key')
-        proc = subprocess.Popen([sys.executable, '-m', 'operator_agent.app.mcp_server'], cwd=str(REPO),
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-        try:
-            request = dict(jsonrpc='2.0', id=7, method='tools/call', params=dict(name='operator_repair',
-                arguments=dict(run_dir=str(run), code='def kernel(A,B): return A-B',
-                               backend='mock', stop_after='L2', max_rounds=2)))
-            proc.stdin.write(json.dumps(request)+'\n')
-            proc.stdin.flush()
-            wait_for(lambda: server.calls)
-            proc.stdin.write(json.dumps(dict(jsonrpc='2.0', method='notifications/cancelled',
-                                             params=dict(requestId=7)))+'\n')
-            proc.stdin.flush()
-            proc.stdin.close()
-            proc.stdin = None
-            out, err = proc.communicate(timeout=8)
-            assert proc.returncode == 0, err
-            replies = [json.loads(line) for line in out.splitlines()]
-            assert len(replies) == 1 and replies[0]['id'] == 7
-            body = json.loads(replies[0]['result']['content'][0]['text'])
-            assert body['phase'] == 'cancelled' and body['cleanup']['worker_reaped']
-            assert (run/'repair-1/candidate.py').read_text() == 'def kernel(A,B): return A-B'
-            assert not (run/'repair-1/complete.json').exists()
-            result = json.loads((run/'repair-1/step-1/result.json').read_text())
-            assert result['levels']['L2'] is False
-        finally:
-            if proc.poll() is None:
-                proc.terminate()
-                proc.wait(timeout=5)

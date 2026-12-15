@@ -1,0 +1,3313 @@
+{
+  "total": {
+    "modules": 227,
+    "mismatching": 91,
+    "elements": 274929664,
+    "mismatches": 1587
+  },
+  "worst": {
+    "name": "prefill:model.layers.25.input_layernorm",
+    "shape": [
+      1,
+      1024,
+      2048
+    ],
+    "elements": 2097152,
+    "mismatches": 11,
+    "max_abs": 1.0,
+    "ref_at_worst": -72.5,
+    "rel_at_worst": 0.013793103446373366,
+    "ref_absmax": 668.0
+  },
+  "modules": [
+    {
+      "name": "capture-32768x2048",
+      "shape": [
+        32768,
+        2048
+      ],
+      "elements": 67108864,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.00823974609375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 1.953125
+    },
+    {
+      "name": "prefill:model.layers.0.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.00823974609375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 1.953125
+    },
+    {
+      "name": "prefill:model.layers.0.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 2.109375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 21.5
+    },
+    {
+      "name": "prefill:model.layers.0.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 70,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.671875,
+      "rel_at_worst": 0.005847953194487193,
+      "ref_absmax": 348.0
+    },
+    {
+      "name": "prefill:model.layers.0.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.034423828125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 4.25
+    },
+    {
+      "name": "prefill:model.layers.1.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 14,
+      "max_abs": 0.0009765625,
+      "ref_at_worst": 0.166015625,
+      "rel_at_worst": 0.005882352586851233,
+      "ref_absmax": 2.46875
+    },
+    {
+      "name": "prefill:model.layers.1.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 5,
+      "max_abs": 0.0078125,
+      "ref_at_worst": -1.03125,
+      "rel_at_worst": 0.007575757502295685,
+      "ref_absmax": 16.5
+    },
+    {
+      "name": "prefill:model.layers.1.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 13,
+      "max_abs": 0.015625,
+      "ref_at_worst": 1.515625,
+      "rel_at_worst": 0.010309278282495483,
+      "ref_absmax": 135.0
+    },
+    {
+      "name": "prefill:model.layers.1.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 36,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.7421875,
+      "rel_at_worst": 0.004484304906995918,
+      "ref_absmax": 34.5
+    },
+    {
+      "name": "prefill:model.layers.2.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 12,
+      "max_abs": 0.0009765625,
+      "ref_at_worst": 0.205078125,
+      "rel_at_worst": 0.004761904529705227,
+      "ref_absmax": 5.5
+    },
+    {
+      "name": "prefill:model.layers.2.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 17,
+      "max_abs": 0.015625,
+      "ref_at_worst": -3.21875,
+      "rel_at_worst": 0.0048543689169573,
+      "ref_absmax": 25.75
+    },
+    {
+      "name": "prefill:model.layers.2.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 8,
+      "max_abs": 0.03125,
+      "ref_at_worst": -6.65625,
+      "rel_at_worst": 0.004694835673697899,
+      "ref_absmax": 169.0
+    },
+    {
+      "name": "prefill:model.layers.2.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 16,
+      "max_abs": 0.00390625,
+      "ref_at_worst": 0.734375,
+      "rel_at_worst": 0.0053191488637392495,
+      "ref_absmax": 55.0
+    },
+    {
+      "name": "prefill:model.layers.3.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 58,
+      "max_abs": 0.00390625,
+      "ref_at_worst": 0.40234375,
+      "rel_at_worst": 0.009708737622773123,
+      "ref_absmax": 10.375
+    },
+    {
+      "name": "prefill:model.layers.3.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 19,
+      "max_abs": 0.03125,
+      "ref_at_worst": 6.09375,
+      "rel_at_worst": 0.0051282051197896125,
+      "ref_absmax": 21.5
+    },
+    {
+      "name": "prefill:model.layers.3.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 2,
+      "max_abs": 0.00390625,
+      "ref_at_worst": -0.5859375,
+      "rel_at_worst": 0.00666666655288889,
+      "ref_absmax": 105.0
+    },
+    {
+      "name": "prefill:model.layers.3.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 20,
+      "max_abs": 0.00390625,
+      "ref_at_worst": -0.498046875,
+      "rel_at_worst": 0.00784313709742407,
+      "ref_absmax": 34.75
+    },
+    {
+      "name": "prefill:model.layers.4.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.004058837890625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 11.625
+    },
+    {
+      "name": "prefill:model.layers.4.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 19,
+      "max_abs": 0.03125,
+      "ref_at_worst": -5.1875,
+      "rel_at_worst": 0.006024096373929453,
+      "ref_absmax": 15.375
+    },
+    {
+      "name": "prefill:model.layers.4.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 6,
+      "max_abs": 0.0078125,
+      "ref_at_worst": -1.671875,
+      "rel_at_worst": 0.004672897168311643,
+      "ref_absmax": 127.0
+    },
+    {
+      "name": "prefill:model.layers.4.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.006256103515625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 31.375
+    },
+    {
+      "name": "prefill:model.layers.5.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 58,
+      "max_abs": 0.0078125,
+      "ref_at_worst": -0.8203125,
+      "rel_at_worst": 0.00952380940770975,
+      "ref_absmax": 16.25
+    },
+    {
+      "name": "prefill:model.layers.5.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 16,
+      "max_abs": 0.015625,
+      "ref_at_worst": 1.984375,
+      "rel_at_worst": 0.007874015708351417,
+      "ref_absmax": 24.125
+    },
+    {
+      "name": "prefill:model.layers.5.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 10,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.59375,
+      "rel_at_worst": 0.006024096362316737,
+      "ref_absmax": 118.0
+    },
+    {
+      "name": "prefill:model.layers.5.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 24,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 0.6484375,
+      "rel_at_worst": 0.012048192585280884,
+      "ref_absmax": 11.625
+    },
+    {
+      "name": "prefill:model.layers.6.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 11,
+      "max_abs": 0.001953125,
+      "ref_at_worst": -0.220703125,
+      "rel_at_worst": 0.008849557121152811,
+      "ref_absmax": 11.6875
+    },
+    {
+      "name": "prefill:model.layers.6.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 14,
+      "max_abs": 0.03125,
+      "ref_at_worst": -4.53125,
+      "rel_at_worst": 0.006896551708917955,
+      "ref_absmax": 19.5
+    },
+    {
+      "name": "prefill:model.layers.6.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 7,
+      "max_abs": 0.015625,
+      "ref_at_worst": -3.765625,
+      "rel_at_worst": 0.004149377582341902,
+      "ref_absmax": 104.5
+    },
+    {
+      "name": "prefill:model.layers.6.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.006622314453125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 12.25
+    },
+    {
+      "name": "prefill:model.layers.7.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 7,
+      "max_abs": 0.001953125,
+      "ref_at_worst": -0.482421875,
+      "rel_at_worst": 0.004048582912029374,
+      "ref_absmax": 16.5
+    },
+    {
+      "name": "prefill:model.layers.7.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 22,
+      "max_abs": 0.03125,
+      "ref_at_worst": -5.90625,
+      "rel_at_worst": 0.005291005282046975,
+      "ref_absmax": 20.875
+    },
+    {
+      "name": "prefill:model.layers.7.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 11,
+      "max_abs": 0.0625,
+      "ref_at_worst": -9.5,
+      "rel_at_worst": 0.0065789473614958445,
+      "ref_absmax": 75.5
+    },
+    {
+      "name": "prefill:model.layers.7.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.00732421875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 15.625
+    },
+    {
+      "name": "prefill:model.layers.8.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.01031494140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 18.625
+    },
+    {
+      "name": "prefill:model.layers.8.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 4,
+      "max_abs": 0.015625,
+      "ref_at_worst": 2.5625,
+      "rel_at_worst": 0.0060975609518143965,
+      "ref_absmax": 29.125
+    },
+    {
+      "name": "prefill:model.layers.8.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 6,
+      "max_abs": 0.015625,
+      "ref_at_worst": 2.03125,
+      "rel_at_worst": 0.00769230765443787,
+      "ref_absmax": 32.75
+    },
+    {
+      "name": "prefill:model.layers.8.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 24,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 0.8671875,
+      "rel_at_worst": 0.009009008905121338,
+      "ref_absmax": 15.875
+    },
+    {
+      "name": "prefill:model.layers.9.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.0135498046875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 29.5
+    },
+    {
+      "name": "prefill:model.layers.9.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 11,
+      "max_abs": 0.0625,
+      "ref_at_worst": -9.5625,
+      "rel_at_worst": 0.006535947705583322,
+      "ref_absmax": 25.75
+    },
+    {
+      "name": "prefill:model.layers.9.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 5,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.515625,
+      "rel_at_worst": 0.005154639141247742,
+      "ref_absmax": 46.5
+    },
+    {
+      "name": "prefill:model.layers.9.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 9,
+      "max_abs": 0.001953125,
+      "ref_at_worst": -0.32421875,
+      "rel_at_worst": 0.00602409619973872,
+      "ref_absmax": 14.5
+    },
+    {
+      "name": "prefill:model.layers.10.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 63,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 0.87890625,
+      "rel_at_worst": 0.008888888787753088,
+      "ref_absmax": 25.875
+    },
+    {
+      "name": "prefill:model.layers.10.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 7,
+      "max_abs": 0.0625,
+      "ref_at_worst": -10.0625,
+      "rel_at_worst": 0.006211180118051001,
+      "ref_absmax": 21.125
+    },
+    {
+      "name": "prefill:model.layers.10.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 4,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.4765625,
+      "rel_at_worst": 0.005291005255172028,
+      "ref_absmax": 91.5
+    },
+    {
+      "name": "prefill:model.layers.10.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.0074462890625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 13.3125
+    },
+    {
+      "name": "prefill:model.layers.11.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 72,
+      "max_abs": 0.015625,
+      "ref_at_worst": 1.953125,
+      "rel_at_worst": 0.007999999959040001,
+      "ref_absmax": 40.5
+    },
+    {
+      "name": "prefill:model.layers.11.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 19,
+      "max_abs": 0.015625,
+      "ref_at_worst": 2.140625,
+      "rel_at_worst": 0.007299270038893921,
+      "ref_absmax": 11.625
+    },
+    {
+      "name": "prefill:model.layers.11.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 3,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.1640625,
+      "rel_at_worst": 0.006711409338318095,
+      "ref_absmax": 28.375
+    },
+    {
+      "name": "prefill:model.layers.11.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.00762939453125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 10.8125
+    },
+    {
+      "name": "prefill:model.layers.12.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 28,
+      "max_abs": 0.03125,
+      "ref_at_worst": 4.71875,
+      "rel_at_worst": 0.006622516542256918,
+      "ref_absmax": 39.0
+    },
+    {
+      "name": "prefill:model.layers.12.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 12,
+      "max_abs": 0.03125,
+      "ref_at_worst": -4.03125,
+      "rel_at_worst": 0.00775193796526651,
+      "ref_absmax": 14.0
+    },
+    {
+      "name": "prefill:model.layers.12.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 11,
+      "max_abs": 0.03125,
+      "ref_at_worst": -7.59375,
+      "rel_at_worst": 0.004115226332029332,
+      "ref_absmax": 74.0
+    },
+    {
+      "name": "prefill:model.layers.12.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.0079345703125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 11.0625
+    },
+    {
+      "name": "prefill:model.layers.13.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.0225830078125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 51.0
+    },
+    {
+      "name": "prefill:model.layers.13.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 16,
+      "max_abs": 0.03125,
+      "ref_at_worst": -3.234375,
+      "rel_at_worst": 0.009661835718919928,
+      "ref_absmax": 26.0
+    },
+    {
+      "name": "prefill:model.layers.13.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 11,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.296875,
+      "rel_at_worst": 0.006802721058818085,
+      "ref_absmax": 24.0
+    },
+    {
+      "name": "prefill:model.layers.13.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.008056640625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 11.9375
+    },
+    {
+      "name": "prefill:model.layers.14.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 10,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.90625,
+      "rel_at_worst": 0.004098360634238108,
+      "ref_absmax": 66.0
+    },
+    {
+      "name": "prefill:model.layers.14.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 23,
+      "max_abs": 0.03125,
+      "ref_at_worst": 4.0625,
+      "rel_at_worst": 0.007692307673372781,
+      "ref_absmax": 33.75
+    },
+    {
+      "name": "prefill:model.layers.14.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 8,
+      "max_abs": 0.015625,
+      "ref_at_worst": 2.03125,
+      "rel_at_worst": 0.00769230765443787,
+      "ref_absmax": 39.0
+    },
+    {
+      "name": "prefill:model.layers.14.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 33,
+      "max_abs": 0.015625,
+      "ref_at_worst": 3.15625,
+      "rel_at_worst": 0.004950495033820214,
+      "ref_absmax": 11.9375
+    },
+    {
+      "name": "prefill:model.layers.15.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 15,
+      "max_abs": 0.03125,
+      "ref_at_worst": 3.15625,
+      "rel_at_worst": 0.009900990067640428,
+      "ref_absmax": 87.5
+    },
+    {
+      "name": "prefill:model.layers.15.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 11,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.953125,
+      "rel_at_worst": 0.0039999999795200004,
+      "ref_absmax": 10.625
+    },
+    {
+      "name": "prefill:model.layers.15.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 15,
+      "max_abs": 0.125,
+      "ref_at_worst": 17.125,
+      "rel_at_worst": 0.007299270068730353,
+      "ref_absmax": 87.5
+    },
+    {
+      "name": "prefill:model.layers.15.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 32,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 0.75390625,
+      "rel_at_worst": 0.01036269416306478,
+      "ref_absmax": 14.25
+    },
+    {
+      "name": "prefill:model.layers.16.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 60,
+      "max_abs": 0.03125,
+      "ref_at_worst": 4.84375,
+      "rel_at_worst": 0.006451612889906348,
+      "ref_absmax": 99.0
+    },
+    {
+      "name": "prefill:model.layers.16.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 15,
+      "max_abs": 0.0078125,
+      "ref_at_worst": -0.8046875,
+      "rel_at_worst": 0.009708737743425394,
+      "ref_absmax": 11.5625
+    },
+    {
+      "name": "prefill:model.layers.16.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 16,
+      "max_abs": 0.03125,
+      "ref_at_worst": 4.40625,
+      "rel_at_worst": 0.007092198565464514,
+      "ref_absmax": 35.75
+    },
+    {
+      "name": "prefill:model.layers.16.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 42,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.0625,
+      "rel_at_worst": 0.007352941107266437,
+      "ref_absmax": 16.0
+    },
+    {
+      "name": "prefill:model.layers.17.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 34,
+      "max_abs": 0.03125,
+      "ref_at_worst": 5.25,
+      "rel_at_worst": 0.005952380941043084,
+      "ref_absmax": 184.0
+    },
+    {
+      "name": "prefill:model.layers.17.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 23,
+      "max_abs": 0.0625,
+      "ref_at_worst": -8.3125,
+      "rel_at_worst": 0.007518796983436033,
+      "ref_absmax": 44.25
+    },
+    {
+      "name": "prefill:model.layers.17.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 11,
+      "max_abs": 0.015625,
+      "ref_at_worst": 2.78125,
+      "rel_at_worst": 0.005617977507890418,
+      "ref_absmax": 53.5
+    },
+    {
+      "name": "prefill:model.layers.17.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.00665283203125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 21.375
+    },
+    {
+      "name": "prefill:model.layers.18.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.043701171875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 131.0
+    },
+    {
+      "name": "prefill:model.layers.18.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 11,
+      "max_abs": 0.015625,
+      "ref_at_worst": -1.8828125,
+      "rel_at_worst": 0.008298755142645615,
+      "ref_absmax": 10.625
+    },
+    {
+      "name": "prefill:model.layers.18.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 3,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.125,
+      "rel_at_worst": 0.007352941141868513,
+      "ref_absmax": 28.875
+    },
+    {
+      "name": "prefill:model.layers.18.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 29,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 0.98828125,
+      "rel_at_worst": 0.007905138259932198,
+      "ref_absmax": 27.75
+    },
+    {
+      "name": "prefill:model.layers.19.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 14,
+      "max_abs": 0.125,
+      "ref_at_worst": -14.9375,
+      "rel_at_worst": 0.008368200831217941,
+      "ref_absmax": 178.0
+    },
+    {
+      "name": "prefill:model.layers.19.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 12,
+      "max_abs": 0.00390625,
+      "ref_at_worst": 0.80859375,
+      "rel_at_worst": 0.004830917814651451,
+      "ref_absmax": 12.0
+    },
+    {
+      "name": "prefill:model.layers.19.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 6,
+      "max_abs": 0.015625,
+      "ref_at_worst": 2.796875,
+      "rel_at_worst": 0.005586592158796542,
+      "ref_absmax": 29.25
+    },
+    {
+      "name": "prefill:model.layers.19.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.0015869140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 29.0
+    },
+    {
+      "name": "prefill:model.layers.20.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 9,
+      "max_abs": 0.03125,
+      "ref_at_worst": 5.03125,
+      "rel_at_worst": 0.0062111801118784,
+      "ref_absmax": 236.0
+    },
+    {
+      "name": "prefill:model.layers.20.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 13,
+      "max_abs": 0.015625,
+      "ref_at_worst": -1.7734375,
+      "rel_at_worst": 0.008810572637543907,
+      "ref_absmax": 19.625
+    },
+    {
+      "name": "prefill:model.layers.20.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 6,
+      "max_abs": 0.015625,
+      "ref_at_worst": 2.34375,
+      "rel_at_worst": 0.006666666638222222,
+      "ref_absmax": 33.0
+    },
+    {
+      "name": "prefill:model.layers.20.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 4,
+      "max_abs": 0.0078125,
+      "ref_at_worst": -1.3125,
+      "rel_at_worst": 0.0059523809070294795,
+      "ref_absmax": 30.0
+    },
+    {
+      "name": "prefill:model.layers.21.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 12,
+      "max_abs": 0.0625,
+      "ref_at_worst": 10.5625,
+      "rel_at_worst": 0.0059171597577115645,
+      "ref_absmax": 280.0
+    },
+    {
+      "name": "prefill:model.layers.21.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 14,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.640625,
+      "rel_at_worst": 0.004761904732879819,
+      "ref_absmax": 11.5
+    },
+    {
+      "name": "prefill:model.layers.21.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 3,
+      "max_abs": 0.015625,
+      "ref_at_worst": 3.109375,
+      "rel_at_worst": 0.005025125611979496,
+      "ref_absmax": 42.75
+    },
+    {
+      "name": "prefill:model.layers.21.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 14,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.1875,
+      "rel_at_worst": 0.007142857110204082,
+      "ref_absmax": 31.5
+    },
+    {
+      "name": "prefill:model.layers.22.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 13,
+      "max_abs": 0.125,
+      "ref_at_worst": 20.625,
+      "rel_at_worst": 0.006060606057667585,
+      "ref_absmax": 346.0
+    },
+    {
+      "name": "prefill:model.layers.22.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 6,
+      "max_abs": 0.015625,
+      "ref_at_worst": 1.3828125,
+      "rel_at_worst": 0.01129943494653516,
+      "ref_absmax": 22.75
+    },
+    {
+      "name": "prefill:model.layers.22.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 2,
+      "max_abs": 0.00390625,
+      "ref_at_worst": -0.51953125,
+      "rel_at_worst": 0.007518796847758496,
+      "ref_absmax": 22.25
+    },
+    {
+      "name": "prefill:model.layers.22.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.0123291015625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 36.0
+    },
+    {
+      "name": "prefill:model.layers.23.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 10,
+      "max_abs": 0.125,
+      "ref_at_worst": -28.25,
+      "rel_at_worst": 0.004424778759495654,
+      "ref_absmax": 468.0
+    },
+    {
+      "name": "prefill:model.layers.23.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 12,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.8046875,
+      "rel_at_worst": 0.004329004305016773,
+      "ref_absmax": 11.4375
+    },
+    {
+      "name": "prefill:model.layers.23.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 7,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.0,
+      "rel_at_worst": 0.0078124999609375,
+      "ref_absmax": 31.875
+    },
+    {
+      "name": "prefill:model.layers.23.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 65,
+      "max_abs": 0.0625,
+      "ref_at_worst": 8.6875,
+      "rel_at_worst": 0.007194244596035401,
+      "ref_absmax": 37.0
+    },
+    {
+      "name": "prefill:model.layers.24.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.0712890625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 548.0
+    },
+    {
+      "name": "prefill:model.layers.24.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 13,
+      "max_abs": 0.015625,
+      "ref_at_worst": 3.578125,
+      "rel_at_worst": 0.004366812214870045,
+      "ref_absmax": 9.75
+    },
+    {
+      "name": "prefill:model.layers.24.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 5,
+      "max_abs": 0.125,
+      "ref_at_worst": 18.125,
+      "rel_at_worst": 0.006896551720332936,
+      "ref_absmax": 52.0
+    },
+    {
+      "name": "prefill:model.layers.24.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 17,
+      "max_abs": 0.0078125,
+      "ref_at_worst": 1.2578125,
+      "rel_at_worst": 0.006211180074842792,
+      "ref_absmax": 34.0
+    },
+    {
+      "name": "prefill:model.layers.25.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 11,
+      "max_abs": 1.0,
+      "ref_at_worst": -72.5,
+      "rel_at_worst": 0.013793103446373366,
+      "ref_absmax": 668.0
+    },
+    {
+      "name": "prefill:model.layers.25.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 11,
+      "max_abs": 0.0078125,
+      "ref_at_worst": -1.296875,
+      "rel_at_worst": 0.006024096339091306,
+      "ref_absmax": 7.40625
+    },
+    {
+      "name": "prefill:model.layers.25.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 13,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.734375,
+      "rel_at_worst": 0.005714285693387756,
+      "ref_absmax": 35.75
+    },
+    {
+      "name": "prefill:model.layers.25.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 16,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.296875,
+      "rel_at_worst": 0.006802721058818085,
+      "ref_absmax": 36.75
+    },
+    {
+      "name": "prefill:model.layers.26.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.1650390625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 624.0
+    },
+    {
+      "name": "prefill:model.layers.26.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 12,
+      "max_abs": 0.015625,
+      "ref_at_worst": -2.03125,
+      "rel_at_worst": 0.00769230765443787,
+      "ref_absmax": 11.4375
+    },
+    {
+      "name": "prefill:model.layers.26.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 8,
+      "max_abs": 0.015625,
+      "ref_at_worst": -3.328125,
+      "rel_at_worst": 0.004694835666644625,
+      "ref_absmax": 35.0
+    },
+    {
+      "name": "prefill:model.layers.26.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.046142578125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 65.5
+    },
+    {
+      "name": "prefill:model.layers.27.input_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 26,
+      "max_abs": 0.125,
+      "ref_at_worst": -22.0,
+      "rel_at_worst": 0.005681818179235537,
+      "ref_absmax": 412.0
+    },
+    {
+      "name": "prefill:model.layers.27.self_attn.q_norm",
+      "shape": [
+        1,
+        1024,
+        16,
+        128
+      ],
+      "elements": 2097152,
+      "mismatches": 14,
+      "max_abs": 0.015625,
+      "ref_at_worst": 1.8828125,
+      "rel_at_worst": 0.008298755142645615,
+      "ref_absmax": 14.75
+    },
+    {
+      "name": "prefill:model.layers.27.self_attn.k_norm",
+      "shape": [
+        1,
+        1024,
+        8,
+        128
+      ],
+      "elements": 1048576,
+      "mismatches": 6,
+      "max_abs": 0.03125,
+      "ref_at_worst": 2.515625,
+      "rel_at_worst": 0.012422360199066394,
+      "ref_absmax": 44.5
+    },
+    {
+      "name": "prefill:model.layers.27.post_attention_layernorm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.047607421875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 390.0
+    },
+    {
+      "name": "prefill:model.norm",
+      "shape": [
+        1,
+        1024,
+        2048
+      ],
+      "elements": 2097152,
+      "mismatches": 22,
+      "max_abs": 0.015625,
+      "ref_at_worst": 2.25,
+      "rel_at_worst": 0.0069444444135802474,
+      "ref_absmax": 70.0
+    },
+    {
+      "name": "decode:model.layers.0.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.1455078125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 1.4140625
+    },
+    {
+      "name": "decode:model.layers.0.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.8203125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 17.875
+    },
+    {
+      "name": "decode:model.layers.0.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.3203125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 316.0
+    },
+    {
+      "name": "decode:model.layers.0.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.031494140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 3.90625
+    },
+    {
+      "name": "decode:model.layers.1.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.015869140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 1.7890625
+    },
+    {
+      "name": "decode:model.layers.1.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.65234375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 9.875
+    },
+    {
+      "name": "decode:model.layers.1.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 2.34375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 113.5
+    },
+    {
+      "name": "decode:model.layers.1.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.048583984375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 22.5
+    },
+    {
+      "name": "decode:model.layers.2.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.05322265625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 2.921875
+    },
+    {
+      "name": "decode:model.layers.2.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 2.140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 12.375
+    },
+    {
+      "name": "decode:model.layers.2.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.271484375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 135.0
+    },
+    {
+      "name": "decode:model.layers.2.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.123046875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 17.125
+    },
+    {
+      "name": "decode:model.layers.3.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.1953125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.21875
+    },
+    {
+      "name": "decode:model.layers.3.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.1220703125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 12.9375
+    },
+    {
+      "name": "decode:model.layers.3.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -1.21875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 93.0
+    },
+    {
+      "name": "decode:model.layers.3.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.376953125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 18.75
+    },
+    {
+      "name": "decode:model.layers.4.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.453125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.0
+    },
+    {
+      "name": "decode:model.layers.4.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.07763671875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 12.9375
+    },
+    {
+      "name": "decode:model.layers.4.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.5625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 107.0
+    },
+    {
+      "name": "decode:model.layers.4.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.7265625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 11.625
+    },
+    {
+      "name": "decode:model.layers.5.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.50390625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.5625
+    },
+    {
+      "name": "decode:model.layers.5.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -2.09375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 17.375
+    },
+    {
+      "name": "decode:model.layers.5.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.2431640625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 105.0
+    },
+    {
+      "name": "decode:model.layers.5.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.64453125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 5.03125
+    },
+    {
+      "name": "decode:model.layers.6.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.89453125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 5.75
+    },
+    {
+      "name": "decode:model.layers.6.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -1.296875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 14.5
+    },
+    {
+      "name": "decode:model.layers.6.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -1.8203125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 84.0
+    },
+    {
+      "name": "decode:model.layers.6.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.6484375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 6.96875
+    },
+    {
+      "name": "decode:model.layers.7.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.82421875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.53125
+    },
+    {
+      "name": "decode:model.layers.7.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.345703125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 10.9375
+    },
+    {
+      "name": "decode:model.layers.7.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.69140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 64.0
+    },
+    {
+      "name": "decode:model.layers.7.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.0546875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 6.59375
+    },
+    {
+      "name": "decode:model.layers.8.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.421875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.71875
+    },
+    {
+      "name": "decode:model.layers.8.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -2.359375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 20.5
+    },
+    {
+      "name": "decode:model.layers.8.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.330078125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 26.125
+    },
+    {
+      "name": "decode:model.layers.8.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.87890625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 6.09375
+    },
+    {
+      "name": "decode:model.layers.9.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.0703125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 15.1875
+    },
+    {
+      "name": "decode:model.layers.9.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.2119140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 13.375
+    },
+    {
+      "name": "decode:model.layers.9.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.333984375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 43.75
+    },
+    {
+      "name": "decode:model.layers.9.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.7890625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 6.125
+    },
+    {
+      "name": "decode:model.layers.10.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 2.125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 15.8125
+    },
+    {
+      "name": "decode:model.layers.10.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.6796875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 18.875
+    },
+    {
+      "name": "decode:model.layers.10.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.08447265625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 81.5
+    },
+    {
+      "name": "decode:model.layers.10.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.91015625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 6.28125
+    },
+    {
+      "name": "decode:model.layers.11.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 2.125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 27.625
+    },
+    {
+      "name": "decode:model.layers.11.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.130859375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.78125
+    },
+    {
+      "name": "decode:model.layers.11.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.69140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 14.375
+    },
+    {
+      "name": "decode:model.layers.11.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.6171875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 6.6875
+    },
+    {
+      "name": "decode:model.layers.12.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.9296875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 21.75
+    },
+    {
+      "name": "decode:model.layers.12.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.92578125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 8.75
+    },
+    {
+      "name": "decode:model.layers.12.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.05419921875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 55.0
+    },
+    {
+      "name": "decode:model.layers.12.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.419921875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.40625
+    },
+    {
+      "name": "decode:model.layers.13.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.796875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 29.625
+    },
+    {
+      "name": "decode:model.layers.13.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.3046875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 20.75
+    },
+    {
+      "name": "decode:model.layers.13.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -1.421875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 9.8125
+    },
+    {
+      "name": "decode:model.layers.13.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.2734375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.375
+    },
+    {
+      "name": "decode:model.layers.14.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.2421875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 32.0
+    },
+    {
+      "name": "decode:model.layers.14.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 2.671875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 22.625
+    },
+    {
+      "name": "decode:model.layers.14.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.11962890625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 31.625
+    },
+    {
+      "name": "decode:model.layers.14.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.010009765625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.375
+    },
+    {
+      "name": "decode:model.layers.15.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.70703125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 34.0
+    },
+    {
+      "name": "decode:model.layers.15.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.01153564453125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.53125
+    },
+    {
+      "name": "decode:model.layers.15.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 5.6875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 72.0
+    },
+    {
+      "name": "decode:model.layers.15.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.1591796875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 8.9375
+    },
+    {
+      "name": "decode:model.layers.16.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.416015625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 42.75
+    },
+    {
+      "name": "decode:model.layers.16.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -3.515625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 8.375
+    },
+    {
+      "name": "decode:model.layers.16.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.01708984375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 19.75
+    },
+    {
+      "name": "decode:model.layers.16.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.1875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 9.1875
+    },
+    {
+      "name": "decode:model.layers.17.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 4.5625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 72.0
+    },
+    {
+      "name": "decode:model.layers.17.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.8203125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 24.375
+    },
+    {
+      "name": "decode:model.layers.17.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.0908203125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 51.0
+    },
+    {
+      "name": "decode:model.layers.17.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.07958984375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 10.6875
+    },
+    {
+      "name": "decode:model.layers.18.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.91796875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 75.5
+    },
+    {
+      "name": "decode:model.layers.18.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.014404296875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 9.625
+    },
+    {
+      "name": "decode:model.layers.18.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.0546875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 15.5
+    },
+    {
+      "name": "decode:model.layers.18.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.12353515625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 12.5
+    },
+    {
+      "name": "decode:model.layers.19.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -2.40625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 90.5
+    },
+    {
+      "name": "decode:model.layers.19.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.15234375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 8.8125
+    },
+    {
+      "name": "decode:model.layers.19.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.30859375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 25.75
+    },
+    {
+      "name": "decode:model.layers.19.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.5546875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 13.0625
+    },
+    {
+      "name": "decode:model.layers.20.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -4.40625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 140.0
+    },
+    {
+      "name": "decode:model.layers.20.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -10.8125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 11.9375
+    },
+    {
+      "name": "decode:model.layers.20.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -1.859375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 27.375
+    },
+    {
+      "name": "decode:model.layers.20.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.60546875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 18.125
+    },
+    {
+      "name": "decode:model.layers.21.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -6.625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 146.0
+    },
+    {
+      "name": "decode:model.layers.21.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.244140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 8.625
+    },
+    {
+      "name": "decode:model.layers.21.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.055419921875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 37.0
+    },
+    {
+      "name": "decode:model.layers.21.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.4609375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 20.125
+    },
+    {
+      "name": "decode:model.layers.22.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.59375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 176.0
+    },
+    {
+      "name": "decode:model.layers.22.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.1513671875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 19.625
+    },
+    {
+      "name": "decode:model.layers.22.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -2.578125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 20.0
+    },
+    {
+      "name": "decode:model.layers.22.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.267578125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 20.125
+    },
+    {
+      "name": "decode:model.layers.23.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.703125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 276.0
+    },
+    {
+      "name": "decode:model.layers.23.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.197265625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 9.0
+    },
+    {
+      "name": "decode:model.layers.23.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.42578125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 28.25
+    },
+    {
+      "name": "decode:model.layers.23.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.734375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 17.875
+    },
+    {
+      "name": "decode:model.layers.24.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 4.28125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 197.0
+    },
+    {
+      "name": "decode:model.layers.24.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.275390625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 7.3125
+    },
+    {
+      "name": "decode:model.layers.24.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.6796875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 24.125
+    },
+    {
+      "name": "decode:model.layers.24.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 16.875
+    },
+    {
+      "name": "decode:model.layers.25.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 4.46875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 214.0
+    },
+    {
+      "name": "decode:model.layers.25.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.0111083984375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 6.46875
+    },
+    {
+      "name": "decode:model.layers.25.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -3.390625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 18.0
+    },
+    {
+      "name": "decode:model.layers.25.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.76953125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 17.75
+    },
+    {
+      "name": "decode:model.layers.26.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 5.03125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 195.0
+    },
+    {
+      "name": "decode:model.layers.26.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.318359375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 9.5625
+    },
+    {
+      "name": "decode:model.layers.26.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.890625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 15.625
+    },
+    {
+      "name": "decode:model.layers.26.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.494140625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 22.5
+    },
+    {
+      "name": "decode:model.layers.27.input_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 2.515625,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 107.5
+    },
+    {
+      "name": "decode:model.layers.27.self_attn.q_norm",
+      "shape": [
+        1,
+        1,
+        16,
+        128
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -4.21875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 13.75
+    },
+    {
+      "name": "decode:model.layers.27.self_attn.k_norm",
+      "shape": [
+        1,
+        1,
+        8,
+        128
+      ],
+      "elements": 1024,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": -0.5078125,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 38.75
+    },
+    {
+      "name": "decode:model.layers.27.post_attention_layernorm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 0.46484375,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 63.25
+    },
+    {
+      "name": "decode:model.norm",
+      "shape": [
+        1,
+        1,
+        2048
+      ],
+      "elements": 2048,
+      "mismatches": 0,
+      "max_abs": 0.0,
+      "ref_at_worst": 1.1171875,
+      "rel_at_worst": 0.0,
+      "ref_absmax": 26.625
+    }
+  ]
+}

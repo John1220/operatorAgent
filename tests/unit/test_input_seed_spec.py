@@ -250,22 +250,37 @@ class TestProtocolIdentitySurvivesAPackagedLayout(unittest.TestCase):
         self.assertTrue((root / "operator_agent").is_dir())
         self.assertTrue((root / "remote_scripts").is_dir())
         identity = run_contract.protocol_identity()
-        self.assertEqual(len(identity), 78)
+        # 2026-12-07：79 → 78 → 77。先删 `generate/triton_matmul_template.py`（产品零导入方），
+        # 再删 `execute/s5_verify_client.py`（S5 supervised 模式退役）。
+        # 2026-12-08：80 → 72。旧内层循环退役 ⇒ `app/conductor.py`、`app/autonomous.py`
+        # 与 `generate/` 里的 planner / coder_pipeline / agents / fixer / repair_loop /
+        # bandit / selection 一并从身份清单里消失（清单是路径清单：文件没了，条目也必须没了）。
+        self.assertEqual(len(identity), 72)
+        self.assertIn('operator_agent/core/schemas.py', identity)
         self.assertIn('operator_agent/decide/verdict_cache.py', identity)
         self.assertTrue({f'operator_agent/execute/fake_backend/{name}.py'
                          for name in ('backend', 'config', 'model')} <= set(identity))
-        self.assertIn('operator_agent/execute/s5_verify_client.py', identity)
         self.assertTrue({"operator_agent/generate/generation_spec.py", "operator_agent/generate/prompt_manager.py",
-                         "operator_agent/generate/fixer.py", "operator_agent/generate/repair_loop.py",
                          "operator_agent/generate/repair_stride_diagnoser.py", "operator_agent/generate/repair_scalar_diagnoser.py",
                          "operator_agent/decide/compile_evidence.py", "operator_agent/generate/generation_context.py",
-                         "operator_agent/execute/task_budget.py", "operator_agent/app/autonomous.py",
+                         "operator_agent/execute/task_budget.py",
                          "operator_agent/decide/tool_evidence.py", "operator_agent/app/hitl_tools.py",
                          "operator_agent/core/report.py", "operator_agent/core/run_layout.py",
                          "operator_agent/execute/task_cancellation.py", "operator_agent/app/tool_calls.py",
                          "operator_agent/execute/task_clock.py", "operator_agent/core/candidates.py",
-                         "operator_agent/generate/coder_pipeline.py", "operator_agent/generate/triton_matmul_template.py",
-                         "operator_agent/generate/agents.py", "operator_agent/core/execution_audit.py",
+                         "operator_agent/core/execution_audit.py",
                          "operator_agent/execute/backend_ownership.py", "operator_agent/execute/s5_shared_budget.py",
                          "operator_agent/execute/s5_inner_budget.py"} <= set(identity))
+        # 退役的那批不许再出现在身份清单里 —— 清单说有，就是还有这份身份。
+        # 2026-12-09：`decide/escalation.py` / `decide/exhaustion.py` 一并入列
+        # （它们本来就不在这份清单里 —— 加这一行是钉住「不许再登记回去」）。
+        self.assertFalse({name for name in identity if name in {
+            "operator_agent/app/conductor.py", "operator_agent/app/autonomous.py",
+            "operator_agent/generate/coder_pipeline.py", "operator_agent/generate/agents.py",
+            "operator_agent/generate/fixer.py", "operator_agent/generate/repair_loop.py",
+            "operator_agent/generate/bandit.py", "operator_agent/generate/selection.py",
+            "operator_agent/generate/planner.py", "operator_agent/generate/optimization_planner.py",
+            "operator_agent/generate/triton_opt_rules.py", "operator_agent/generate/agent_runtime.py",
+            "operator_agent/generate/agent_logger.py",
+            "operator_agent/decide/escalation.py", "operator_agent/decide/exhaustion.py"}})
         self.assertTrue(all((root / name).is_file() for name in identity))

@@ -65,6 +65,36 @@ def test_invalid_or_unpersistable_l3_never_wins():
     assert result['candidates'][2]['reason'] == 'l3_not_valid_or_not_persistable'
 
 
+@pytest.mark.parametrize('speedup,l3_passed,expected', [
+    (1.7, False, (False, 'continue_exploration')),
+    (1.3, True, (True, 'performance_target_met')),
+])
+def test_final_recommendation_uses_the_l3_verdict_for_the_frozen_workload(
+        speedup, l3_passed, expected):
+    records = rows(0.268)
+    records[0]['performance'].update(speedup_vs_baseline=speedup, l3_passed=l3_passed)
+    selected = hb._selection(records, 0.1)
+    assert hb._final_recommendation(
+        can_reserve_final=True, remaining_exploration=2, target=1.5,
+        best=selected['best'], candidates=selected['candidates'],
+    ) == expected
+
+
+def test_final_recommendation_ignores_incomparable_measurements_for_convergence():
+    records = rows(0.268, 0.27, 0.28)
+    records[0]['performance']['l3_passed'] = False
+    options = dict(can_reserve_final=True, remaining_exploration=2, target=1.5)
+    selected = hb._selection(records, 0.1)
+    assert hb._final_recommendation(
+        **options, best=selected['best'], candidates=selected['candidates'],
+    ) == (True, 'noise_band_converged')
+    records[-1]['performance']['gpu_uuid'] = 'GPU-other'
+    selected = hb._selection(records, 0.1)
+    assert hb._final_recommendation(
+        **options, best=selected['best'], candidates=selected['candidates'],
+    ) == (False, 'continue_exploration')
+
+
 def pair_rows(first, second):
     left = rows(first)[0]
     right = rows(second)[0]

@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { HOST_SESSION_MARKER, newTaskReceipt, parseNewTaskReceipt, recoverHostSession } from "../host-session-lifecycle.mjs";
+import { HOST_SESSION_MARKER, newTaskReceipt, parseNewTaskReceipt, recoverHostSession,
+  canonicalDir, sameDirectory } from "../host-session-lifecycle.mjs";
 
 const prefix = "mcp__operator__";
 const runA = "/tmp/operator-task-A", runB = "/tmp/operator-task-B";
@@ -217,4 +221,56 @@ test("initial resume of an expired task moves to discussion after turn/end", () 
   const state = recoverHostSession(events);
   assert.equal(state.phase, "discussion");
   assert.equal(state.terminalSeen, true);
+});
+
+test("a directory reached through a symlink binds to the same task directory", () => {
+  // 2026-12-10 真 DSH 会话实测：Python 回执里的 run_dir 是 `Path(...).resolve()`
+  // 出来的（解析符号链接），模型给的可能只是软链写法。字面量比较会把这**同一个
+  // 目录**判成两个，于是绑定被拒、整个会话被封。
+  const root = mkdtempSync(join(tmpdir(), "operator-link-"));
+  const real = join(root, "real");
+  const link = join(root, "link");
+  mkdirSync(real, { recursive: true });
+  symlinkSync(real, link, "dir");
+  const state = recoverHostSession(tool("operator_prepare", body(real), { run: link }));
+  assert.equal(state.error, null);
+  assert.equal(state.phase, "active");
+  assert.equal(state.binding.host_task.task_id, "a".repeat(32));
+  assert.equal(canonicalDir(link), canonicalDir(real));
+  assert.equal(canonicalDir(link), realpathSync(real));
+  assert.equal(sameDirectory(link, real), true);
+  assert.equal(sameDirectory(link, join(root, "other")), false);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("canonicalDir resolves the deepest existing ancestor and keeps the rest", () => {
+  const root = mkdtempSync(join(tmpdir(), "operator-canon-"));
+  const real = join(root, "real");
+  mkdirSync(real, { recursive: true });
+  const missing = join(real, "not-yet", "task");
+  assert.equal(canonicalDir(missing), join(realpathSync(real), "not-yet", "task"));
+  assert.equal(canonicalDir(missing), canonicalDir(join(realpathSync(real), "not-yet", "task")));
+  assert.equal(canonicalDir(""), null);
+  rmSync(root, { recursive: true, force: true });
+});
+
+test("an old task directory re-spelled through a symlink gets no new credit", () => {
+  // 旧目录换个写法（软链）再来一次，是**同一个目录** —— 不该拿到新额度。
+  // 按字符串比就会漏：目录列表里存的是回执里的真实路径，请求里是软链写法。
+  const root = mkdtempSync(join(tmpdir(), "operator-old-"));
+  const real = join(root, "real");
+  const link = join(root, "link");
+  mkdirSync(real, { recursive: true });
+  symlinkSync(real, link, "dir");
+  const made = { ok: true, workflow: "host", run_dir: real, contract_hash: "c".repeat(64),
+    host_task: { run_dir: real, task_id: "a".repeat(32), contract_hash: "c".repeat(64),
+      deadline_epoch: 2000000000, remaining_s: 600 } };
+  const events = [...tool("operator_prepare", made),
+    ...tool("operator_verify", { ...made, host_task: { ...made.host_task, terminal: true } }),
+    end, start, user,
+    ...tool("operator_prepare", made, { id: "again", run: link })];
+  const state = recoverHostSession(events);
+  assert.equal(state.phase, "blocked");
+  assert.equal(state.error.code, "host_session_binding");
+  rmSync(root, { recursive: true, force: true });
 });

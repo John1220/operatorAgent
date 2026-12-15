@@ -1,0 +1,232 @@
+{
+  "schema": "operator-v09-framework-decision-v1",
+  "candidate_source": {
+    "run_dir": "<run_dir>",
+    "verification_round": 3,
+    "evidence_dir": "<run_dir>/verify-3",
+    "source_hash": "6ec3e439b1594d4601470ef04933cb824f10c235751e24131bfce7596827c8ed",
+    "contract_hash": "eb83d779610f9fdb530ca112992aca6bfa8d8841ebc264384547f8cc95c8b987",
+    "levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "final_selection": null
+  },
+  "decision": {
+    "decision": "keep_reference",
+    "reasons": [
+      "forward_regression"
+    ],
+    "detail": "整层 p50 **变慢** 47.50% —— 候选把整层拖慢了，保留参考实现",
+    "candidate_forward_p50_ms": 0.25531649589538574,
+    "reference_forward_p50_ms": 0.17309992108494043,
+    "forward_gain_pct": -47.49659866690609,
+    "candidate_kernel_p50_ms": 0.11734454892575741,
+    "reference_kernel_p50_ms": 0.035051372833549976,
+    "min_forward_gain_pct": 1.0
+  },
+  "next_action": {
+    "action": "optimize",
+    "detail": "候选让整层变慢；要么放弃这条改法，要么给出一个可证伪的优化假设（先解释慢在哪里）",
+    "trigger": {
+      "decision": "keep_reference",
+      "reasons": [
+        "forward_regression"
+      ],
+      "forward_gain_pct": -47.49659866690609,
+      "candidate_kernel_p50_ms": 0.11734454892575741,
+      "reference_kernel_p50_ms": 0.035051372833549976,
+      "candidate_forward_p50_ms": 0.25531649589538574,
+      "reference_forward_p50_ms": 0.17309992108494043
+    },
+    "requires_host_hypothesis": true,
+    "budget": {
+      "reported": true,
+      "exhausted": true,
+      "remaining_verifications": 1,
+      "expired": true
+    }
+  },
+  "candidate": {
+    "schema": "operator-v09-forward-acceptance-v1",
+    "ok": true,
+    "implementation": "candidate",
+    "inputs": "<inputs>/softmax-inputs.json",
+    "inputs_sha256": "0a43ed25987a9630cff0d11b07e2c796d98469efeb41dac5eb1cecca34d8efab",
+    "batches": 1,
+    "adapter": {
+      "module": "__main__",
+      "function": "from_run:h20-softmax-run",
+      "identity": {
+        "torch": "2.13.0+cu130",
+        "device": "cuda",
+        "dtype": "torch.float16",
+        "embed_dim": 1024,
+        "classes": 1024,
+        "implementation": "candidate",
+        "call_counts": {
+          "candidate": 23,
+          "reference": 1
+        },
+        "call_site": "torch.nn.Linear head + softmax; attention entry = injected candidate",
+        "candidate_kernel": "injected candidate"
+      }
+    },
+    "environment": {
+      "platform": "Linux-5.15.0-144-generic-x86_64-with-glibc2.35",
+      "python": "3.10.12"
+    },
+    "kernel_ms": {
+      "n": 10,
+      "p50": 0.11734454892575741,
+      "p95": 0.19060494378209114,
+      "min": 0.11665397323668003,
+      "max": 0.19060494378209114
+    },
+    "forward_ms": {
+      "n": 10,
+      "p50": 0.25531649589538574,
+      "p95": 0.3514199052006006,
+      "min": 0.25285291485488415,
+      "max": 0.3514199052006006
+    },
+    "quality": [
+      {
+        "batch": 0,
+        "passed": true,
+        "max_abs_error": 1.52587890625e-05,
+        "bad_elements": 0,
+        "compared_elements": 8388608,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.01,
+        "rtol": 0.01
+      }
+    ],
+    "kernel_quality": [
+      {
+        "batch": 0,
+        "passed": true,
+        "max_abs_error": 3.814697265625e-06,
+        "bad_elements": 0,
+        "compared_elements": 8388608,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.01,
+        "rtol": 0.01
+      }
+    ],
+    "fallback": {
+      "available": true,
+      "passed": true,
+      "comparison": {
+        "passed": true,
+        "max_abs_error": 0.0,
+        "bad_elements": 0,
+        "compared_elements": 8388608,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.01,
+        "rtol": 0.01
+      },
+      "restored_implementation": "reference",
+      "call_site": {
+        "reported": true,
+        "candidate_calls": 23,
+        "reference_calls": 1,
+        "reached": true,
+        "candidate_calls_before": 23,
+        "candidate_calls_delta": 0
+      },
+      "candidate_not_called_after_switch": true
+    },
+    "call_site": {
+      "reported": true,
+      "candidate_calls": 23,
+      "reference_calls": 0,
+      "reached": true
+    },
+    "limits": {
+      "kernel_p95_max_ms": 50.0,
+      "forward_p95_max_ms": 80.0
+    },
+    "limit_failures": [],
+    "note": "Kernel and forward timings are separate; NCU replay time is not forward latency."
+  },
+  "reference": {
+    "schema": "operator-v09-forward-acceptance-v1",
+    "ok": true,
+    "implementation": "reference",
+    "inputs": "<inputs>/softmax-inputs.json",
+    "inputs_sha256": "0a43ed25987a9630cff0d11b07e2c796d98469efeb41dac5eb1cecca34d8efab",
+    "batches": 1,
+    "adapter": {
+      "module": "__main__",
+      "function": "from_run:h20-softmax-run",
+      "identity": {
+        "torch": "2.13.0+cu130",
+        "device": "cuda",
+        "dtype": "torch.float16",
+        "embed_dim": 1024,
+        "classes": 1024,
+        "implementation": "reference",
+        "call_counts": {
+          "candidate": 0,
+          "reference": 23
+        },
+        "call_site": "torch.nn.Linear head + softmax; attention entry = torch.nn.functional.softmax",
+        "candidate_kernel": "torch.nn.functional.softmax"
+      }
+    },
+    "environment": {
+      "platform": "Linux-5.15.0-144-generic-x86_64-with-glibc2.35",
+      "python": "3.10.12"
+    },
+    "kernel_ms": {
+      "n": 10,
+      "p50": 0.035051372833549976,
+      "p95": 0.04042196087539196,
+      "min": 0.03438419662415981,
+      "max": 0.04042196087539196
+    },
+    "forward_ms": {
+      "n": 10,
+      "p50": 0.17309992108494043,
+      "p95": 0.1751449890434742,
+      "min": 0.1727328635752201,
+      "max": 0.1751449890434742
+    },
+    "quality": [
+      {
+        "batch": 0,
+        "passed": true,
+        "max_abs_error": 0.0,
+        "bad_elements": 0,
+        "compared_elements": 8388608,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.01,
+        "rtol": 0.01
+      }
+    ],
+    "kernel_quality": [],
+    "fallback": null,
+    "call_site": null,
+    "limits": {
+      "kernel_p95_max_ms": 50.0,
+      "forward_p95_max_ms": 80.0
+    },
+    "limit_failures": [],
+    "note": "Kernel and forward timings are separate; NCU replay time is not forward latency."
+  },
+  "environment": {
+    "platform": "Linux-5.15.0-144-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12"
+  },
+  "note": "框架级验证：整层前向必须实际调用候选（call_site.reached）；kernel 更快不等于整层更快，采用决定只认整层读数。"
+}

@@ -1,5 +1,10 @@
 # v0.8 进度入口
 
+> **2026-12-09 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/decide/escalation.py`、
+> `operator_agent/decide/exhaustion.py`（§10.3 升级门与 §10.4 覆盖判据）已随旧内层循环退役
+> **物理删除**（见[退役记录](../../architecture/legacy-loop-retirement-20261208.md)）。本文作为**历史记录**保留，不按新形态改写。
+
+
 更新于 2026-11-08 · 分支 `codex/v0.8`。详细回执见第 5、6 节。
 
 > **本轮完整报告**：`docs/status/v08/ac-workflow-round-report-20261110.md`

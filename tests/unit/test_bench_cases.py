@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
-from operator_agent import Conductor, KernelDatabase, MockGPU
+from operator_agent import KernelDatabase, MockGPU
 from operator_agent.decide.bench_cases import (BenchCaseError, BenchmarkCase, TensorSpec, case_key,
                                         case_from_inputs, cases_from_shapes, known_layouts)
 from operator_agent.core.contract import (ContractError, DTypeSemantics, BaselineDef, ShapeDist,
@@ -335,82 +335,6 @@ class TestTheTaskChannel(unittest.TestCase):
         errs = _constraints(cases=({"name": "x", "tensors": [{"name": "A", "shape": [-1]}]},)).validate()
         self.assertTrue(any("读不出来" in e for e in errs), errs)
 
-class TestThroughARealRun(unittest.TestCase):
-    """E 组: 真跑一遍 —— **不传输入**也能评（输入由契约造）/ 调用方给了输入时对账"""
-
-    def _run(self, task, inputs):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        c = Conductor(backend=MockGPU(), kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=_Llm(), max_optimize_rounds=1)
-        c.store.output_dir = Path(tmp.name)
-        with contextlib.redirect_stdout(io.StringIO()):
-            art = c.execute(task, inputs, target_gflops=0.0)
-        return art, (art.benchmark_data or {})
-
-    def _contract_task(self, **over):
-        cons = _constraints(shapes=((32, 32, 32), (16, 16, 16)), aggregate="weighted_geomean",
-                            case_weights={"A=32x32|B=32x32": 3.0, "A=16x16|B=16x16": 1.0},
-                            max_regression={"A=32x32|B=32x32": 5.0, "A=16x16|B=16x16": 5.0})
-        for key, value in over.items():
-            setattr(cons, key, value)
-        return _task(constraints=cons)
-
-    def test_the_inputs_come_from_the_contract(self):
-        art, m = self._run(self._contract_task(), None)
-        self.assertTrue(art.all_passed)
-        self.assertEqual("contract", m.get("case_source"))
-        self.assertIs(True, m.get("case_match"))
-        self.assertEqual(2, m.get("case_declared"))
-
-    def test_the_ledger_covers_every_declared_case(self):
-        _, m = self._run(self._contract_task(), None)
-        self.assertEqual({"A=16x16|B=16x16", "A=32x32|B=32x32"}, set(m.get("cases") or {}))
-        d = m["implementation_decision"]
-        self.assertIs(True, d["required_cases_ok"])
-        # This legacy Mock fixture runs with task min_speedup=0 to exercise
-        # bookkeeping, while FrozenContract normalizes that sentinel to 1.
-        # It is not a matching workload deployment credential. Real matching
-        # objective/use_custom is covered by test_workload_evidence.
-        self.assertEqual("inconclusive", d["decision"])
-        self.assertIn("criterion differs from frozen contract", " ".join(d["reasons"]))
-
-    def test_the_objective_is_recomputable_from_the_ledger(self):
-        import math
-        _, m = self._run(self._contract_task(), None)
-        led = m["cases"]
-        manual = math.exp((3.0 * math.log(led["A=32x32|B=32x32"]["speedup_vs_baseline"])
-                           + 1.0 * math.log(led["A=16x16|B=16x16"]["speedup_vs_baseline"])) / 4.0)
-        self.assertAlmostEqual(manual, m["objective"]["speedup"], places=3)
-
-    def test_the_report_says_where_the_inputs_came_from(self):
-        art, _ = self._run(self._contract_task(), None)
-        txt = (Path(art.saved_dir) / REPORT_NAME).read_text(encoding="utf-8")
-        self.assertIn("输入来源 (§3.4)", txt)
-        self.assertIn("契约的 `cases`", txt)
-        self.assertIn("契约与本次对得上: 是", txt)
-
-    def test_caller_inputs_are_reconciled_with_the_declaration(self):
-        """调用方给的那几组**不在**契约声明里 ⇒ `case_match=False`（数据，不是门）"""
-        art, m = self._run(self._contract_task(), [_inputs(8)])
-        self.assertEqual("caller", m.get("case_source"))
-        self.assertIs(False, m.get("case_match"))
-        self.assertEqual(2, m.get("case_declared"))
-
-    def test_the_report_says_caller_when_the_caller_gave_the_inputs(self):
-        art, _ = self._run(self._contract_task(), [_inputs(8)])
-        txt = (Path(art.saved_dir) / REPORT_NAME).read_text(encoding="utf-8")
-        self.assertIn("调用方给的数组", txt, "报告不许把「调用方给的」印成「契约给的」")
-        self.assertIn("契约与本次对得上: 否", txt)
-
-    def test_caller_inputs_that_match_are_reconciled_true(self):
-        _, m = self._run(self._contract_task(), None)  # 契约那条路必然对得上
-        self.assertIs(True, m.get("case_match"))
-
-    def test_no_inputs_and_no_declared_cases_is_refused(self):
-        with self.assertRaises(ValueError) as ctx:
-            self._run(_task(), None)
-        self.assertIn("没有 case 可评", str(ctx.exception))
 
 
 class TestOneProducerPerFact(unittest.TestCase):
@@ -426,16 +350,22 @@ class TestOneProducerPerFact(unittest.TestCase):
 
     def test_the_layout_table_has_one_home(self):
         self.assertEqual(1, self._src("operator_agent/decide/bench_cases.py").count("_CASE_LAYOUTS ="));
-        for rel in ("operator_agent/decide/verifier.py", "operator_agent/app/conductor.py",
+        # 2026-12-08：`operator_agent/app/conductor.py` 随旧内层循环退役，从名单里去掉。
+        for rel in ("operator_agent/decide/verifier.py",
                     "operator_agent/core/contract.py", "benchmarks/drivers/harness_pass_rate.py"):
             self.assertNotIn("_CASE_LAYOUTS", self._src(rel), rel)
 
-    def test_the_conductor_resolves_inputs_in_one_place(self):
-        cu = self._src("operator_agent/app/conductor.py")
-        self.assertEqual(1, cu.count("def _resolve_input_sets("))
-        self.assertEqual(1, cu.count("self._resolve_input_sets("))
-        self.assertNotIn("input_sets = list(test_inputs) if isinstance(test_inputs, list)", cu,
-                         "输入解析只许在 `_resolve_input_sets` 里做（两处各写一遍就会漂）")
+    def test_the_inputs_are_resolved_in_one_place(self):
+        """2026-12-08：旧内层循环退役 —— `Conductor._resolve_input_sets` 没了。
+
+        现役的那一处解析在**宿主路径**：契约里的 case 物化成输入数组
+        （`app/hitl_tools.py` 的 `_verify_candidate`）。这条守卫改钉它 ——
+        「输入解析只许在一处做（两处各写一遍就会漂）」这条纪律本身没变，
+        变的只是「那一处」现在住在哪。
+        """
+        ht = self._src("operator_agent/app/hitl_tools.py")
+        self.assertEqual(1, ht.count("case.materialize() for case in contract.cases"),
+                         "输入物化只许在宿主路径的那一处做（两处各写一遍就会漂）")
 
     def test_the_input_source_is_read_from_the_published_key(self):
         """报告只许**读**那一格（`case_source`），不许拿着别的格自己推来源"""

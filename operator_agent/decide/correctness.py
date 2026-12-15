@@ -12,7 +12,7 @@ from typing import Any, Mapping, Optional
 
 from ..decide.bench_cases import BenchmarkCase, BenchCaseError
 
-PATTERNS = ("random", "zeros", "constant", "large", "small", "nan", "inf",
+PATTERNS = ("random", "captured", "zeros", "constant", "large", "small", "nan", "inf",
             "constant_nonbinary", "near_constant", "large_varying", "small_varying", "signed_large")
 LAYOUTS = ("contiguous", "strided", "broadcast")
 EXTRA_CHECKS = ("backward", "sanitizer", "racecheck", "aliasing", "inplace",
@@ -34,6 +34,8 @@ class CorrectnessCase:
             errors.append("correctness inputs 必须是 BenchmarkCase")
         else:
             errors.extend(self.inputs.validate())
+            if self.pattern == "captured" and (not self.inputs.capture_sha256 or self.layout != "contiguous"):
+                errors.append("Expected contiguous, digest-bound captured inputs")
         if self.pattern not in PATTERNS:
             errors.append(f"未知 correctness pattern: {self.pattern!r}")
         if self.layout not in LAYOUTS:
@@ -58,7 +60,7 @@ class CorrectnessCase:
             # verifier 的 (BenchCaseError, ValueError, CapabilityMissing) 捕获。
             if not isinstance(value, np.ndarray):
                 continue
-            if self.pattern != "random":
+            if self.pattern not in ("random", "captured"):
                 if self.pattern in ("nan", "inf") and value.dtype.kind != "f":
                     raise BenchCaseError("NaN/Inf 检查需要浮点输入")
                 sequences = {"near_constant": (1, 1+2**-10, 1-2**-11),
@@ -109,7 +111,15 @@ class CorrectnessCase:
                 raise BenchCaseError("correctness tensor.shape 必须是序列")
             if any(type(d) is not int or d < 0 for d in t["shape"]):
                 raise BenchCaseError("correctness shape 必须是非负整数")
-        case = CorrectnessCase(payload.get("case_id", ""), BenchmarkCase.from_dict(raw),
+        inputs = BenchmarkCase.from_dict(raw)
+        if inputs.capture_sha256:
+            # Canonical inputs omit audit names. The frozen case id selects the
+            # regression file, whose bytes still have to match the frozen digest.
+            from .bench_cases import QWEN_REGRESSIONS_V3
+            case_id = payload.get("case_id")
+            if isinstance(case_id, str) and case_id in QWEN_REGRESSIONS_V3:
+                inputs = replace(inputs, name=case_id)
+        case = CorrectnessCase(payload.get("case_id", ""), inputs,
                                payload.get("pattern", "random"),
                                payload.get("layout", "contiguous"))
         errors = case.validate()

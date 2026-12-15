@@ -1,7 +1,7 @@
 {
   "schema": "v08-failure-replay-case-v1",
   "case_id": "attention-causal-20261109",
-  "summary": "FP16 prefill attention candidate passes the non-causal case but fails all five causal cases at 1.95e-03: the mask is applied after the softmax instead of before it.",
+  "summary": "Five random causal cases fail with max absolute error 1.95e-03. The original causal mask precedes softmax.",
   "origin": {
     "collected_at": "2026-11-09T20:31:00+08:00",
     "arm": "C (DSH + plugin, A/C workflow round)",
@@ -34,7 +34,7 @@
       "L1": true,
       "L2": false
     },
-    "failure_kind": "causal_mask_applied_after_softmax",
+    "failure_kind": "fp16_query_prescale_rounding",
     "passing_cases": [
       "s1024-nocausal"
     ],
@@ -65,7 +65,7 @@
         "max_error": 0.001953125
       }
     ],
-    "root_cause": "the mask is multiplied in after softmax instead of being added as -inf before it, so every masked position still contributes its normalized probability",
+    "root_cause": "Scaling Q then rounding to FP16 before dot loses precision. Scaling the FP32 dot result alone passes all eight cases on H20 (v0.16 P1).",
     "known_related": "the 2026-11-09 patch passes all 8 cases"
   },
   "budget": {

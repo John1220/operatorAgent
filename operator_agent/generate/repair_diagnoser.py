@@ -336,6 +336,7 @@ def _scalar_finding(sites, observations):
 def diagnose_candidate(code: str, task, results) -> dict:
     """Bind an online hypothesis to current failures without parent claims or I/O.
 
+    Declared FP16 Attention failures may support rounding or tail hypotheses.
     Declared LayerNorm numerical failures may support a bounded variance or
     verified input-addressing hypothesis. Everything else is explicitly unknown;
     neither state changes verification, eligibility, or any historical budget.
@@ -466,7 +467,24 @@ def diagnose_candidate(code: str, task, results) -> dict:
                             findings = [_finding(sites, tails[:16], epsilon)]
             except (SyntaxError, ValueError, RecursionError):
                 reason = 'unsupported_source_syntax'
-    body = dict(schema='candidate-repair-diagnosis-v1', policy=ONLINE_POLICY,
+    policy = ONLINE_POLICY
+    if (contract is not None and contract.get('kernel_type') == 'attention'
+            and dtype == 'fp16' and task.target.dsl == 'triton'):
+        from .diagnostics.attention import observations, recognize
+        policy = dict(ONLINE_POLICY, recognizer='staged-fp16-attention-v1',
+                      scope='experimental hint for matching staged Triton source patterns only',
+                      recognizers=['staged-fp16-attention-v1'],
+                      finding_priority=['fp16_query_prescale_rounding', 'noncausal_tail_softmax_padding'])
+        reason = 'no_supported_attention_evidence'
+        try:
+            rows = observations(task, results)
+            feedback['attention'] = rows
+            findings = recognize(code, rows, policy, _sites)
+            if findings:
+                reason = 'attention_suite_and_source_pattern'
+        except (SyntaxError, ValueError, RecursionError, TypeError, AttributeError, OverflowError):
+            reason = 'unsupported_attention_source_or_evidence'
+    body = dict(schema='candidate-repair-diagnosis-v1', policy=policy,
         bindings=dict(source_hash=code_hash(code), contract_hash=contract_hash,
                       feedback_hash=digest(feedback)),
         state='supported_hypothesis' if findings else 'unknown', reason=reason,

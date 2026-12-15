@@ -25,7 +25,7 @@
 
 `case_key` 原来住在 `contract.py`（I92 落地）。搬到这里与 `BenchmarkCase` 同处：身份与声明
 必须一起改，分两个模块迟早会漂。`contract.case_key` 保留为**再导出** ⇒ 老调用点
-（`verifier` / `conductor` / tests）一字不动。
+（`verifier` / tests / 旧内层循环）一字不动。
 """
 from __future__ import annotations
 
@@ -126,7 +126,7 @@ class TensorSpec:
                 if not isinstance(d, int) or isinstance(d, bool) or d < 0:
                     errs.append(f"tensor.shape 的维度必须是非负 int, 实际 {self.shape!r}")
                     break
-        if self.dtype not in CASE_DTYPES:
+        if self.dtype not in CASE_DTYPES and self.dtype != 'bf16':
             errs.append(f"tensor.dtype 不在词表 {CASE_DTYPES} 里: {self.dtype!r}")
         return errs
 
@@ -166,9 +166,12 @@ class BenchmarkCase:
     #: `repeats=8` 变成 0）。空字典 = 这条 case 没有标量参数，**且与老 case 的
     #: 哈希逐位一致**（序列化时非空才写这个键）。
     scalars: dict = field(default_factory=dict)
+    capture_sha256: str = ""
 
     def validate(self) -> list:
         errs = []
+        if self.capture_sha256 and (self.scalars or any(t.dtype != 'bf16' for t in self.tensors)):
+            errs.append("Captured Qwen cases require BF16 tensors without scalars")
         if not self.tensors:
             errs.append("case 至少要有一个输入张量")
         seen = set()
@@ -206,6 +209,8 @@ class BenchmarkCase:
         2026-10-20 起，远端按它重新物化输入并核 digest，不再整份传字节（fp16 4096³
         两个张量 ≈ 90 MB 文本，实测链路要 570 s，见评估文档 §9.8.1）。
         """
+        if self.capture_sha256:
+            raise BenchCaseError("Captured inputs require exact bytes, not a seed")
         from ..decide.remote_input_fidelity import SEED_PROTOCOL
         spec = {"protocol": SEED_PROTOCOL, "seed": int(self.seed),
                 "tensors": [{"name": t.name, "shape": list(t.shape), "dtype": t.dtype}
@@ -229,6 +234,14 @@ class BenchmarkCase:
         errs = self.validate()
         if errs:
             raise BenchCaseError("case 声明不可判定: " + "; ".join(errs))
+        if self.capture_sha256:
+            if self.name in SWIGLU_SAMPLES:
+                expected = tuple(TensorSpec(k, SWIGLU_SAMPLES[self.name], 'bf16') for k in ('gate','up'))
+                if self.tensors != expected:
+                    raise BenchCaseError('Invalid SwiGLU tensor signature')
+                return swiglu_capture(self.name, self.capture_sha256)
+            return _rms_capture(self.tensors[0].shape, self.capture_sha256,
+                                sample=self.name if self.name in QWEN_REGRESSIONS_V3 else None)
         from ..decide.remote_input_fidelity import InputFidelityError, materialize_seed_inputs
         try:
             return materialize_seed_inputs(self.seed_spec())
@@ -249,6 +262,8 @@ class BenchmarkCase:
                             sorted(self.tensors, key=lambda t: t.name)]}
         if self.scalars:
             body["scalars"] = {key: self.scalars[key] for key in sorted(self.scalars)}
+        if self.capture_sha256:
+            body['capture_sha256'] = self.capture_sha256
         return body
 
     def to_dict(self) -> dict:
@@ -257,6 +272,8 @@ class BenchmarkCase:
                 "tensors": [t.to_dict() for t in self.tensors]}
         if self.scalars:
             body["scalars"] = {key: self.scalars[key] for key in sorted(self.scalars)}
+        if self.capture_sha256:
+            body['capture_sha256'] = self.capture_sha256
         return body
 
     @staticmethod
@@ -278,7 +295,7 @@ class BenchmarkCase:
                 f"case.scalars 必须是映射, 实际 {type(scalars).__name__}")
         case = BenchmarkCase(name=str(payload.get("name") or ""),
                              tensors=tuple(TensorSpec.from_dict(t) for t in tensors),
-                             seed=seed, scalars=dict(scalars))
+                             seed=seed, scalars=dict(scalars), capture_sha256=payload.get('capture_sha256', ''))
         errs = case.validate()
         if errs:
             raise BenchCaseError("case 声明不可判定: " + "; ".join(errs))
@@ -298,7 +315,114 @@ def _matmul_case(kernel_type: str, shape: tuple, dtype: str, seed: int) -> "Benc
         seed=seed)
 
 
+#: Qwen3 真实激活的形状。计时用例必须落在其中之一: decode 侧的 (1, 2048) 只有
+#: 几微秒, 在 H20 的 20.24 µs launch 地板下量不动 (launch 占比 77%), 读数会被
+#: 判成 uninformative; (32768, 2048) 是 32768-token prefill 的首层 RMSNorm 输入,
+#: 实测候选净执行 ~99 µs, 地板占比 17%, 读数可用。
+QWEN_SHAPES = ((1, 2048), (16, 128), (8, 128), (1024, 2048), (16384, 128), (8192, 128),
+               (32768, 2048))
+
+
+# Two requests at the long-prefill length or model context limit, flattened along rows.
+QWEN_BATCHED = ((65536, 2048), (81920, 2048))
+QWEN_TIMING = QWEN_SHAPES + QWEN_BATCHED
+
+
+# One known failing prefill activation per shape. These are now development inputs.
+QWEN_REGRESSIONS = {
+    'model.layers.25.input_layernorm': (1024, 2048),
+    'model.layers.6.self_attn.k_norm': (8192, 128),
+    'model.layers.7.self_attn.q_norm': (16384, 128),
+}
+
+
+QWEN_REGRESSIONS_V3 = {
+    **QWEN_REGRESSIONS,
+    **{f'model.layers.{i}.input_layernorm': (1024, 2048) for i in (3, 11, 12)},
+    **{f'model.layers.{i}.post_attention_layernorm': (1024, 2048) for i in (5, 15, 18)},
+}
+
+
+SWIGLU_SAMPLES = {f'swiglu-{n}-{phase}': (1, n if phase == 'prefill' else 1, 6144)
+                  for n in (128, 1024, 4096) for phase in ('prefill', 'decode')}
+
+
+def swiglu_capture(name, expected=None):
+    """Two contiguous BF16 tensors in gate/up order, bound to the captured bytes."""
+    import hashlib
+    import os
+    from pathlib import Path
+    import numpy as np
+    root = os.environ.get('OPERATOR_AGENT_QWEN_CASES')
+    if not root or name not in SWIGLU_SAMPLES:
+        raise BenchCaseError('Missing SwiGLU development input')
+    shape = SWIGLU_SAMPLES[name]
+    path = Path(root)/(name+'.bf16')
+    try:
+        with path.open('rb') as stream:
+            if os.fstat(stream.fileno()).st_size != shape[1]*shape[2]*4:
+                raise BenchCaseError('Invalid SwiGLU capture size')
+            if expected is None:
+                digest = hashlib.sha256()
+                for chunk in iter(lambda: stream.read(1 << 20), b''):
+                    digest.update(chunk)
+                return BenchmarkCase(name=name, capture_sha256=digest.hexdigest(),
+                                     tensors=tuple(TensorSpec(k,shape,'bf16') for k in ('gate','up')))
+            raw = stream.read()
+    except OSError as exc:
+        raise BenchCaseError('Missing SwiGLU capture') from exc
+    if hashlib.sha256(raw).hexdigest() != expected:
+        raise BenchCaseError('SwiGLU capture drift')
+    gate, up = np.frombuffer(raw, dtype='<i2').reshape(2,*shape)
+    return dict(gate=gate.copy(), up=up.copy())
+
+
+def _swiglu_case(kernel_type, shape, dtype, seed):
+    if dtype != 'bf16' or shape not in SWIGLU_SAMPLES.values() or shape[1] == 1:
+        raise BenchCaseError('Expected one Qwen3 SwiGLU prefill shape')
+    return swiglu_capture(f'swiglu-{shape[1]}-prefill')
+
+
+def _rms_capture(shape, expected=None, *, sample=None):
+    """Lossless int16 storage on NumPy hosts. The remote runner views it as BF16."""
+    import hashlib
+    import os
+    from pathlib import Path
+    import numpy as np
+    root = os.environ.get('OPERATOR_AGENT_QWEN_CASES')
+    if not root or shape not in QWEN_TIMING:
+        raise BenchCaseError('Qwen3 capture directory or supported shape missing')
+    m, n = shape
+    if sample is not None and QWEN_REGRESSIONS_V3.get(sample) != shape:
+        raise BenchCaseError('Unexpected Qwen3 regression sample')
+    stem = sample or f'{m}x{n}'
+    path = Path(root)/f'{stem}.bf16'
+    digest = hashlib.sha256()
+    try:
+        if expected is None:
+            size = path.stat().st_size
+            with path.open('rb') as stream:
+                for chunk in iter(lambda: stream.read(1 << 20), b''):
+                    digest.update(chunk)
+        else:
+            raw = path.read_bytes()
+            size = len(raw)
+            digest.update(raw)
+    except OSError as exc:
+        raise BenchCaseError('Missing Qwen3 capture') from exc
+    fingerprint = digest.hexdigest()
+    if size != (m+1)*n*2 or (expected is not None and expected != fingerprint):
+        raise BenchCaseError('Qwen3 capture drift')
+    if expected is None:
+        return BenchmarkCase(name=sample or f'qwen3-{m}x{n}', capture_sha256=fingerprint,
+                             tensors=(TensorSpec('X', shape, 'bf16'), TensorSpec('weight', (n,), 'bf16')))
+    data = np.frombuffer(raw, dtype='<i2')
+    return dict(X=data[:m*n].reshape(m,n).copy(), weight=data[m*n:].copy())
+
+
 def _rows_case(kernel_type: str, shape: tuple, dtype: str, seed: int) -> "BenchmarkCase":
+    if kernel_type == 'rmsnorm' and dtype == 'bf16':
+        return _rms_capture(shape)
     m, n = shape
     return BenchmarkCase(
         name=f"{kernel_type}-{m}x{n}",
@@ -339,6 +463,7 @@ _CASE_LAYOUTS = {
     "log_softmax": (2, _rows_case),
     "layernorm": (2, _rows_case),
     "rmsnorm": (2, _rows_case),
+    "swiglu": (3, _swiglu_case),
     "fused_layernorm_residual": (2, _fused_rows_case),
     "add": (2, _rows_case),
     "relu": (2, _rows_case),
@@ -448,3 +573,24 @@ def case_spec(case: "BenchmarkCase") -> dict:
     spec = case.seed_spec()
     spec["digest"] = seed_input_digest(case.materialize())
     return spec
+
+
+def profile_case_spec(case):
+    """Profiles of real activations must never pass through seed regeneration."""
+    if not case.capture_sha256:
+        return case_spec(case)
+    return dict(protocol='qwen-bf16-capture-v1', shape=list(case.tensors[0].shape),
+                digest=case.capture_sha256)
+
+
+def profile_input_matches(case, runner):
+    if not case.capture_sha256:
+        return True
+    from .input_fidelity import check_readback, describe_inputs
+    report = runner.get('input_fidelity') or {}
+    checksum = runner.get('checksum') or {}
+    return (runner.get('capture_sha256') == case.capture_sha256
+            and checksum.get('dtype') == 'torch.bfloat16'
+            and checksum.get('shape') == list(case.tensors[0].shape)
+            and report.get('tensor_devices') == {t.name: 'cuda:0' for t in case.tensors}
+            and check_readback(describe_inputs(case.materialize()), report)['input_fidelity_verified'] is True)

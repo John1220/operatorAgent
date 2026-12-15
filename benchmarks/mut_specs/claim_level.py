@@ -23,7 +23,6 @@ from benchmarks.calibration.mutation_calibrate import Row  # noqa: E402
 FILES = {
     "el": "operator_agent/decide/eligibility.py",
     "or": "operator_agent/decide/oracle.py",
-    "cu": "operator_agent/app/conductor.py",
     "rp": "operator_agent/core/report.py",
     "cf": "operator_agent/core/confirm.py",
 }
@@ -68,14 +67,6 @@ ROWS = [
         "门放行 ⇒ `test_an_unknown_ceiling_is_refused` 与 "
         "`test_an_unknown_level_is_not_higher_than_anything` 红。"
         "fail-closed 的反面是「读不懂 = 通行证」"),
-    Row("M6 生产路径不再把等级写给判据", "cu",
-        '        metrics["claim_level"] = claim.as_dict()',
-        "        pass  # 判据那一格没人写",
-        "**具体输入**: 同 M1 的 cuda_c 产物 ⇒ 入库门看不到 claim_level（按老产物不改判）⇒ "
-        "盘上多出一条 regex_only 的永久结论 ⇒ "
-        "`test_a_regex_only_source_is_refused_even_with_a_confirmation` 红; 结构守卫 "
-        "`test_the_conductor_writes_the_claim_level_before_calling_the_gate` 也红（写入点"
-        "落到了调用点之后）。判据算对了但没人喂它 = I82 那一族"),
     Row("M7 报告不再印声明等级", "rp",
         "    lines += _claim_level_lines(m)",
         "    pass  # 等级没人读",
@@ -91,3 +82,6 @@ ROWS = [
         "`test_a_capped_level_shows_up_in_the_unable_section` 红。§17 那一节是这套东西的"
         "出口: 一条被压级的结论必须在那句「我确立不了」里出现, 否则读者以为它只是没跑完"),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 cu 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

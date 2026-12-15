@@ -1,0 +1,21 @@
+--- candidate.py
++++ scale.py
+@@ -13 +13 @@
+-                    off_b, off_h, N, start_m,
++                    off_b, off_h, N, start_m, qk_scale,
+@@ -52 +52 @@
+-        qk = tl.dot(q, tl.trans(k))
++        qk = tl.dot(q, tl.trans(k)) * qk_scale
+@@ -99 +98,0 @@
+-    q = (q.to(tl.float32) * qk_scale).to(tl.float16)
+@@ -100,0 +100 @@
++
+@@ -109 +109 @@
+-                                        off_b, off_h, N, start_m,
++                                        off_b, off_h, N, start_m, qk_scale,
+@@ -114 +114 @@
+-                                        off_b, off_h, N, start_m,
++                                        off_b, off_h, N, start_m, qk_scale,
+@@ -120 +120 @@
+-                                        off_b, off_h, N, start_m,
++                                        off_b, off_h, N, start_m, qk_scale,

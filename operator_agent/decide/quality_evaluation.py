@@ -17,11 +17,10 @@ import time
 
 from ..decide import quality_suite
 from ..core.contract import freeze_from_task
-from ..generate.fixer import FixerAgent
+from ..core.execution_audit import full_l2_passed
 from ..generate.generation_spec import GENERATION_SPEC, generation_spec_identity
 from ..execute.llm_budget import LLMCallBudget, LLMCallLimits, LLMCallRefused, strict_object
 from ..execute.llm_client import CostTracker, LLMClient
-from ..generate.repair_loop import _full_l2_passed, repair
 from ..core.run_contract import atomic_json, audit_value, code_hash, digest, protocol_identity
 from ..core.schemas import VerificationLevel
 from ..generate.single_candidate_coder import input_metadata, precheck, wrapper_calling_convention
@@ -55,19 +54,26 @@ def evaluator_identity():
     """Version the experiment, shared guidance and production verification code."""
     # 2026-10-31: operator_agent/ 分五层后，这份身份清单里的文件名前要带层目录。
     # 键名（层相对路径）因此变化 ⇒ 这条实验的 evaluator 身份变了；旧冻结记录不能互换。
+    #
+    # 2026-12-08：旧内层循环退役，`generate/fixer.py` / `generate/repair_loop.py` 与
+    # `decide/quality_pairing.py` 一起删掉，于是这份身份**又变了一次** —— 旧冻结记录
+    # 与新记录不能互换（同上那条规矩）。清单里剩下的都是**还活着**的文件。
     root = Path(__file__).resolve().parents[2]
     extra = {name: code_hash((root / 'operator_agent' / name).read_text()) for name in
-             ('decide/quality_evaluation.py', 'decide/quality_suite.py', 'decide/quality_pairing.py',
+             ('decide/quality_evaluation.py', 'decide/quality_suite.py',
               'decide/quality_portfolio.py', 'decide/quality_preflight.py', 'core/run_layout.py',
-              'generate/generation_spec.py', 'generate/fixer.py', 'generate/repair_loop.py',
+              'generate/generation_spec.py',
               'generate/prompt_manager.py')}
     return digest(dict(production=protocol_identity(), experiment=extra))
 
 
 def make_plan(*, model='offline-replay', endpoint='', backend='mock', host='',
-              strategy='diagnosis', case_ids=None, budget=None):
+              strategy='baseline', case_ids=None, budget=None):
     """Return a serializable plan containing no credentials or concrete inputs."""
-    if backend not in ('mock', 'ssh') or strategy not in ('baseline', 'diagnosis'):
+    # 2026-12-08：旧内层循环退役 ⇒ `diagnosis` 臂（内层修复 + 诊断处方）随之退役。
+    # 只剩 `baseline`：生成一次、判定一次。**修复由外层模型做**（那是产品路径的做法），
+    # 本包不再代替外层修核 —— 一个没有研究对象的臂不该继续跑。
+    if backend not in ('mock', 'ssh') or strategy != 'baseline':
         raise ValueError('unsupported quality backend/strategy')
     if backend == 'ssh' and not host:
         raise ValueError('SSH quality plan needs an explicit host alias')
@@ -105,7 +111,7 @@ def validate_plan(plan):
     if (set(plan) != {'schema', 'manifest', 'controls', 'disclosures', 'hash'}
             or not isinstance(controls, dict) or set(controls) != expected_controls):
         raise ValueError('quality plan control drift')
-    if controls.get('strategy') not in ('baseline', 'diagnosis') or controls.get('backend') not in ('mock', 'ssh'):
+    if controls.get('strategy') != 'baseline' or controls.get('backend') not in ('mock', 'ssh'):
         raise ValueError('quality plan control drift')
     QualityBudget(**controls['budget'])
     model, hardware = controls['model'], controls['hardware']
@@ -213,7 +219,7 @@ class RecordingVerifier:
         (self.root / ('candidate-%d.py' % number)).write_text(code)
         results = self.verifier.verify(code, *args, **kwargs)
         self.last_results = results
-        full = _full_l2_passed(results)
+        full = full_l2_passed(results)
         calls, tokens, usage_complete = _usage(self.client)
         now = time.monotonic()
         record = dict(case_id=self.case_id, attempt=number,
@@ -251,8 +257,8 @@ def _validate_execution(plan, replay, host, *, check_model=True):
 def _make_backend(case_id, replay, host, factory):
     if factory is not None:
         return factory(case_id)
-    from ..app.hitl_tools import _backend
-    return _backend('mock' if replay else 'ssh', host=host or None)
+    from ..execute.remote_executor import make_backend
+    return make_backend('mock' if replay else 'ssh', host=host or None)
 
 
 def _preflight(backend, root):
@@ -307,20 +313,15 @@ def _generate(case_id, task, client, root, budget, replay, *, messages=None, che
     return response['code']
 
 
-def _repair_candidate(code, task, inputs, recorder, strategy, budget):
-    fixer = FixerAgent(llm=recorder.client)
-    fixer.FIX_MAX_TOKENS = min(fixer.FIX_MAX_TOKENS, budget.max_output_tokens)
-    result = repair(code, task, inputs, recorder, fixer,
-        max_rounds=budget.max_verifications, stop_after=VerificationLevel.L2_FUNCTION,
-        use_diagnosis=strategy == 'diagnosis')
-    for record, round_result in zip(recorder.records, result['rounds']):
-        record['repair_action'] = round_result.get('action')
-        record['diagnosis_state'] = (round_result.get('diagnosis') or {}).get('state')
-        record['repair_basis'] = round_result.get('repair_basis')
-        record['repair_conflict'] = (round_result.get('conflict') or {}).get('present')
-    atomic_json(recorder.root / 'repair.json', audit_value(
-        {k: v for k, v in result.items() if k not in ('results', 'log')}))
-    return result
+def _verify_candidate(code, task, inputs, recorder):
+    """判一次,不做修复。
+
+    2026-12-08：旧内层循环退役 ⇒ 这里原来的 `_repair_candidate`（内层 Fixer + 处方/
+    诊断两路）随之退役。**修复由外层模型做** —— 本包不代替外层修核,只判。
+    所以 `baseline` 臂现在是「生成一次 → 判一次」,而不再是一轮内层修复。
+    """
+    recorder.verify(code, task, list(inputs), stop_after=VerificationLevel.L2_FUNCTION)
+    return recorder.records[-1] if recorder.records else None
 
 
 def _finish_records(recorder, client, ledger, case_id, started, phase, replay):
@@ -405,7 +406,7 @@ def run_plan(plan, output_dir, *, responses=None, host='', client_factory=None, 
                 recorder = RecordingVerifier(Verifier(backend), client, task_root, case_id,
                     budget_spec, 'replay' if replay else 'real_device', started=started)
                 phase = 'verification'
-                _repair_candidate(code, task, task_inputs, recorder, controls['strategy'], budget_spec)
+                _verify_candidate(code, task, task_inputs, recorder)
         except Exception as error:
             # Preserve failed tasks without serializing arbitrary provider or source exceptions.
             atomic_json(task_root / 'failure.json', dict(error_type=type(error).__name__))

@@ -20,6 +20,12 @@ from operator_agent.execute.mock_gpu import MockGPU
 from operator_agent.core.schemas import VerificationLevel as Level, VerificationResult
 from operator_agent.decide.verifier import Verifier
 from remote_scripts import session_control as control
+from operator_agent import ConstraintSpec, SourceSpec, TargetSpec, TaskSchema
+from operator_agent.decide.bench_cases import BenchmarkCase, TensorSpec
+from operator_agent.decide.correctness import CorrectnessCase, CorrectnessSuite
+from operator_agent.core.artifact_store import ArtifactStore
+from tests.golden_regression import _FixedCodeMockLLM
+from tests.unit.test_correctness_suite import task
 
 ROOT = Path(__file__).resolve().parents[2]
 ECHO = """import sys,json
@@ -346,38 +352,6 @@ def test_suite_transport_unknown_stops_remaining_requests_and_preserves_hold(mon
     assert route.route == ROUTE_HOLD and route.kind == "infra"
 
 
-@pytest.mark.parametrize("level", [Level.L1_COMPILE, Level.L2_FUNCTION, Level.L3_PERFORMANCE])
-def test_conductor_unknown_transport_never_fixes_retries_or_enters_l3(tmp_path, monkeypatch, level):
-    from operator_agent import ConstraintSpec, SourceSpec, TargetSpec, TaskSchema
-    from operator_agent.core.artifact_store import ArtifactStore
-    from operator_agent.app.conductor import Conductor
-    from operator_agent.execute.mock_gpu import MockGPU
-    from tests.golden_regression import _FixedCodeMockLLM
-    code = "import numpy as np\ndef kernel(A, B): return A @ B"
-    conductor = Conductor(backend=MockGPU(), llm=_FixedCodeMockLLM(code=code), max_optimize_rounds=3)
-    conductor.store = ArtifactStore(str(tmp_path))
-    results = ([] if level == Level.L1_COMPILE else [VerificationResult(Level.L1_COMPILE, True)])
-    if level == Level.L3_PERFORMANCE:
-        results.append(VerificationResult(Level.L2_FUNCTION, True))
-    results.append(VerificationResult(level, False, metrics={"transport_outcome": TRANSPORT_UNKNOWN}))
-    verify = Mock(return_value=results)
-    monkeypatch.setattr(conductor.verifier, "verify", verify)
-    # CoderPipeline finalist selection only applies to L1/L2. This fixture tests
-    # the normal three-level path, including an unknown L3 result.
-    monkeypatch.setattr(conductor, "_coder_pipeline", None)
-    fixer = Mock(side_effect=AssertionError("must not repair transport uncertainty"))
-    monkeypatch.setattr(conductor.fixer, "run_with_action", fixer)
-    perf = Mock(side_effect=AssertionError("must not benchmark transport uncertainty"))
-    monkeypatch.setattr(conductor.verifier, "_verify_performance", perf)
-    t = TaskSchema(source=SourceSpec(kernel_type="matmul"), target=TargetSpec(dsl="python"),
-                   constraints=ConstraintSpec())
-    artifact = conductor.execute(t, test_inputs={"A": np.ones((2,3),np.float32), "B": np.ones((3,2),np.float32)})
-    assert not artifact.all_passed and verify.call_count == 1
-    assert artifact.metadata["stop"]["reason"] == "transport_unknown_hold"
-    fixer.assert_not_called()
-    perf.assert_not_called()
-    assert len(conductor.failure_db) == 0
-
 
 def test_l3_primary_transport_unknown_does_not_execute_fallback_or_cases(monkeypatch):
     from tests.unit.test_correctness_suite import task
@@ -465,7 +439,30 @@ def test_requesting_termination_is_not_evidence_of_exit(tmp_path, monkeypatch):
 
 
 def test_missing_pidfd_authority_never_claims_remote_quiescence(monkeypatch):
-    monkeypatch.delattr(control.os, "pidfd_open", raising=False)
+    monkeypatch.delattr(control.signal, "pidfd_send_signal", raising=False)
     result = control.cleanup_owned(dict(pid=123, uid=os.getuid(), start_ticks="1",
                                        script="/private/runner_server.py"), "a" * 32)
     assert result["quiescent"] is False and result["signals"] == []
+
+
+def test_conda_pidfd_open_preserves_errno(monkeypatch):
+    import ctypes
+    import errno
+    import sys
+    from types import SimpleNamespace
+
+    monkeypatch.delattr(control.os, "pidfd_open", raising=False)
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(control.os, "uname", lambda: SimpleNamespace(machine="x86_64"))
+    libc = Mock()
+    monkeypatch.setattr(ctypes, "CDLL", lambda *a, **kw: libc)
+    libc.syscall.return_value = 12
+    assert control._open_pidfd(123) == 12
+    assert [arg.value for arg in libc.syscall.call_args.args] == [434, 123, 0]
+    libc.syscall.return_value = -1
+    previous = ctypes.set_errno(errno.EPERM)
+    try:
+        with pytest.raises(PermissionError):
+            control._open_pidfd(123)
+    finally:
+        ctypes.set_errno(previous)

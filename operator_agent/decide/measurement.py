@@ -29,7 +29,7 @@ L3 的数字有三种「不可信」, 而它们都不该被当成「性能不达
    (不禁用配方、不计停滞), 不据此判核失败, 也没有阈值 —— 一份「变了哪些键」的清单
    还没有分布支撑, 现在定阈值就是编一个门。
 
-`VerificationResult.passed` 只有两态, 于是前三种情况都被记成失败, 再被 Conductor
+`VerificationResult.passed` 只有两态, 于是前三种情况都被记成失败, 再被编排层
 拿去禁用配方、累计停滞轮次。已记录的后果: matmul 那轮触发污染 (测量前 util=14%)
 → gflops 被压低 → 判「未改善」→ 把**实际有效**的配方拉黑; 而
 `max_stagnant_rounds=2`, 两次误判就终止整个搜索。这台机器上恒有 7 个其他进程,
@@ -41,10 +41,11 @@ L3 的数字有三种「不可信」, 而它们都不该被当成「性能不达
 上面五条件之外, 这里还住着一族问「**判据本身用的是哪把尺**」的规则 (缺口 1 的另一半,
 #87): `GATE_PARAM_KEYS` / `single_ruler` (一场之内几组输入之间) 与 `l2_ruler_reading` /
 `cross_round_ruler` / `ruler_note` (一次运行之内几轮之间)。它们放在这里而不是留在
-`verifier.py` 里, 是因为读者有两个 (`conductor` 每轮那句 `[Ruler]` 与端到端报表那一栏),
+`verifier.py` 里, 是因为读者有两个 (每轮那句 `[Ruler]` 与端到端报表那一栏),
 而两个读者必须读同一个集合 —— 与上面 `CORRECTNESS_LEVELS` 那条是同一个理由。
 """
 
+import math
 import re
 from dataclasses import dataclass, field
 from enum import Enum
@@ -119,7 +120,7 @@ REFERENCE_CEILING_PCT = 90.0
 
 # ── 「正确性已验证」的单点定义 ────────────────────────────────────────────────
 # 这个集合现在有**两个读者**, 而且它们读的必须是同一件事:
-#   · `conductor.correctness_verified` —— 修订起点退回哪一版 (arXiv:2609.35140v1 行 214);
+#   · 修订起点退回哪一版 (arXiv:2609.35140v1 行 214) —— 旧内层循环退役后没有活读者;
 #   · `benchmarks/harness_pass_rate`   —— 端到端报表里「摘掉真机那一栏」的通过率 (#77,
 #     外部一手 arXiv:2609.26777v1 行 99-101 的双记分口径)。
 # 两处各写一遍 `("L1", "L2")` 就是两套口径 —— 那是本仓反复登记过的那一族 (CHECKLOG I22/H4)。
@@ -185,12 +186,12 @@ PERF_CRITERION_SPEEDUP = "speedup_vs_baseline>=min_speedup"
 PERF_CRITERION_ABSOLUTE_GFLOPS = "gflops>=target_gflops*min_speedup"
 
 
-#: 每轮的尺读数写进 `iteration_history` 时用的键。**产它的 (conductor) 与读它的
-#: (conductor 的跨轮判定、端到端报表) 都从这里取名字**, 免得两处字符串飘开之后就只剩
+#: 每轮的尺读数写进 `iteration_history` 时用的键。**产它的与读它的
+#: (跨轮判定、端到端报表) 都从这里取名字**, 免得两处字符串飘开之后就只剩
 #: 「报表那一栏永远是空的」这种静默失效。
 LINEAGE_RULER_KEY = "l2_ruler"
 
-#: 性能那一半在血缘里的兄弟键。**产它的 (conductor) 与读它的 (跨轮判定、端到端报表) 同样
+#: 性能那一半在血缘里的兄弟键。**产它的与读它的 (跨轮判定、端到端报表) 同样
 #: 都从这里取名字** —— 上一格断在「血缘一直在写但没人读」上, 这一格不能重犯 (doc 43 第三节)。
 LINEAGE_PERF_RULER_KEY = "l3_ruler"
 
@@ -642,10 +643,111 @@ def binding_attainment(metrics: dict) -> Optional[float]:
     return max(vals) if vals else None
 
 
+# ── HAP: 硬件锚定性能上限 (每个用例解析算出) ─────────────────────────────────
+#
+# 借的是 CANN Bench 的那条口径: **性能那一轴同时对照两个锚** —— 开箱基线
+# (同机 PyTorch eager) 与**每个用例解析算出的**硬件锚定上限 (HAP)。
+#
+# 本仓已有的是第一个锚 (speedup_vs_baseline) 与一个**按精度**的标量下界
+# (`reference_lower_bound_tflops`)。后者有两个缺口, HAP 补的正是它们:
+#
+# ① **标量 vs 按用例**: 那个下界是「这张卡这个精度**至少**能跑这么快」, 与形状
+#    无关 —— 拿它当**别的形状**的分母, 等于拿一把尺量所有工件。新形状因此
+#    **没有分母** (量不到 ⇒ 不许编, 本仓三态纪律)。HAP 的两侧输入都带形状:
+#    算术强度按**这个用例**算, 于是 memory-bound 的形状拿带宽那条线,
+#    compute-bound 的形状拿算力那条线。
+# ② **实测 vs 解析**: `reference_lower_bound` 是**实测**的 (基线臂), 所以它配开
+#    判停出口; HAP 是**解析**的 (规格峰值 + 规格带宽), 它**不配开任何出口** ——
+#    解析值没被实测验证过, 它只配当读数与上界参考。
+#
+# 三条纪律 (每条对应本仓已经犯过的一个错):
+#
+# 1. **算力那一侧必须是规格峰值, 不能是实测参考下界**。把实测下界塞进来,
+#    HAP 就退化成那个按精度的标量 —— 「按用例解析」这半条白做。
+# 2. **缺输入就返回 None**, 不返回 0 (缺证据不是零, 也不是「上限是零」)。
+# 3. **达成率的分母是 HAP 自己**, 不是全局峰值: 否则 memory-bound 的形状会被
+#    按 compute-bound 的天花板判 (偏松), 而那正是 HAP 要消掉的那种偏松。
+#
+# ⚠️ attention 的 AI 是**粗估**模型 (`attention_coarse_v1`, 见 `verifier` 那一格
+# `coarse_estimate`), 所以 attention 用例的 HAP 带同一个粗估标记 —— 读它的人
+# 必须看得见这层折扣, 不许把它当成与其它算子同等的精确上限。
+
+#: HAP 的口径字符串 —— 它是**这个量的身份**: 换个算法就得换字符串, 否则产物里
+#: 「HAP 是多少」这句话没有指称对象 (与 `peak_source` 同一个道理)。
+HAP_SOURCE = "roofline_per_case_v1: min(spec_peak_gflops, ai * spec_bandwidth_gbs)"
+
+#: HAP 在 `roofline_analysis` 里的三个键名。**单点定义**: 产它的 (`verifier`) 与
+#: 读它的 (宿主上下文的投影 / 优化诊断 / 搜索目标) 都从这里取名字 —— 抄一份就是
+#: 两套口径 (CHECKLOG I22/H4 那一族)。
+HAP_KEY_GFLOPS = "hap_gflops"
+HAP_KEY_SOURCE = "hap_source"
+HAP_KEY_ATT = "hap_attainment_pct"
+
+
+def _positive_number(value) -> Optional[float]:
+    """有限正数或 None。`bool` 显式排除 (`isinstance(True, int)` 在 Python 里是真的)。"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    value = float(value)
+    return value if math.isfinite(value) and value > 0 else None
+
+
+def hap_ceiling_gflops(ai, peak_gflops: Optional[float],
+                       peak_bandwidth_gbs: Optional[float]) -> Optional[float]:
+    """这个用例的硬件锚定性能上限 (GFLOPS)。缺任何一侧输入 ⇒ None。
+
+    `ai` 是**这个用例**的算术强度 (FLOP/Byte), 两侧峰值都来自**规格表**
+    (不是实测参考下界 —— 见上面纪律 1)。
+    """
+    intensity = _positive_number(ai)
+    peak = _positive_number(peak_gflops)
+    bandwidth = _positive_number(peak_bandwidth_gbs)
+    if intensity is None or peak is None or bandwidth is None:
+        return None
+    return min(peak, intensity * bandwidth)
+
+
+def hap_attainment_pct(actual_gflops, hap_gflops: Optional[float]) -> Optional[float]:
+    """候选离这个用例的 HAP 还有多远 (%). 读不到任一侧 ⇒ None。"""
+    actual = _positive_number(actual_gflops)
+    ceiling = _positive_number(hap_gflops)
+    if actual is None or ceiling is None:
+        return None
+    return actual / ceiling * 100.0
+
+
+def hap_anchor_of_roofline(roofline) -> Optional[dict]:
+    """从一份读数里读出 HAP 锚。**没有就是 None** (不是 0、不是空 dict)。
+
+    这是 HAP 的**唯一读取面**: 宿主上下文投影、优化诊断的 headroom、搜索目标
+    的两锚回执都走这里 —— 抄一份读法出来就会在某一处悄悄漂掉。
+    """
+    if not isinstance(roofline, dict):
+        return None
+    ceiling = _positive_number(roofline.get(HAP_KEY_GFLOPS))
+    if ceiling is None:
+        return None
+    attainment = roofline.get(HAP_KEY_ATT)
+    attainment = (float(attainment)
+                  if isinstance(attainment, (int, float)) and not isinstance(attainment, bool)
+                  and math.isfinite(float(attainment)) else None)
+    return dict(ceiling_gflops=ceiling, attainment_pct=attainment,
+                source=str(roofline.get(HAP_KEY_SOURCE) or ""),
+                # attention 的 AI 是**粗估**模型 (`attention_coarse_v1`): 那个上限
+                # 带同一层折扣, 读它的人必须看得见 —— 不带这个标记, 一个粗估上限
+                # 与一个精确上限在日志里长得一模一样 (缺口 3 那一族的病)。
+                coarse_estimate=(roofline.get("coarse_estimate") is True))
+
+
+def hap_anchor(metrics: dict) -> Optional[dict]:
+    """从一份 L3 读数 (`metrics["roofline_analysis"]`) 里读出 HAP 锚。"""
+    return hap_anchor_of_roofline((metrics or {}).get("roofline_analysis"))
+
+
 def persist_decision(metrics: dict) -> tuple:
     """这次运行的核值不值得写进跨运行经验库 (缺口 2)。返回 (入库?, 理由)
 
-    写成判据而不是写在 conductor 里, 是为了让它有单测与变异守卫 —— 缺口 2 原先的
+    写成判据而不是写在编排层里, 是为了让它有单测与变异守卫 —— 缺口 2 原先的
     失效方式正是「快照一直在写, 但没人读」(docs/research/43 第三节)。
 
     门比 Voyager 的 `if success` 严三条, 理由都来自本机实测:
@@ -995,7 +1097,7 @@ def _worse(a: "Validity", b: "Validity") -> "Validity":
 class MeasurementAssessment:
     """一次 L3 测量的有效性判定结果
 
-    三个 can_* 是给 Conductor 用的: 它不需要知道地板和 util 是多少, 只需要知道
+    三个 can_* 是给编排层用的: 它不需要知道地板和 util 是多少, 只需要知道
     「这个数字能不能拿去做这个决定」。把用途而不是档位暴露出去, 是为了让调用方
     不必在自己的代码里重新解释一遍分档表 (那正是缺口 1 原来的失效方式:
     verifier 算出了 contaminated, 却没有任何下游读它)。
@@ -1135,7 +1237,7 @@ class MeasurementAssessment:
             # 「压根没测所以没资格过」就只能去 string-match message 里那个 ⛔。
             out["measurement_l3_pass_refused"] = self.l3_pass_is_refused
         # 漂移这里落成列表: 空 = 本轮没有漂移信号。注意「比过了没变」与「没有上一次可比」
-        # 在这一层分不开 (conductor 两条都传 None) —— 那个区分在产物级的
+        # 在这一层分不开 (那两条都传 None) —— 那个区分在产物级的
         # `environment_drift.comparable` 里, 不在轮级 metrics 里。
         out["measurement_environment_drift"] = list(self.environment_drift)
         return out
@@ -1365,7 +1467,7 @@ def assess(median_time_ms: Optional[float] = None,
 #: 而逐 case 那一层其实是 **1 条修好 + 3 条变坏** (见 doc 60 §六)。缺的不是更严的阈, 是
 #: **点名**这件事。
 #:
-#: 这条门只**观测**: 它不参与任何生产判决 (闭环的停止判据在 `conductor`, 不动)。它做的两件事
+#: 这条门只**观测**: 它不参与任何生产判决 (闭环的停止判据在旧内层循环里, 不动)。它做的两件事
 #: 与行 1050 那句 "Nothing is re-executed" 同形状 —— 把两条规则**算在同一份存量证据上**:
 #: metric-only (Δ>0 就接受) 与可归因门 (要有正证据且零回归), 然后报它们的分歧与变坏的 case 名。
 ATTRIBUTABLE_RECOVERED = "recovered"          #: 这侧从不过到过 —— 正证据的一种

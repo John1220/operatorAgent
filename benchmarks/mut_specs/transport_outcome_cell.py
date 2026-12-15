@@ -26,7 +26,6 @@ FILES = {
     "ms": "operator_agent/decide/measurement.py",
     "re": "operator_agent/execute/remote_executor.py",
     "vf": "operator_agent/decide/verifier.py",
-    "cd": "operator_agent/app/conductor.py",
     "hp": "benchmarks/drivers/harness_pass_rate.py",
 }
 
@@ -91,22 +90,7 @@ ROWS = [
         "(AttributeError)。这一条不是假想的: 它是写这片用例时**撞出来的真崩溃** —— "
         "本机执行的失败分支此前零证人, 所以「候选算错了」那条判决会变成 harness 崩溃"),
 
-    Row("T7 `_round_transport` 取第一格而不是 L2 那一格", "cd",
-        '               if getattr(r, "level", None) == VerificationLevel.L2_FUNCTION), None)\n'
-        '    metrics = getattr(l2, "metrics", None) if l2 else None\n'
-        "    return (metrics or {}).get(TRANSPORT_KEY)",
-        '               if getattr(r, "level", None) == VerificationLevel.L2_FUNCTION), None)\n'
-        '    metrics = getattr(verify_results[0], "metrics", None) if verify_results else None\n'
-        "    return (metrics or {}).get(TRANSPORT_KEY)",
-        "⇒ `test_only_the_l2_row_counts` 红: 真实循环里第一格通常是 L1, 于是报表那一栏印的"
-        "其实是「编译那一步有没有听到回答」。逐键判定不连坐 —— 这一行是它在血缘侧的版本"),
 
-    Row("T8 血缘那一格缺值时兜成 answered (拿缺证据当通过)", "cd",
-        "    return (metrics or {}).get(TRANSPORT_KEY)",
-        '    return (metrics or {}).get(TRANSPORT_KEY, "answered")',
-        "⇒ 5 条红 (`_round_transport` 那三条 + 真跑那组过 JSON 的两条)。"
-        "与 #53 的 `speedup=None` 印成「没有加速」同族, 只是方向反过来: 这里会把"
-        "「没走到远程执行」读成「每次都听到了回答」"),
 
     Row("T9 报表把「这一轮没报」并进 answered 那一格", "hp",
         "        t = r.get(TRANSPORT_KEY)\n        if t is not None:\n"
@@ -122,3 +106,6 @@ ROWS = [
         "⇒ 2 条红 (混合批次与全空批次各一条)。全空批次只剩 `answered 0` 时, 那一栏读起来像"
         "「查过了, 一次都没丢」—— 缺了分母的正面对照, 0 就不是一个测量值而是一个修辞"),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 cd 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

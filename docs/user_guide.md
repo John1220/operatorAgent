@@ -1,6 +1,13 @@
 # Operator Agent 用户使用文档
 
-> **v0.7.2 DSH 用户请先看 [自助试跑指南](testing/v072-quickstart.md)。** 下文主体记录 v0.5 的独立 agent 工作流，不是 v0.7.2 host 模式的安装与试跑入口。
+> **v0.7.2 DSH 用户请先看 [自助试跑指南](testing/v072-quickstart.md)。**
+>
+> ⚠️ **2026-12-08**：旧内层循环（v0.5 的独立 agent 工作流）**整体退役** ——
+> `Conductor` / `Router` / `Planner` / `DesignerAgent` / `CoderAgent` / `FixerAgent` /
+> `SearchAgent` 与工具面 `operator_run` / `operator_repair` / `operator_bench` 都已
+> **物理删除**。本文现在描述的是**宿主路径**（prepare → verify → status），
+> 写核由**外层模型**负责。退役清单与覆盖缺口见
+> [旧内层循环退役记录](architecture/legacy-loop-retirement-20261208.md)。
 
 ## 目录
 
@@ -25,31 +32,29 @@
 
 | 功能模块 | 说明 |
 |---------|------|
-| **LLM 驱动生成** | Designer Agent 生成设计草图，Coder Agent 生成代码，Search Agent 优化性能 |
+| **宿主路径驱动** | 外层（DSH / 人 / 脚本）写核，本仓提供**冻结回合**（prepare）、**判定**（verify）与**状态查询**（status）。判定层不生成、不修复、不搜索 —— 生成/修复/搜索原来住在旧内层循环里，2026-12-08 已物理删除 |
 | **三级验证体系** | L1 编译验证（含静态接口契约门）、L2 功能验证 + 反作弊、L3 交错 A/B 性能验证；L3 读数先分「测量有效性」档位再决定它能驱动哪些决策 |
 | **远程执行支持** | 支持 SSH/HTTP/Local 三种模式远程执行代码；共享 GPU 机器上可固定卡号（见 4.2） |
-| **自动日志管理** | 所有执行过程自动记录到日志文件，自动清理旧日志（默认保留最新 10 个，`OPERATOR_AGENT_LOG_KEEP` 可调，`OPERATOR_AGENT_LOG_DIR=off` 可完全不落文件） |
-| **产物持久化** | 生成的算子代码、Sketch、验证结果自动保存到 `output/` 目录；每轮的动作为结果（含结构签名）记进血缘 `iteration_history` |
-| **两级跨运行记忆** | 正样本 `KernelDatabase`（Designer/Coder 检索）与负样本 `FailureDatabase`（Fixer 检索），都是追加式本机 JSONL；写入要过入库门，负样本还要过复发门与类别门（见 6.5、6.6） |
+| **运行留痕** | 每轮判定的进度输出写进**运行目录**的 `verify-N.log`，完整明细在 `report.md` / `verify-N.json`；产物快照落在 `output/`（`OPERATOR_AGENT_OUTPUT_DIR` 可改址） |
+| **两级跨运行记忆** | 正样本 `KernelDatabase` 与负样本 `FailureDatabase`，都是追加式本机 JSONL；写入要过入库门，负样本还要过复发门与类别门（见 6.5、6.6）。**检索方现在是宿主** —— 内层的 Designer/Coder/Fixer 检索随旧内层循环退役 |
 
 ### 1.3 架构设计
 
 ```
-用户请求
+宿主（DSH / 人 / 脚本）
+    ↓  声明：显式字段，不做关键词推断
+IntentParser / declaration_from_request  (只产提案，不改写冻结后的契约)
     ↓
-IntentParser (意图解析 → TaskSchema)
+prepare —— 冻结成「回合」：契约 + 契约自带的输入 + 可复算的身份
     ↓
-Conductor (调度编排, 最多 max_optimize_rounds 轮)
-    ├── Router (路由决策)
-    ├── Planner (选优化配方)              ← 配方禁用 / 停滞计数受第 6 章的门约束
-    ├── DesignerAgent (设计草图)          ← 读正样本经验库 (KernelDatabase) 做 RAG
-    ├── CoderAgent (代码生成 + 预检重试)   ← 同上
-    ├── Verifier (三级验证)
-    │   ├── L1: 接口契约门 (静态, 不占 GPU) → 语法 → 远程编译
-    │   ├── L2: 功能验证 + 反作弊          ← 绝对/相对 AND 容差, 按精度分档
-    │   └── L3: 交错 A/B 性能 + Roofline   ← 输出先过「测量有效性」分档
-    ├── FixerAgent (L1/L2 失败时修复)      ← 读负样本经验库 (FailureDatabase)
-    └── SearchAgent (L3 失败时调 tiling/hints)
+外层模型写核  ← 写核不在本仓里（2026-12-08：写核回到外层）
+    ↓
+verify —— 判定层（不生成、不修复、不搜索）
+    ├── L1: 接口契约门 (静态, 不占 GPU) → 语法 → 远程编译
+    ├── L2: 功能验证 + 反作弊          ← 绝对/相对 AND 容差, 按精度分档
+    └── L3: 交错 A/B 性能 + Roofline   ← 输出先过「测量有效性」分档
+    ↓  两格必须**一起读**：route（处方）与 eligibility（五位资格）
+status / report.md / verify-N.json
     ↓
 ArtifactStore (产物快照) → output/<kernel_type>/<hardware>/<时间戳>_<id>/
     ↓
@@ -60,13 +65,14 @@ ArtifactStore (产物快照) → output/<kernel_type>/<hardware>/<时间戳>_<id
 
 1. **通过 ≠ 生效**。每轮的性能读数先被分档（`valid / degraded / uninformative`），
    档位决定它有没有资格去禁用配方、累计停滞、或写进经验库 —— 详见第 6 章。
-2. **两级记忆**。正样本（成功且可信的核，Designer/Coder 会检索）与负样本
-   （失败签名，Fixer 会检索）都是本机 JSONL 文件，默认落在 `output/` 下且不进仓库。
+2. **两级记忆**。正样本（成功且可信的核）与负样本（失败签名）都是本机 JSONL 文件，
+   默认落在 `output/` 下且不进仓库；**谁来检索由宿主决定**（旧内层循环退役后，
+   内层的检索方没有了）。
 3. **候选代码的每次执行都在反作弊屏蔽区内**（静态 AST 审计 + 运行时 `shield_torch` 两层），
    见 6.8。
 4. **远端失败的原因不带连接信息**。传输层异常（超时、scp 失败）的原文里其实**就是整条命令**，
-   含 `-p <端口>`、`-i <密钥路径>` 与 `<用户>@<主机>`；这些文本会进 `result.json`、Fixer 的 prompt
-   和失败签名，所以落盘前先过一道掩码（`measurement.safe_error_text`）：保留「是哪一类失败、
+   含 `-p <端口>`、`-i <密钥路径>` 与 `<用户>@<主机>`；这些文本会进 `result.json` 与失败签名，
+   所以落盘前先过一道掩码（`measurement.safe_error_text`）：保留「是哪一类失败、
    哪一步、超时多久」，摘掉地址类信息。**候选代码自己的报错原样保留** —— 那是被修对象的信息。
 
 英文/源码视角的同一张图见设计规范 [`docs/design/autonomous-operator-agent-design.md`](design/autonomous-operator-agent-design.md) §2.1（一次运行的流水线）与 §2.2（五平面目标架构）；当前实现状态与守卫见 [`docs/status/autonomous-operator-agent-status.md`](status/autonomous-operator-agent-status.md)。
@@ -108,11 +114,12 @@ pip install torch triton     # 真机执行才需要（跑 MockGPU 与单测不�
 python -m pytest tests/ -q
 
 # 单个文件 / 单个用例
-python -m pytest tests/unit/test_p1.py -v
-python -m pytest tests/unit/test_coder_pipeline.py::TestPlanStage::test_planner_outputs_structured_plan -v
+python -m pytest tests/unit/test_run_contract.py -v
 
 # 真机端到端（需要 GPU 与 SSH）
-python test_nvidia_matmul.py
+# ⚠️ 2026-12-08：根目录的 test_nvidia_*.py 已随旧内层循环退役**物理删除**。
+#    真机全流程现在由宿主（DSH）走 prepare → verify → status 驱动，
+#    仓内不再有「一条命令跑完 LLM 全流程」的入口。
 
 # 冒烟：不碰 GPU 与 LLM
 python -c "
@@ -128,29 +135,29 @@ print(KernelDatabase().search(algorithm='matmul', hardware='nvidia_gpu', dsl='tr
 
 ```
 operatorAgent/
-├── operator_agent/           # 核心模块
-│   ├── __init__.py
-│   ├── schemas.py           # 数据结构定义
-│   ├── kernel_db.py         # 算子知识库
-│   ├── mock_gpu.py          # Mock GPU 后端
-│   ├── remote_executor.py   # 远程执行器
-│   ├── llm_client.py        # LLM 客户端
-│   ├── prompt_manager.py    # Prompt 模板管理
-│   ├── agents.py            # Designer/Coder/Search Agent
-│   ├── verifier.py          # 验证层
-│   ├── conductor.py         # 调度层
-│   ├── intent_parser.py     # 意图解析
-│   ├── artifact_store.py    # 产物存储
-│   ├── agent_logger.py      # 日志管理
-│   └── prompts/             # Prompt 模板目录
-├── remote_scripts/          # 远程执行脚本
+├── operator_agent/           # 核心包（按层分组，根目录只有 __init__.py / __main__.py）
+│   ├── core/                 # 词汇与契约：schemas contract run_contract task_declaration
+│   │                         #   artifact_store kernel_db run_layout corpus_admission …
+│   ├── decide/               # 判定：verifier measurement eligibility correctness* anticheat …
+│   ├── execute/              # 执行：remote_executor exec_guard task_budget task_clock mock_gpu …
+│   ├── generate/             # 生成侧：single_candidate_coder host_context prompt_manager repair_* …
+│   ├── app/                  # 入口与编排：cli mcp_server hitl_tools host_workflow tool_calls
+│   ├── framework/            # 框架适配
+│   ├── ops/ prompts/ skills/ # 资源与内嵌子包
+│   └── __main__.py           # `python -m operator_agent` 的入口
+├── remote_scripts/           # 远程执行脚本
 │   └── run_kernel.py
-├── output/                  # 生成的算子产物
-├── logs/                    # 执行日志
-├── config.yaml              # 配置文件
-├── test_nvidia_matmul.py    # 测试脚本
-└── tests/                   # 单元测试
+├── output/                   # 生成的算子产物
+├── logs/                     # 执行日志
+├── config.yaml               # 配置文件（只作索引，不是生效配置）
+├── benchmarks/               # 驱动 / 验证 / 标定 / 演示
+└── tests/                    # 单元测试
 ```
+
+> ⚠️ **2026-12-08**：旧内层循环退役，`agents.py` / `conductor.py` / `autonomous.py` /
+> `agent_logger.py` 与 `generate/` 下的 11 个旧模块**已物理删除**。现在的入口是
+> `python -m operator_agent`（prepare → verify → status），写核由**外层模型**负责。
+> 退役清单与覆盖缺口见[旧内层循环退役记录](architecture/legacy-loop-retirement-20261208.md)。
 
 ---
 
@@ -162,76 +169,57 @@ operatorAgent/
 
 ```bash
 cd ~/repos/operatorAgent
-python test_nvidia_matmul.py
+
+# 零依赖冒烟（不碰 GPU / LLM / 不联网）：把判定链跑一遍
+python3 benchmarks/demos/demo_hitl_chain.py
+
+# 真机端到端（需要 GPU 与 SSH）
+# ⚠️ 2026-12-08：根目录的 test_nvidia_*.py 已随旧内层循环退役**物理删除**，
+#    「一条命令跑完 LLM 全流程」的入口**不再存在** —— 写核回到外层模型后，
+#    真机全流程由宿主（DSH）走 prepare → verify → status 驱动（见方式三）。
 ```
 
 #### 方式二：手动构建任务
 
+> ⚠️ **2026-12-08**：旧内层循环退役，`Conductor` 随 `operator_agent/app/conductor.py`
+> **物理删除**，`from operator_agent import Conductor` **不再可用**。
+> 下面的样例已改成宿主路径：**写核由外层模型负责**，本仓只做「冻结回合 → 判定 → 查状态」。
+
 ```python
-import numpy as np
-from operator_agent import (
-    LLMClient, Conductor, RemoteExecutor, MockGPU,
-    TaskSchema, SourceSpec, TargetSpec, ConstraintSpec,
-    TaskType, TaskComplexity, Precision,
-)
+from pathlib import Path
 
-# 1. 初始化 LLM 客户端
-llm = LLMClient(
-    base_url="https://your-llm-endpoint.example.com/v1",
-    model="your-model-name",
-    api_key="your-api-key",
-    temperature=0.3,
-    max_tokens=4096,
-)
+from operator_agent.app.hitl_tools import prepare, verify, autonomous_status
 
-# 2. 构造任务
-task = TaskSchema(
-    task_type=TaskType.OPERATOR_GENERATION,
-    source=SourceSpec(
-        framework="pytorch",
-        kernel_type="matmul",
-        fused_ops=[],
-        complexity=TaskComplexity.MEDIUM,
-    ),
-    target=TargetSpec(
-        hardware="nvidia_gpu",
-        dsl="triton",
-        compute_units=108,
-        warp_size=32,
-    ),
-    constraints=ConstraintSpec(
-        precision=Precision.FP32,
-        min_speedup=1.0,
-        max_error=1e-3,
-    ),
-)
+# 1. 声明：宿主把「要什么」说清楚（**显式字段，不做关键词推断**）
+#    （宿主侧也可以用 declaration_from_request 从自然语言起草，这里给闭合写法）
+declaration = {
+    "request": "把 64x64x64 的 fp32 矩阵乘法写成算子",
+    "operator": "matmul",           # 必填：operator / precision / dsl / hardware 不许靠猜
+    "shapes": [[64, 64, 64]],
+    "hardware": "nvidia_gpu",       # 本机无卡时改成 "mock_gpu"
+    "dsl": "triton",                # 本机无卡时改成 "python"
+    "precision": "fp32",
+    "min_speedup": 1.0,
+}
 
-# 3. 初始化后端（远程 SSH 或本地 MockGPU）
-# host 传 ~/.ssh/config 里的 Host 别名即可; port/user/key_path 不传,
-# 由该 Host 块的 Port / User / IdentityFile 解析, 仓库与文档中不出现真实值
-backend = RemoteExecutor(mode="ssh", host="my-gpu-box")
-# 或使用 MockGPU: backend = MockGPU(name="MockA100", compute_units=108)
+# 2. 冻结成「回合」：契约 + 契约自带的输入 + 可复算的身份
+prepared = prepare(declaration, "/tmp/op-run")
+print(prepared["contract_hash"], prepared["run_id"])
 
-# 4. 生成测试输入
-M, K, N = 256, 256, 128
-A = np.random.randn(M, K).astype(np.float32) * 0.1
-B = np.random.randn(K, N).astype(np.float32) * 0.1
-test_inputs = {"A": A, "B": B}
-expected_output = (A @ B).astype(np.float32)
+# 3. 外层模型写核 —— 这一步不在本仓里（写核回到外层）
+code = Path("cand.py").read_text(encoding="utf-8")
 
-# 5. 执行任务
-conductor = Conductor(backend=backend, llm=llm, max_optimize_rounds=3)
-artifact = conductor.execute(
-    task=task,
-    test_inputs=test_inputs,
-    expected_output=expected_output,
-    target_gflops=1.0,
-)
+# 4. 判定（不生成、不修复、不搜索；candidate_origin 只是归因，不进判据）
+result = verify("/tmp/op-run", code, candidate_origin="outer")
+print(result["passed"], result["levels"])   # levels = {"L1": bool, "L2": bool, "L3": bool}
+print(result["route"], result["eligibility"])  # 两格必须一起读，见方式三
 
-# 6. 查看结果
-print(f"验证结果: {'通过' if artifact.all_passed else '失败'}")
-print(f"产物目录: {artifact.kernel_id}")
+# 5. 查状态
+print(autonomous_status("/tmp/op-run"))
 ```
+
+> 命令行等价物（每次只做一件事，stdout 只有一行 JSON）：`python -m operator_agent
+> capabilities | prepare | verify | status`，见方式三。
 
 #### 方式四：接进 DSH（MCP，不需要写 JS）
 
@@ -280,18 +268,10 @@ print(f"产物目录: {artifact.kernel_id}")
 * `operator_verify` 的回包是**给模型读的**：逐 case 只留判定与身份（实测 40 KB → 4.8 KB），
   输入保真等明细在 `report.md` / `verify-N.json` 里。
 
-要**整段自动化**（本仓的 `Conductor` 自己设计/写核/修/搜索）就用 `operator_run`：它起一个
-独立进程并立刻返回 `pid`，之后用 `operator_status` 轮询（`running` / `done` / `failed` / `lost`）。
-这条路需要**内层 LLM**，所以在 MCP 行的 `env` 里给引用（值不要写进 YAML）：
-
-```yaml
-    env:
-      LLM_BASE_URL: https://your-endpoint/v1
-      LLM_MODEL: your-inner-model
-      LLM_API_KEY_FILE: ~/.config/operator_agent/llm.key   # 0600，仓库外
-```
-
-没配就**立刻拒绝**（`llm_not_configured`），不会起一个跑不出结论的进程。
+> ⚠️ **2026-12-08**：`operator_run` 随旧内层循环**退役**，工具面已删除它 ——
+> 调用它会得到 `unknown_tool`。「整段自动化」这条路现在由**宿主**承担：
+> 宿主自己写核、自己调用 `operator_prepare` / `operator_verify` / `operator_status`。
+> 内层 LLM 配置（`LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY_FILE`）随之没有产品面消费者。
 
 也可以自己先看一遍协议对话（不依赖宿主）：
 
@@ -301,8 +281,8 @@ python -m operator_agent.app.mcp_server --selftest
 
 #### 方式三：一次一回合的 CLI（HITL / 外层宿主）
 
-当驱动方是**人**或**另一个 agent**（例如 DSH 插件、MCP server、脚本），而不是一个从头跑到尾的
-`Conductor` 时，用这个入口。它每次只做一件事，stdout 只有一行 JSON：
+当驱动方是**人**或**另一个 agent**（例如 DSH 插件、MCP server、脚本）时，用这个入口。
+它每次只做一件事，stdout 只有一行 JSON：
 
 ```bash
 # 0) 只读：这台机器上能做什么（不跑活、不联网）
@@ -354,24 +334,41 @@ print(f"解析结果: kernel_type={task.source.kernel_type}, dsl={task.target.ds
 `with_default_correctness(task)`，已有显式 suite 不会被覆盖。完整接口与真机验收范围见
 [默认正确性配置](design/default-correctness-profiles.md)。
 
-### 3.3 使用日志管理
+### 3.3 使用运行留痕
+
+> ⚠️ **2026-12-08**：旧内层循环退役，`capture_execution` / `get_latest_logs` / `read_log`
+> 随 `operator_agent/generate/agent_logger.py` **物理删除**，包根**不再导出**这三个名字
+> （`from operator_agent import capture_execution` 会抛 `ImportError`）。
+> 留痕现在落在**运行目录**里：
 
 ```python
-from operator_agent import capture_execution, get_latest_logs, read_log
+from pathlib import Path
+import json
 
-# 方式一：使用上下文管理器
-with capture_execution(task_id="my_task") as log_path:
-    print("这行会同时输出到控制台和日志文件")
+run = Path("/tmp/op-run")
 
-# 方式二：获取最新日志
-logs = get_latest_logs(n=5)
-for log_path in logs:
-    print(log_path)
+# 方式一：读这一轮判定的进度输出（判定层的 stdout 只给协议行，进度在这里）
+print((run / "verify-1.log").read_text(encoding="utf-8")[-2000:])
 
-# 方式三：读取日志内容
-content = read_log(log_path)
-print(content[:1000])
+# 方式二：读回包（给模型读的那份：逐 case 只留判定与身份）
+reply = json.loads((run / "verify-1.json").read_text(encoding="utf-8"))
+print(reply["levels"], reply["verdicts"])
+
+# 方式三：人读的报告与完整明细（每轮一个目录）
+print((run / "verify-1" / "report.md").read_text(encoding="utf-8")[:1000])
+
+# 方式四：读任务账本（`journal.jsonl`）
+# ⚠️ 它记的是**任务级 / 调用级事件**（`task_prepared` / `task_activated` / `job_queued` /
+# `job_started` / `job_finished` / `task_closed`），**不是每一轮判定的记录** ——
+# 判定那一轮的明细在 `verify-N/` 目录里。
+for line in (run / "journal.jsonl").read_text(encoding="utf-8").splitlines():
+    print(json.loads(line)["kind"])
 ```
+
+> **日志环境变量失去了产品面消费者**：`OPERATOR_AGENT_LOG_DIR` / `OPERATOR_AGENT_LOG_KEEP`
+> 原本由 `agent_logger.py` 读取（落 `logs/` 目录、只保留最新 N 份）。那个模块随旧内层循环
+> 删除后，**包内已无任何模块读这两个变量** —— 它们现在只影响测试与基准 harness 的环境。
+> 这条记在[退役记录](architecture/legacy-loop-retirement-20261208.md) §8.3 的覆盖缺口里。
 
 ### 3.4 使用产物存储
 
@@ -400,8 +397,10 @@ print(artifact.code)
 > 真正生效的配置面是**三处**，换机器时请同步这三处：
 >
 > 1. `operator_agent/execute/remote_executor.py` 的 `SSHExecutor.__init__` 默认值
-> 2. `test_nvidia_*.py` / `test_kunlunxin_matmul.py` 的 `build_llm()` 与 `ssh_config()`
-> 3. **环境变量**（见 §4.2）—— 唯一受支持的运行时开关面
+> 2. **环境变量**（见 §4.2）—— 唯一受支持的运行时开关面
+> 3. `benchmarks/drivers/*_h20.py` 里的 `build_llm()` 与 `ssh_config()`
+>    （⚠️ **2026-12-08**：原先的第二处是根目录的 `test_nvidia_*.py`，那些脚本随旧内层循环
+>    **物理删除**；现在真机驱动从 `benchmarks/drivers/` 里读同一份 `config.yaml`）
 >
 > 下面这份结构只是这些默认值的**可读索引**（与仓库根目录 `config.example.yaml` 顶部那段
 > 说明同一个口径）。`config.yaml` 已被 `.gitignore` 覆盖：它含真实 SSH 主机与 LLM 端点，
@@ -494,14 +493,16 @@ hardware_presets:
 | `OPERATOR_AGENT_LOG_DIR` | 日志目录。取 `off`/`none`/`0`/`false` 时**完全不落文件**，只透传标准输出 | `<repo>/logs` |
 | `OPERATOR_AGENT_LOG_KEEP` | 自动清理保留最近多少个日志。做长周期实验时默认值会把你还要复查的现场删掉 | `10` |
 
-> 这三个「关闭 / 改址」开关（`KERNEL_DB`、`OUTPUT_DIR`、`LOG_DIR`）存在的理由是同一件事：
-> Conductor 无条件走落盘路径，所以**跑一次测试就会往仓库里灌一批产物、并顺带把真实实验
-> 现场轮掉**。单元测试靠它们保持仓库无副作用。
+> 这几个「关闭 / 改址」开关（`KERNEL_DB`、`FAILURE_DB`、`OUTPUT_DIR`、`LOG_DIR`）
+> 存在的理由是同一件事：运行期无条件走落盘路径，所以**跑一次测试就会往仓库里灌一批产物**。
+> 单元测试靠它们保持仓库无副作用。
+> ⚠️ **2026-12-08**：`LOG_DIR` / `LOG_KEEP` 的产品面消费者随 `agent_logger.py` 退役
+> （见 4.5）；`KERNEL_DB` / `FAILURE_DB` / `FAILURE_GATE` / `OUTPUT_DIR` 仍有包内消费者
+> （`core/kernel_db.py`、`core/artifact_store.py`）。
 
-> ⚠️ **`kernel_db=None` 不等于「没有经验库」**。`Conductor.__init__` 写的是
-> `kernel_db if kernel_db is not None else KernelDatabase()`（`conductor.py`），
-> 所以传 `None` 拿到的是**默认那个真库**；`KernelDatabase(jsonl_path=None)` 同理，
-> 会落回 `<repo>/output/kernel_db.jsonl`。实测：
+> ⚠️ **`kernel_db=None` 不等于「没有经验库」**。`KernelDatabase` 的落点是
+> `jsonl_path or os.environ.get("OPERATOR_AGENT_KERNEL_DB") or <repo>/output/kernel_db.jsonl`，
+> 所以传 `None` 拿到的是**默认那个真库**。实测：
 >
 > ```text
 > KernelDatabase(jsonl_path="off")._jsonl   -> None                                  # 真的关掉
@@ -515,7 +516,7 @@ hardware_presets:
 
 `SSHExecutor(persistent=True, timeout=60)` 显式启用常驻会话（默认关闭）。每次 RPC 的
 锁等待、JSON 编码、发送与等响应共用一条截止时间；不含 payload 构造/部署/启动握手。
-超时/EOF/错位是 `transport_outcome=outcome_unknown`，不当候选数值失败；Conductor 停止
+超时/EOF/错位是 `transport_outcome=outcome_unknown`，不当候选数值失败；判定层停止
 后续候选/性能请求并 HOLD，不自动重试。失效会话不能自动新建。
 
 调用者在 `finally` 中执行 `backend.close(grace=10)`，检查返回的 `quiescent is True`。
@@ -525,8 +526,12 @@ hardware_presets:
 
 ### 4.3 Conductor 参数
 
+> ⚠️ **2026-12-08**：`Conductor` 随 `operator_agent/app/conductor.py` **物理删除**，
+> 包根不再导出它 —— `from operator_agent import Conductor` 会抛 `ImportError`。
+> 下面这份签名表**只作历史记录**，不是现行接口。
+
 ```python
-Conductor(
+Conductor(                          # ← 已退役
     backend=None,                # 验证后端（MockGPU 或 RemoteExecutor）
     kernel_db=None,              # 算子知识库 —— ⚠️ None = 用**默认那个库**, 不是空库 (见 4.2 的 ⚠️)
     llm=None,                    # LLM 客户端
@@ -535,6 +540,13 @@ Conductor(
     failure_db=None,             # 失败案例数据库
 )
 ```
+
+**现行入口的参数**在宿主路径那三个工具上（`prepare` / `verify` / `status`）：
+声明字段是**闭合词汇**（`operator` / `precision` / `dsl` / `hardware` / `shapes` /
+`min_speedup` / `required_caps` / `framework` / `notes` / `request`），
+`verify` 另接 `candidate_origin`（只归因，不进判据）、`stop_after`（L1/L2/L3）与
+`verification_purpose`（`explore` / `final`）。**不许出现**能放宽判据的构造参数
+（`max_error` / `skip_anticheat` / `kernel_db` 这类）—— 出现了就是 `forbidden_parameter`。
 
 ### 4.4 LLMClient 参数
 
@@ -551,14 +563,14 @@ LLMClient(
 
 ### 4.5 日志自动清理配置
 
-日志自动清理在 [agent_logger.py](../operator_agent/generate/agent_logger.py#L188) 中配置：
+> ⚠️ **2026-12-08**：旧内层循环退役，`operator_agent/generate/agent_logger.py` 随它删除 ——
+> 那一段清理逻辑原来住在它的 `cleanup_old_logs()` 里。**包内已无任何模块读
+> `OPERATOR_AGENT_LOG_DIR` / `OPERATOR_AGENT_LOG_KEEP`**（这两个变量的消费者就是
+> `agent_logger.py`）：它们现在只影响测试与基准 harness 的环境，**不再有产品面行为**。
+> 留痕落在**运行目录**（`verify-N.log` / `verify-N/`），由宿主自己保留。
+> 这条记在[退役记录](architecture/legacy-loop-retirement-20261208.md) §8.3 的覆盖缺口里。
 
-```python
-def cleanup_old_logs(log_dir=None, keep_count=10):
-    """清理旧日志，只保留最新的 keep_count 个"""
-```
-
-**默认行为**：每次创建新日志时自动清理，只保留最新的 10 个日志文件。
+**历史行为**（`agent_logger.py` 还在时）：每次创建新日志时自动清理，只保留最新的 10 个日志文件。
 保留个数可用 `OPERATOR_AGENT_LOG_KEEP` 放宽 —— 做长周期实验时默认值会把你还要复查的现场删掉。
 只想把输出透传到控制台、完全不落文件时，设 `OPERATOR_AGENT_LOG_DIR=off`（见 4.2）。
 
@@ -680,18 +692,30 @@ AND 判据在同一窗上的第二个读数发布成 `and_form_*`，日志与 `m
 
 **问题**：GFLOPS 未达到目标
 
+> ⚠️ **2026-12-08**：`max_optimize_rounds` / SearchAgent 这套「自己再优化几轮」随旧内层循环退役，
+> 判定层**不再有内层搜索臂**。
+
 **解决方案**：
 1. 降低 `target_gflops` 参数
-2. 增加 `max_optimize_rounds` 参数
-3. 使用 SearchAgent 进行多轮优化
+2. 读回包里的**两格**：`route`（处方）与 `eligibility`（五位资格）——
+   当处方说「去搜索」而资格说这个数不能驱动任何后果时，`conflict.action = hold_for_measurement`，
+   此时**不要**照着 `route` 走
+3. 优化配方（tiling / hints）由**宿主侧**的搜索负责，本仓只做判定与留痕
 
 ### 5.6 日志文件过多
 
-**问题**：logs/ 目录下日志文件过多
+> ⚠️ **2026-12-08**：旧内层循环退役，`operator_agent/generate/agent_logger.py` 随它删除 ——
+> `logs/` 目录的写入与「只保留最新 10 个」的自动清理**已无产品面实现**
+> （`from operator_agent import cleanup_old_logs` 会抛 `ImportError`）。
 
-**解决方案**：
+**现状**：判定层的进度输出落在**运行目录**（`verify-N.log`），明细在 `verify-N/`。
+留痕保留多久由**宿主**决定，本仓不再替它清。
+
+**历史做法**（`agent_logger.py` 还在时）：
+
 - 系统会自动清理，只保留最新 10 个日志文件
 - 可手动调用清理函数：
+
   ```python
   from operator_agent import cleanup_old_logs
   deleted = cleanup_old_logs(keep_count=10)
@@ -740,6 +764,11 @@ output/matmul/nvidia_gpu/20260726_203150_af206fdd/
 
 ## 6. 验证链路上的门与判决档位
 
+> ⚠️ **2026-12-08**：本章讲的是**判定层**的门与档位 —— 这部分**全部还在**。
+> 但表里「本轮怎么办」那一列原先描述的是旧内层循环的处置动作（Fixer 修代码、SearchAgent
+> 换配方、重试与告警）—— 那些动作**随旧内层循环退役**。现在**判定层只判、不处置**：
+> 处置是**宿主**的事（回包里的 `route` 与 `eligibility` 两格是给宿主读的）。
+
 本章讲的是「**为什么一个通过了的核没有生效 / 没有被记住**」。v0.6.0 起链路上多了几道门，
 它们的存在理由都是同一个：早期版本里 verifier 算出来的东西（污染标记、性能档位、失败类别）
 被下游直接当成可信信号用了，而其中一些读数在真机上被证明是错的。
@@ -761,17 +790,24 @@ output/matmul/nvidia_gpu/20260726_203150_af206fdd/
 
 一句话规则：**「通过了」不等于「测准了」，「测准了」不等于「值得被记住」。**
 
+> ⚠️ **2026-12-08**：表里「可以驱动」那一列的**处置动作**原先由旧内层循环执行
+> （Fixer 修代码、SearchAgent 换配方、重试与告警）。那些执行器**已随旧内层循环退役** ——
+> 现在判定层**只判、不处置**，这些动作是**宿主**可以采取的，而「能不能采取」由本表说了算。
+> 信号本身的资格语义（哪一档能驱动哪一类决定）**一条没变**，那部分仍由判定层强制。
+
 ### 6.2 接口契约门（在 L1 里、动 GPU 之前）
 
 调用方固定以 `kernel(**输入)` 的**全关键字**方式调用核函数。这条契约以前只写在实现里没写下来，
-违反它的代价是一整轮 Fixer（真实案例：attention 连烧 3 轮在
+违反它的代价是一整轮修复（真实案例：attention 连烧 3 轮在
 `TypeError: kernel() got an unexpected keyword argument 'causal'`）。
 
 现在它在 [`interface_contract.py`](../operator_agent/core/interface_contract.py) 里被静态检查，
 调用点是 `verifier._verify_compile`（即 L1，不占 GPU）。
 
 **生成之前也说一遍**（2026-09-29）：同一个模块的 `broadcast_calling_convention()` 会把「本次实际
-会传入的输入名」作为一节放进 Coder 的 prompt，四条生成路径（Plan 采样 + 三份 legacy 模板）都带。
+会传入的输入名」作为一节放进生成上下文。⚠️ **2026-12-08**：原先那四条生成路径
+（Plan 采样 + 三份 legacy 模板）随旧内层循环退役；现在这条路是
+`generate/generation_context.py` → `generate/host_context.py`，**宿主路径**的上下文材料里带着它。
 在此之前 prompt 里唯一的签名是 Planner 按算子类型猜出来的 `def kernel(A, B)`，而真机读数是
 **16 轮里 4 轮被这道门拦下**（[`docs/research/48`](research/48-端到端成功率量具.md) §六B、
 [`docs/research/41`](research/41-核函数接口契约静态检查.md) §七）。任务没带输入名时这段仍然会写，
@@ -780,11 +816,14 @@ output/matmul/nvidia_gpu/20260726_203150_af206fdd/
 **你会看到什么**：一段处方式说明，含「本次会传入的输入名 / `kernel()` 声明的参数 /
 具体哪几项不匹配 / 改法 / `def kernel` 的行号」。
 
-**修的那一轮也只改这一行**（2026-09-29）：Fixer 的修复取向以前只按级别分（L2 允许退回保守写法 /
+**修的那一轮也只改这一行**（2026-09-29）：修复取向以前只按级别分（L2 允许退回保守写法 /
 L1 就地修一处误用），而这一类失败虽然落在 L1，却是 L1 里唯一不看代码内容的一道 —— 取向现在由
 负样本库那一个分类器归类后单独成一路：只改 `def kernel` 的参数名，函数体、`BLOCK_*` 取值与已应用
 的优化配方一律不动。为什么不反过来改输入名：远端固定 `kernel(**输入)`，输入名是任务给的。
 见 [`docs/research/55`](research/55-算子agent新论文一手核验与吸纳.md) §3.3。
+
+> ⚠️ **2026-12-08**：执行修复的那个执行器（旧内层循环里的 Fixer）**已退役**。
+> 上面这条说的是**分类器给出的取向**仍然有效 —— 宿主拿到 `route` 时读到的就是它。
 
 > 同一个分类器在 2026-09-30 又分出**第四路**：L2 报「本级判不出」（参考自己没有可比元素）时，
 > 取向不再是「退回保守写法」而是「本轮不改你的核」，且这一轮不进负样本库、不产 Reflexion
@@ -856,7 +895,7 @@ AMBIGUOUS   没有可比值，或档位是 uninformative（带宽比信号本身
 每轮的记录里带着**那次判决真正用过的那条带宽**（`l3_improvement_band`；没用过带宽的那两支记
 `null`，与「这一轮没走到判决」的键缺席分开）。跨轮读它时把「带宽换了」拆成两种归因：档位也换了
 且值对得上表 ⇒ 那是**测量变差**（`measurement_validity` 已另有一格记着）；档位没换而值变了 ⇒
-那才是**规格漂移**（`NOISE_BAND` 被改过，现场通常是续跑跨过了一次代码改动）。conductor 只在后
+那才是**规格漂移**（`NOISE_BAND` 被改过，现场通常是续跑跨过了一次代码改动）。判定层只在后
 两者印一行 `[Band]`，端到端报表有【改善判据那条带宽】一栏 —— **只观测，不改判决**。
 
 **roofline 收敛出口**：绑定轴上的达成率 ≥ `90%` 时判定「已经贴着上界」，直接停止继续换配方
@@ -915,8 +954,12 @@ AMBIGUOUS   没有可比值，或档位是 uninformative（带宽比信号本身
   核被判为通过），而且它对 L2 失败本来就无效（见 5.4）。
 
 ⚠️ 类别门只管**从文件重放回来**的记录（复发门同理），所以「本级判不出」这一类在写的一侧也被
-挡掉：`conductor._record_failure` 直接 return、循环里那一次 `produce_reflexion()` 不发起。
+挡掉（写侧直接 return、不产 Reflexion）。
 不挡写的一侧会造出两个读者拿到相反处理 —— 同一次运行里新产生的那条照样被检索回 prompt。
+
+> ⚠️ **2026-12-08**：上面那句「`conductor._record_failure` 直接 return」描述的是**已退役**的
+> 内层循环 —— 那个方法随 `conductor.py` 删除了。现在写侧由判定层与负样本库负责，
+> 宿主拿到的是 `route` / `notes` 两格。
 
 运行结束时会打一行账：`[FailureDB] … 本次被复发门挡住 N 条·被类别门挡住 M 条·参考侧判不出 K 轮 (没入库)`。
 
@@ -966,7 +1009,13 @@ AMBIGUOUS   没有可比值，或档位是 uninformative（带宽比信号本身
 
 ## 7. 生成与修复质量评测
 
-生成、修复和优化提示词共用版本化规约。DSH 的 `operator_repair` 会把与当前源码及失败反馈绑定的结构化诊断交给 Fixer，并阻止源码或 AST 未变化的重复验证；完整 L2 套件结果独立于编译与性能状态返回。
+> ⚠️ **2026-12-08**：DSH 的 `operator_repair` 随旧内层循环退役（工具面已删除它）。
+> 修复策略那条臂（「内层修复带不带诊断」）测的正是被退役之物 —— 所以
+> `benchmarks/experiments/misc/operator_quality.py` 的 `--paired` 与 `--initial-source`
+> 两个模式、`--strategy` 一并删除，**现在只剩一条臂：生成一次、判一次**。
+> `--portfolio` 保留：它要三个显式生成槽位，`repair_calls=0`，本来就没碰内层循环。
+
+生成、修复和优化提示词共用版本化规约。完整 L2 套件结果独立于编译与性能状态返回。
 
 固定对照入口为 `python3 benchmarks/experiments/misc/operator_quality.py`，默认只输出 10 个任务的冻结计划，不调用模型或设备。`--replay` 验证 CPU 回放接线，`--execute` 显式执行已冻结的 SSH/模型计划，`--compare` 比较任务与预算一致的报告。当前评测范围为完整 L2，性能标记为未测量。命令、预算、报告字段和边界见[算子生成与修复质量闭环](design/operator-quality-improvement.md)。
 
@@ -976,14 +1025,24 @@ AMBIGUOUS   没有可比值，或档位是 uninformative（带宽比信号本身
 
 ## 附录：核心模块参考
 
-### A.1 Agent 模块
+### A.1 生成侧模块
 
-| Agent | 职责 | 文件 |
-|-------|------|------|
-| DesignerAgent | 生成设计草图（算法选择、tiling策略） | [agents.py](../operator_agent/generate/agents.py) |
-| CoderAgent | 根据 Sketch 生成代码 | [agents.py](../operator_agent/generate/agents.py) |
-| SearchAgent | 分析性能瓶颈并优化 | [agents.py](../operator_agent/generate/agents.py) |
-| FixerAgent | 修复代码错误 | [fixer.py](../operator_agent/generate/fixer.py) |
+> **2026-12-08**：旧内层循环退役。原表里的 `DesignerAgent` / `CoderAgent` /
+> `SearchAgent` / `FixerAgent` 四个 agent 与它们所在的 `generate/agents.py`、
+> `generate/fixer.py` 一并删除 —— **现在没有「内层 agent」这个形态**。
+> 生成侧的活模块是下面这些（宿主路径真在用的）：
+
+| 模块 | 职责 |
+|-------|------|
+| `generate/single_candidate_coder.py` | 单候选生成（一次调用、无修复、无备选） |
+| `generate/host_context.py` | 宿主路径的上下文材料（模板原文 + 领域规则 + 契约事实） |
+| `generate/generation_spec.py` / `generation_context.py` | 共享的生成规范与上下文校验 |
+| `generate/prompt_manager.py` | 模板渲染与技能注入 |
+| `generate/repair_diagnoser.py` / `optimize_diagnoser.py` / `bounded_repair.py` | 失败诊断、优化诊断、有界修复 |
+| `generate/search_objective.py` | 目标函数与快照口径 |
+
+退役的完整清单与覆盖缺口见
+[旧内层循环退役记录](architecture/legacy-loop-retirement-20261208.md)。
 
 ### A.2 验证等级
 
@@ -1005,6 +1064,10 @@ AMBIGUOUS   没有可比值，或档位是 uninformative（带宽比信号本身
 
 ### A.3 路由策略
 
+> ⚠️ **2026-12-08**：路由的**生产者是 `Router`**，随旧内层循环退役 —— 下表是**历史口径**，
+> 现在**没有任何代码产出这些路由类型**。`RouteType` 枚举本身**保留**（包根导出 = 公开 API），
+> 但它是**只读的历史词汇**，不是现行决策表。
+
 | 条件 | 路由类型 |
 |------|---------|
 | 融合算子 / 高复杂度 | AGENT_GENERATION |
@@ -1016,5 +1079,8 @@ AMBIGUOUS   没有可比值，或档位是 uninformative（带宽比信号本身
 ---
 
 **文档版本**: v0.6.0+  
-**最后更新**: 2026-09-28（补第 6 章「验证链路上的门与判决档位」、4.2 的运行期开关、5.9 排查表；
+**最后更新**: 2026-12-08（旧内层循环物理删除后同步：§1.2/§1.3 架构图、§2.2/§2.3 目录与脚本、
+§3.1 样例、§3.3 留痕、§4.2/§4.3/§4.5、§7、附录 A.1/A.3 —— 删掉的是**指向已删文件的事实**，
+不是历史记录）  
+**上一次更新**: 2026-09-28（补第 6 章「验证链路上的门与判决档位」、4.2 的运行期开关、5.9 排查表；
 这三块对应的是 v0.6.0 之后 `research/agent-design-2026` 分支引入的机制，此前手册停留在 v0.5.0）

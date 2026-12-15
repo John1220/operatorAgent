@@ -24,7 +24,6 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from operator_agent.execute import mock_gpu as mock_gpu_module  # noqa: E402
-from operator_agent.app.conductor import Conductor  # noqa: E402
 from operator_agent.execute.exec_guard import (  # noqa: E402
     STATUS_OK, GuardRefusal, GuardResult, Limits,
 )
@@ -32,6 +31,8 @@ from operator_agent.core.kernel_db import failure_class_of  # noqa: E402
 from operator_agent.execute.mock_gpu import MockGPU, TRITON_COMPILE_IMPORTS  # noqa: E402
 from operator_agent.execute.remote_executor import LocalExecutor  # noqa: E402
 from operator_agent.decide.verifier import Verifier  # noqa: E402
+from operator_agent.execute.exec_guard import COMPILE_LIMITS, MODE_COMPILE, MODE_RUN, limits_for
+import importlib.util
 
 HANG = "while True:\n    pass\n"
 OK_CODE = "def kernel(**kwargs):\n    return 1\n"
@@ -103,52 +104,6 @@ class TestTheCompileContractIsUnchanged(unittest.TestCase):
         self.assertEqual(TRITON_COMPILE_IMPORTS, called.call_args.kwargs.get("imports"))
 
 
-class TestTheLimitsChainReachesTheGuard(unittest.TestCase):
-    """阶段级上限的**消费端**：把墙钟压到 400ms，看悬挂候选多久被拦下
-
-    这条链是「调用方 → 后端 → `exec_guard`」。钉行为而不是钉字段：`limits_for` 的两个
-    默认值不同（编译那一档要装得下子进程自己的 import），所以「传进去了」必须能看见。
-    """
-
-    def test_mock_gpu_passes_its_compile_limits(self):
-        gpu = MockGPU(compile_limits=Limits(wall_ms=400))
-        started = time.time()
-        with self.assertRaises(GuardRefusal) as caught:
-            gpu.compile(HANG)
-        wall = time.time() - started
-        self.assertEqual("timeout", caught.exception.status)
-        self.assertEqual("wall", caught.exception.kind)
-        self.assertLess(wall, 10.0, "上限没传到执行器：它按默认值跑（或干脆没超时）")
-
-    def test_local_executor_passes_its_compile_limits(self):
-        local = LocalExecutor(compile_limits=Limits(wall_ms=400))
-        started = time.time()
-        with self.assertRaises(GuardRefusal) as caught:
-            local.compile(HANG)
-        self.assertEqual("timeout", caught.exception.status)
-        self.assertLess(time.time() - started, 10.0)
-
-    def test_the_conductor_hands_its_limits_to_the_backend_it_builds(self):
-        compile_limits, exec_limits = Limits(wall_ms=1234), Limits(wall_ms=5678)
-        conductor = Conductor(compile_limits=compile_limits, execution_limits=exec_limits)
-        self.assertIs(compile_limits, conductor.backend.compile_limits)
-        self.assertIs(exec_limits, conductor.backend.exec_limits)
-
-    def test_an_injected_backend_keeps_its_own_policy(self):
-        """注入后端时策略属于那个后端：Conductor 再塞一份就会出现两个地方改同一个数"""
-        injected = MockGPU()
-        conductor = Conductor(backend=injected, compile_limits=Limits(wall_ms=1234))
-        self.assertIsNone(injected.compile_limits)
-        self.assertIs(injected, conductor.backend)
-
-    def test_no_limits_means_the_module_default(self):
-        """`None` 不是「没有上限」：默认值在 `exec_guard` 里只有一处"""
-        from operator_agent.execute.exec_guard import (COMPILE_LIMITS, MODE_COMPILE,
-                                               MODE_RUN, limits_for)
-        self.assertIsNone(MockGPU().compile_limits)
-        self.assertEqual(MODE_RUN, "run")
-        self.assertEqual(MODE_COMPILE, "compile")
-        self.assertEqual(COMPILE_LIMITS.wall_ms, limits_for(MODE_COMPILE).wall_ms)
 
 
 class TestTheVerifierPublishesTheGuardVerdict(unittest.TestCase):

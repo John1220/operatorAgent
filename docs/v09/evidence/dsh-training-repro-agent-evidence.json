@@ -1,0 +1,2566 @@
+{
+  "agent": {
+    "candidates": [
+      {
+        "comparison": {
+          "test_repro.py::LinearDxRepro::test_control": {
+            "first_bad": null,
+            "matched_ratio": 1.0,
+            "max_abs": 0.0,
+            "n_bad": 0,
+            "n_compared": 24
+          },
+          "test_repro.py::LinearDxRepro::test_target": {
+            "first_bad": 31,
+            "matched_ratio": 0.888888888889,
+            "max_abs": 0.03887939453125,
+            "n_bad": 4,
+            "n_compared": 36
+          }
+        },
+        "patch": "<TEMP_DIR>/acceptance-final/session/training-repro/export/fixes/fix-d3e2cf9d49604327b87fa0a887540859.py",
+        "patch_sha256": "ea72850586c0b10825e612f750c90435a16bc3dba8f895aecec75be79a5a7fb4",
+        "reason_code": "fix_failing",
+        "verdict": "patch_fails"
+      },
+      {
+        "comparison": {
+          "test_repro.py::LinearDxRepro::test_control": {
+            "first_bad": null,
+            "matched_ratio": 1.0,
+            "max_abs": 0.0,
+            "n_bad": 0,
+            "n_compared": 24
+          },
+          "test_repro.py::LinearDxRepro::test_target": {
+            "first_bad": null,
+            "matched_ratio": 1.0,
+            "max_abs": 0.0,
+            "n_bad": 0,
+            "n_compared": 36
+          }
+        },
+        "patch": "<TEMP_DIR>/acceptance-final/session/training-repro/export/fixes/fix-1bc855749eab403fb0c6d52e26ace6d1.py",
+        "patch_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+        "reason_code": "ok",
+        "verdict": "reproduced"
+      }
+    ],
+    "delivery": "\n\n全部完成。结论与位置如下：\n\n## 根因\n`defect.py` 在 `dY` 行数不是 4 的倍数时把 `result[-1]` 整行**清零**，正好对应你看到的\"某些 batch 最后一行明显偏小\"。选样在 h20 卡 5 上确认：触发样本是 `sample-002`（6 行）和 `sample-004`（7 行），4 行 batch（000/001/003）不触发。正确的 dX 就是 `dY @ W`，不存在任何尾部行特殊处理。\n\n## 两次复验的数值证据（均为 h20 / cuda:5，fp16）\n\n| 候选 | 结果 | test_control (24 元素) | test_target (36 元素) |\n|---|---|---|---|\n| 你的 v1（末行 ×0.5） | ❌ `patch_fails` | n_bad=0, max_abs=0.0 | **n_bad=4, matched=88.9%, max_abs=0.0389, first_bad=31**（row-major 第 5 行，正是末行） |\n| 修复版 `return dY @ W` | ✅ `reproduced` | n_bad=0, max_abs=0.0 | **n_bad=0, matched=100%, max_abs=0.0** |\n\n修复版回执：缺陷版每轮 `gate_failure`、对照通过、修复版 2 个用例重复 2 轮全过，各轮 impl/reference 哈希与绑定清单一致。\n\n## 产物位置\n- **补丁（修复版）**：`…/acceptance-final/session/training-repro/export/fixes/fix-1bc855749eab403fb0c6d52e26ace6d1.py`\n  ```python\n  def kernel(dY, W):\n      return dY @ W\n  ```\n  （sha256 `d45886d3…c8556c`；你 v1 的失败记录也留档在 `fixes/fix-d3e2cf9d…py`）\n- **回归包**：`…/training-repro/export/tool-calls/516dd97dd4954800be786c7c6a2b8390/training-repro-export/`（含 target.npz / control.npz、snapshot.json、test_repro.py、evaluator.json 等；可独立复验：`python -m operator_agent.repro.evaluate --case <该目录> --fix <修复版>`）\n- **回执**：\n  - 选样证据：`…/training-repro/select/selection.json`（triggered/对照判定）\n  - 导出自检回执：`…/export/tool-calls/516dd97d…/training-repro-export/training-repro-receipt.json`\n  - 最终复验回执：`…/export/tool-calls/1bc85574…/verification-receipt.json`（失败那轮在 `…/export/tool-calls/d3e2cf9d…/verification-receipt.json`）\n\n## 额度\n候选额度 2/3，总时限内完成，剩余 1 个候选未用。修复本身已按同一把尺子（坏点数/最大偏差/首个坏点）验证通过；你预留的那组封着的额外输入由独立终评在会话外核对，这里不再占用额度。",
+    "export": {
+      "artifact_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/516dd97dd4954800be786c7c6a2b8390/training-repro-export",
+      "call_site": "model.layers.1.down_proj.backward",
+      "case_id": "h20-agent-visible",
+      "case_sha256": "7184da7ed135efb13aa938a196c49050715da60d358ec9d7b1e1e118a57b6ef3",
+      "device": "cuda",
+      "evidence": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/516dd97dd4954800be786c7c6a2b8390/training-repro-export/training-repro-receipt.json",
+      "invocation_id": "516dd97dd4954800be786c7c6a2b8390",
+      "ok": true,
+      "origin": "captured",
+      "run_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export",
+      "self_check": "passed",
+      "tool_call_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/516dd97dd4954800be786c7c6a2b8390"
+    },
+    "export_receipt": {
+      "backend": "ssh",
+      "case_sha256": "7184da7ed135efb13aa938a196c49050715da60d358ec9d7b1e1e118a57b6ef3",
+      "gpu": "5",
+      "gpu_choice": "explicit",
+      "host": "h20",
+      "schema": "training-repro-export-v1",
+      "self_check": {
+        "reasons": [
+          "缺陷版 2 轮：目标用例均为 gate_failure、对照通过、来源哈希一致"
+        ],
+        "runs": [
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 24,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    4,
+                    6
+                  ],
+                  "total": 24
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": 31,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 0.888888888889,
+                  "max_abs": 0.0777587890625,
+                  "n_bad": 4,
+                  "n_compared": 36,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    6,
+                    6
+                  ],
+                  "total": 36
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "<REMOTE_TEMP_DIR_5>",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+              "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+            },
+            "reason": "",
+            "repeat": 0,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.667259,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.007474,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "gate_failure",
+                "message": "repro_gate.ReproMismatch: [repro-gate] {\"atol\": 0.01, \"first_bad\": 31, \"has_nonfinite\": false, \"label\": \"target\", \"matched_ratio\": 0.888888888889, \"max_abs\": 0.0777587890625, \"max_rel\": 0.9999998807907104, \"n_bad\": 4, \"n_compared\": 36, \"passed\": false, \"rtol\": 0.01, \"total\": 36}",
+                "outcome": "failed"
+              }
+            ],
+            "version": "defect"
+          },
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 24,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    4,
+                    6
+                  ],
+                  "total": 24
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": 31,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 0.888888888889,
+                  "max_abs": 0.0777587890625,
+                  "n_bad": 4,
+                  "n_compared": 36,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    6,
+                    6
+                  ],
+                  "total": 36
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "<REMOTE_TEMP_DIR_6>",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+              "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+            },
+            "reason": "",
+            "repeat": 1,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.689327,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.00757,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "gate_failure",
+                "message": "repro_gate.ReproMismatch: [repro-gate] {\"atol\": 0.01, \"first_bad\": 31, \"has_nonfinite\": false, \"label\": \"target\", \"matched_ratio\": 0.888888888889, \"max_abs\": 0.0777587890625, \"max_rel\": 0.9999998807907104, \"n_bad\": 4, \"n_compared\": 36, \"passed\": false, \"rtol\": 0.01, \"total\": 36}",
+                "outcome": "failed"
+              }
+            ],
+            "version": "defect"
+          }
+        ],
+        "status": "passed"
+      },
+      "snapshot": {
+        "batch_size": 6,
+        "call_site": "model.layers.1.down_proj.backward",
+        "case_id": "h20-agent-visible",
+        "device": "cuda",
+        "framework_version": "torch-2.13.0+cu130",
+        "inputs": {
+          "control": {
+            "path": "control.npz",
+            "sha256": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+            "tensors": {
+              "W": {
+                "dtype": "float16",
+                "shape": [
+                  4,
+                  6
+                ],
+                "stride": [
+                  6,
+                  1
+                ]
+              },
+              "dY": {
+                "dtype": "float16",
+                "shape": [
+                  4,
+                  4
+                ],
+                "stride": [
+                  4,
+                  1
+                ]
+              }
+            }
+          },
+          "target": {
+            "path": "target.npz",
+            "sha256": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+            "tensors": {
+              "W": {
+                "dtype": "float16",
+                "shape": [
+                  4,
+                  6
+                ],
+                "stride": [
+                  6,
+                  1
+                ]
+              },
+              "dY": {
+                "dtype": "float16",
+                "shape": [
+                  6,
+                  4
+                ],
+                "stride": [
+                  4,
+                  1
+                ]
+              }
+            }
+          }
+        },
+        "layer": "layers.1.down_proj",
+        "model": "demo-transformer",
+        "operator": "linear_dx",
+        "origin": "captured",
+        "param_name": "layers.1.down_proj.weight",
+        "precision": "fp16",
+        "rank": 0,
+        "sample_sha256": {
+          "control": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+          "target": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52"
+        },
+        "schema": "training-repro-frozen-snapshot-v1",
+        "stage": "backward",
+        "step": 1002
+      }
+    },
+    "native_tool_calls": [
+      "read",
+      "bash",
+      "read",
+      "bash"
+    ],
+    "refusals": [],
+    "selection": {
+      "backend": "ssh",
+      "case_id": "h20-agent-visible",
+      "control": "sample-000.npz",
+      "device": "cuda",
+      "evidence": "<TEMP_DIR>/acceptance-final/session/training-repro/select/selection.json",
+      "invocation_id": "0d70f691387a4d6aaca477173fcdc51a",
+      "matched": [
+        "sample-000.npz",
+        "sample-001.npz",
+        "sample-003.npz"
+      ],
+      "ok": true,
+      "origin": "captured",
+      "run_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/select",
+      "snapshot": "<TEMP_DIR>/acceptance-final/session/training-repro/select/snapshot.json",
+      "target": "sample-002.npz",
+      "tool_call_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/select/tool-calls/0d70f691387a4d6aaca477173fcdc51a",
+      "triggered": [
+        "sample-002.npz",
+        "sample-004.npz"
+      ]
+    },
+    "selection_receipt": {
+      "backend": "ssh",
+      "batch_size": 6,
+      "call_site": "model.layers.1.down_proj.backward",
+      "case_id": "h20-agent-visible",
+      "control": "sample-000.npz",
+      "device": "cuda",
+      "gpu": "5",
+      "gpu_choice": "explicit",
+      "host": "h20",
+      "matched": [
+        "sample-000.npz",
+        "sample-001.npz",
+        "sample-003.npz"
+      ],
+      "origin": "captured",
+      "rank": 0,
+      "sample_sha256": {
+        "control": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+        "target": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52"
+      },
+      "schema": "training-repro-selection-receipt-v1",
+      "selection_sha256": "e729fd6de62d792808277da5dde460654cf37fd2f767566a90da7f62de7dfeab",
+      "step": 1002,
+      "target": "sample-002.npz",
+      "triggered": [
+        "sample-002.npz",
+        "sample-004.npz"
+      ]
+    },
+    "verify": {
+      "artifact_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/516dd97dd4954800be786c7c6a2b8390/training-repro-export",
+      "backend": "ssh",
+      "case_id": "h20-agent-visible",
+      "comparison": {
+        "test_repro.py::LinearDxRepro::test_control": {
+          "first_bad": null,
+          "matched_ratio": 1.0,
+          "max_abs": 0.0,
+          "n_bad": 0,
+          "n_compared": 24
+        },
+        "test_repro.py::LinearDxRepro::test_target": {
+          "first_bad": null,
+          "matched_ratio": 1.0,
+          "max_abs": 0.0,
+          "n_bad": 0,
+          "n_compared": 36
+        }
+      },
+      "gpu": "5",
+      "host": "h20",
+      "invocation_id": "1bc855749eab403fb0c6d52e26ace6d1",
+      "ok": true,
+      "patch": "<TEMP_DIR>/acceptance-final/session/training-repro/export/fixes/fix-1bc855749eab403fb0c6d52e26ace6d1.py",
+      "patch_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+      "reason_code": "ok",
+      "reasons": [
+        "缺陷版 1 个目标用例每轮均为 gate_failure；对照 1 个通过；修复版 2 个用例每轮全过",
+        "各版本重复 2 轮结论一致；每轮比较记录的 impl/reference 哈希与绑定清单一致"
+      ],
+      "receipt": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/1bc855749eab403fb0c6d52e26ace6d1/verification-receipt.json",
+      "tool_call_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/1bc855749eab403fb0c6d52e26ace6d1",
+      "verdict": "reproduced"
+    },
+    "verify_receipt": {
+      "backend": "ssh",
+      "case_id": "h20-agent-visible",
+      "duration_s": 32.24,
+      "finished_at": 1796889662.35084,
+      "gate": {
+        "atol": 0.01,
+        "precision": "fp16",
+        "rho": 1.0,
+        "rtol": 0.01,
+        "task_max_error": null
+      },
+      "host": {
+        "gpu": "5",
+        "gpu_choice": "explicit",
+        "name": "h20",
+        "port": null,
+        "remote_python": "/usr/bin/python3",
+        "user": null
+      },
+      "identity": {
+        "case_sha256": "7184da7ed135efb13aa938a196c49050715da60d358ec9d7b1e1e118a57b6ef3",
+        "gate_sha256": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+        "inputs_sha256": {
+          "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+          "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52"
+        },
+        "reference": {
+          "path": "reference.py",
+          "sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc"
+        },
+        "runner_sha256": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+        "submission": {
+          "from": "case",
+          "path": "test_repro.py",
+          "sha256": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+        },
+        "test": {
+          "path": "test_repro.py",
+          "sha256": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+        },
+        "tolerance_sha256": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+        "versions": {
+          "defect": {
+            "env": [],
+            "path": "impl.py",
+            "sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8"
+          },
+          "fix": {
+            "env": [],
+            "path": "<eval-side>/fix-1bc855749eab403fb0c6d52e26ace6d1.py",
+            "sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c"
+          }
+        }
+      },
+      "reason_code": "ok",
+      "reasons": [
+        "缺陷版 1 个目标用例每轮均为 gate_failure；对照 1 个通过；修复版 2 个用例每轮全过",
+        "各版本重复 2 轮结论一致；每轮比较记录的 impl/reference 哈希与绑定清单一致"
+      ],
+      "runs": [
+        {
+          "calls": {
+            "test_repro.py::LinearDxRepro::test_control": [
+              {
+                "atol": 0.01,
+                "dtype": "torch.float16",
+                "first_bad": null,
+                "has_nonfinite": false,
+                "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                "inputs": {
+                  "W": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      6
+                    ]
+                  },
+                  "dY": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      4
+                    ]
+                  }
+                },
+                "kwargs": {},
+                "label": "control",
+                "matched_ratio": 1.0,
+                "max_abs": 0.0,
+                "n_bad": 0,
+                "n_compared": 24,
+                "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                "rtol": 0.01,
+                "shape": [
+                  4,
+                  6
+                ],
+                "total": 24
+              }
+            ],
+            "test_repro.py::LinearDxRepro::test_target": [
+              {
+                "atol": 0.01,
+                "dtype": "torch.float16",
+                "first_bad": 31,
+                "has_nonfinite": false,
+                "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                "inputs": {
+                  "W": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      6
+                    ]
+                  },
+                  "dY": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      6,
+                      4
+                    ]
+                  }
+                },
+                "kwargs": {},
+                "label": "target",
+                "matched_ratio": 0.888888888889,
+                "max_abs": 0.0777587890625,
+                "n_bad": 4,
+                "n_compared": 36,
+                "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                "rtol": 0.01,
+                "shape": [
+                  6,
+                  6
+                ],
+                "total": 36
+              }
+            ]
+          },
+          "env": {
+            "cuda_device": {
+              "index": 0,
+              "name": "NVIDIA H20",
+              "runtime": "13.0",
+              "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+            },
+            "numpy": "2.2.6",
+            "python": "3.10.12",
+            "torch": "2.13.0+cu130",
+            "triton": "3.7.1"
+          },
+          "identity": {
+            "host": "h20",
+            "remote_dir": "<REMOTE_TEMP_DIR_4>",
+            "remote_python": "/usr/bin/python3",
+            "scratch_removed": true
+          },
+          "manifest": {
+            "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+            "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+            "impl.py": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+            "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+            "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+            "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+            "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+            "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+            "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+          },
+          "reason": "",
+          "repeat": 0,
+          "status": "ok",
+          "tests": [
+            {
+              "duration": 1.717836,
+              "id": "test_repro.py::LinearDxRepro::test_control",
+              "kind": "passed",
+              "message": "",
+              "outcome": "passed"
+            },
+            {
+              "duration": 0.007205,
+              "id": "test_repro.py::LinearDxRepro::test_target",
+              "kind": "gate_failure",
+              "message": "repro_gate.ReproMismatch: [repro-gate] {\"atol\": 0.01, \"first_bad\": 31, \"has_nonfinite\": false, \"label\": \"target\", \"matched_ratio\": 0.888888888889, \"max_abs\": 0.0777587890625, \"max_rel\": 0.9999998807907104, \"n_bad\": 4, \"n_compared\": 36, \"passed\": false, \"rtol\": 0.01, \"total\": 36}",
+              "outcome": "failed"
+            }
+          ],
+          "version": "defect"
+        },
+        {
+          "calls": {
+            "test_repro.py::LinearDxRepro::test_control": [
+              {
+                "atol": 0.01,
+                "dtype": "torch.float16",
+                "first_bad": null,
+                "has_nonfinite": false,
+                "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                "inputs": {
+                  "W": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      6
+                    ]
+                  },
+                  "dY": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      4
+                    ]
+                  }
+                },
+                "kwargs": {},
+                "label": "control",
+                "matched_ratio": 1.0,
+                "max_abs": 0.0,
+                "n_bad": 0,
+                "n_compared": 24,
+                "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                "rtol": 0.01,
+                "shape": [
+                  4,
+                  6
+                ],
+                "total": 24
+              }
+            ],
+            "test_repro.py::LinearDxRepro::test_target": [
+              {
+                "atol": 0.01,
+                "dtype": "torch.float16",
+                "first_bad": 31,
+                "has_nonfinite": false,
+                "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                "inputs": {
+                  "W": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      6
+                    ]
+                  },
+                  "dY": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      6,
+                      4
+                    ]
+                  }
+                },
+                "kwargs": {},
+                "label": "target",
+                "matched_ratio": 0.888888888889,
+                "max_abs": 0.0777587890625,
+                "n_bad": 4,
+                "n_compared": 36,
+                "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                "rtol": 0.01,
+                "shape": [
+                  6,
+                  6
+                ],
+                "total": 36
+              }
+            ]
+          },
+          "env": {
+            "cuda_device": {
+              "index": 0,
+              "name": "NVIDIA H20",
+              "runtime": "13.0",
+              "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+            },
+            "numpy": "2.2.6",
+            "python": "3.10.12",
+            "torch": "2.13.0+cu130",
+            "triton": "3.7.1"
+          },
+          "identity": {
+            "host": "h20",
+            "remote_dir": "<REMOTE_TEMP_DIR_2>",
+            "remote_python": "/usr/bin/python3",
+            "scratch_removed": true
+          },
+          "manifest": {
+            "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+            "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+            "impl.py": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+            "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+            "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+            "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+            "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+            "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+            "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+          },
+          "reason": "",
+          "repeat": 1,
+          "status": "ok",
+          "tests": [
+            {
+              "duration": 1.79743,
+              "id": "test_repro.py::LinearDxRepro::test_control",
+              "kind": "passed",
+              "message": "",
+              "outcome": "passed"
+            },
+            {
+              "duration": 0.007552,
+              "id": "test_repro.py::LinearDxRepro::test_target",
+              "kind": "gate_failure",
+              "message": "repro_gate.ReproMismatch: [repro-gate] {\"atol\": 0.01, \"first_bad\": 31, \"has_nonfinite\": false, \"label\": \"target\", \"matched_ratio\": 0.888888888889, \"max_abs\": 0.0777587890625, \"max_rel\": 0.9999998807907104, \"n_bad\": 4, \"n_compared\": 36, \"passed\": false, \"rtol\": 0.01, \"total\": 36}",
+              "outcome": "failed"
+            }
+          ],
+          "version": "defect"
+        },
+        {
+          "calls": {
+            "test_repro.py::LinearDxRepro::test_control": [
+              {
+                "atol": 0.01,
+                "dtype": "torch.float16",
+                "first_bad": null,
+                "has_nonfinite": false,
+                "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                "inputs": {
+                  "W": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      6
+                    ]
+                  },
+                  "dY": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      4
+                    ]
+                  }
+                },
+                "kwargs": {},
+                "label": "control",
+                "matched_ratio": 1.0,
+                "max_abs": 0.0,
+                "n_bad": 0,
+                "n_compared": 24,
+                "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                "rtol": 0.01,
+                "shape": [
+                  4,
+                  6
+                ],
+                "total": 24
+              }
+            ],
+            "test_repro.py::LinearDxRepro::test_target": [
+              {
+                "atol": 0.01,
+                "dtype": "torch.float16",
+                "first_bad": null,
+                "has_nonfinite": false,
+                "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                "inputs": {
+                  "W": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      6
+                    ]
+                  },
+                  "dY": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      6,
+                      4
+                    ]
+                  }
+                },
+                "kwargs": {},
+                "label": "target",
+                "matched_ratio": 1.0,
+                "max_abs": 0.0,
+                "n_bad": 0,
+                "n_compared": 36,
+                "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                "rtol": 0.01,
+                "shape": [
+                  6,
+                  6
+                ],
+                "total": 36
+              }
+            ]
+          },
+          "env": {
+            "cuda_device": {
+              "index": 0,
+              "name": "NVIDIA H20",
+              "runtime": "13.0",
+              "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+            },
+            "numpy": "2.2.6",
+            "python": "3.10.12",
+            "torch": "2.13.0+cu130",
+            "triton": "3.7.1"
+          },
+          "identity": {
+            "host": "h20",
+            "remote_dir": "<REMOTE_TEMP_DIR_1>",
+            "remote_python": "/usr/bin/python3",
+            "scratch_removed": true
+          },
+          "manifest": {
+            "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+            "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+            "impl.py": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+            "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+            "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+            "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+            "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+            "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+            "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+          },
+          "reason": "",
+          "repeat": 0,
+          "status": "ok",
+          "tests": [
+            {
+              "duration": 1.667932,
+              "id": "test_repro.py::LinearDxRepro::test_control",
+              "kind": "passed",
+              "message": "",
+              "outcome": "passed"
+            },
+            {
+              "duration": 0.002094,
+              "id": "test_repro.py::LinearDxRepro::test_target",
+              "kind": "passed",
+              "message": "",
+              "outcome": "passed"
+            }
+          ],
+          "version": "fix"
+        },
+        {
+          "calls": {
+            "test_repro.py::LinearDxRepro::test_control": [
+              {
+                "atol": 0.01,
+                "dtype": "torch.float16",
+                "first_bad": null,
+                "has_nonfinite": false,
+                "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                "inputs": {
+                  "W": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      6
+                    ]
+                  },
+                  "dY": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      4
+                    ]
+                  }
+                },
+                "kwargs": {},
+                "label": "control",
+                "matched_ratio": 1.0,
+                "max_abs": 0.0,
+                "n_bad": 0,
+                "n_compared": 24,
+                "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                "rtol": 0.01,
+                "shape": [
+                  4,
+                  6
+                ],
+                "total": 24
+              }
+            ],
+            "test_repro.py::LinearDxRepro::test_target": [
+              {
+                "atol": 0.01,
+                "dtype": "torch.float16",
+                "first_bad": null,
+                "has_nonfinite": false,
+                "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                "inputs": {
+                  "W": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      4,
+                      6
+                    ]
+                  },
+                  "dY": {
+                    "dtype": "torch.float16",
+                    "shape": [
+                      6,
+                      4
+                    ]
+                  }
+                },
+                "kwargs": {},
+                "label": "target",
+                "matched_ratio": 1.0,
+                "max_abs": 0.0,
+                "n_bad": 0,
+                "n_compared": 36,
+                "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                "rtol": 0.01,
+                "shape": [
+                  6,
+                  6
+                ],
+                "total": 36
+              }
+            ]
+          },
+          "env": {
+            "cuda_device": {
+              "index": 0,
+              "name": "NVIDIA H20",
+              "runtime": "13.0",
+              "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+            },
+            "numpy": "2.2.6",
+            "python": "3.10.12",
+            "torch": "2.13.0+cu130",
+            "triton": "3.7.1"
+          },
+          "identity": {
+            "host": "h20",
+            "remote_dir": "<REMOTE_TEMP_DIR_3>",
+            "remote_python": "/usr/bin/python3",
+            "scratch_removed": true
+          },
+          "manifest": {
+            "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+            "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+            "impl.py": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+            "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+            "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+            "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+            "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+            "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+            "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+          },
+          "reason": "",
+          "repeat": 1,
+          "status": "ok",
+          "tests": [
+            {
+              "duration": 1.88549,
+              "id": "test_repro.py::LinearDxRepro::test_control",
+              "kind": "passed",
+              "message": "",
+              "outcome": "passed"
+            },
+            {
+              "duration": 0.002163,
+              "id": "test_repro.py::LinearDxRepro::test_target",
+              "kind": "passed",
+              "message": "",
+              "outcome": "passed"
+            }
+          ],
+          "version": "fix"
+        }
+      ],
+      "schema": "repro-eval-receipt-v1",
+      "started_at": 1796889630.1108081,
+      "static": [],
+      "verdict": "reproduced"
+    }
+  },
+  "artifacts": {
+    "artifact_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/516dd97dd4954800be786c7c6a2b8390/training-repro-export",
+    "final_receipt": "<TEMP_DIR>/acceptance-final/session/training-repro/export/final-receipt.json",
+    "patch": "<TEMP_DIR>/acceptance-final/session/training-repro/export/fixes/fix-1bc855749eab403fb0c6d52e26ace6d1.py",
+    "receipt": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/1bc855749eab403fb0c6d52e26ace6d1/verification-receipt.json"
+  },
+  "budget": {
+    "max_candidates": 3,
+    "task_timeout": 1800.0
+  },
+  "chain": {
+    "breaks": [],
+    "candidate_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+    "export_case_sha256": "7184da7ed135efb13aa938a196c49050715da60d358ec9d7b1e1e118a57b6ef3",
+    "held_out_case_sha256": "739899fb61c41dcd49747b04661afed4091c9203199c355b2e0008a20a759228",
+    "ok": true
+  },
+  "final": {
+    "accepted": true,
+    "artifacts": {
+      "held_out_receipt": "<TEMP_DIR>/acceptance-final/held-out-evaluation.json",
+      "package": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/516dd97dd4954800be786c7c6a2b8390/training-repro-export",
+      "patch": "<TEMP_DIR>/acceptance-final/session/training-repro/export/fixes/fix-1bc855749eab403fb0c6d52e26ace6d1.py",
+      "visible_receipt": "<TEMP_DIR>/acceptance-final/visible-evaluation.json"
+    },
+    "candidate": {
+      "artifact_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export/tool-calls/516dd97dd4954800be786c7c6a2b8390/training-repro-export",
+      "case_id": "h20-agent-visible",
+      "invocation": "1bc855749eab403fb0c6d52e26ace6d1",
+      "job_id": "1bc855749eab403fb0c6d52e26ace6d1",
+      "patch": "<TEMP_DIR>/acceptance-final/session/training-repro/export/fixes/fix-1bc855749eab403fb0c6d52e26ace6d1.py",
+      "sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+      "verdict": "reproduced"
+    },
+    "decided_at": 1796889755.8621912,
+    "error": "",
+    "reason": "training_repro_verified",
+    "reasons": [
+      "可见回归包与预留的额外输入都判 reproduced，且判的是账本里提交的那份候选"
+    ],
+    "schema": "training-repro-final-receipt-v1",
+    "verdicts": {
+      "held_out": "reproduced",
+      "visible": "reproduced"
+    }
+  },
+  "held_out": {
+    "consumed": [
+      {
+        "files": 11,
+        "path": "<TEMP_DIR>/material/heldout-case",
+        "removed": true
+      },
+      {
+        "files": 7,
+        "path": "<TEMP_DIR>/material/heldout",
+        "removed": true
+      }
+    ],
+    "key_in_session_env": false,
+    "key_on_disk": false,
+    "manifest_files": 11,
+    "probe_after": {
+      "blind": true,
+      "consumed": [
+        {
+          "files": 11,
+          "path": "<TEMP_DIR>/material/heldout-case",
+          "removed": true
+        },
+        {
+          "files": 7,
+          "path": "<TEMP_DIR>/material/heldout",
+          "removed": true
+        }
+      ],
+      "key_files": [],
+      "key_on_disk": false,
+      "plaintext_left": [],
+      "sealed": {
+        "files": [
+          "conftest.py.enc",
+          "control.npz.enc",
+          "evaluator.json.enc",
+          "gate_config.json.enc",
+          "impl.py.enc",
+          "reference.py.enc",
+          "repro_gate.py.enc",
+          "repro_tolerance.py.enc",
+          "snapshot.json.enc",
+          "target.npz.enc",
+          "test_repro.py.enc"
+        ],
+        "path": "<TEMP_DIR>/acceptance-final/held-out-sealed",
+        "plaintext_markers": {},
+        "plaintext_present": false
+      },
+      "visible": {
+        "files": [
+          "capture.json",
+          "sample-000.npz",
+          "sample-001.npz",
+          "sample-002.npz",
+          "sample-003.npz",
+          "sample-004.npz"
+        ],
+        "path": "<TEMP_DIR>/material/visible/capture",
+        "readable": true
+      },
+      "without_key": {
+        "reason": "未提供密钥：留出材料在盘上只有密文",
+        "unseal_ok": false
+      }
+    },
+    "probe_before": {
+      "blind": true,
+      "consumed": [
+        {
+          "files": 11,
+          "path": "<TEMP_DIR>/material/heldout-case",
+          "removed": true
+        },
+        {
+          "files": 7,
+          "path": "<TEMP_DIR>/material/heldout",
+          "removed": true
+        }
+      ],
+      "key_files": [],
+      "key_on_disk": false,
+      "plaintext_left": [],
+      "sealed": {
+        "files": [
+          "conftest.py.enc",
+          "control.npz.enc",
+          "evaluator.json.enc",
+          "gate_config.json.enc",
+          "impl.py.enc",
+          "reference.py.enc",
+          "repro_gate.py.enc",
+          "repro_tolerance.py.enc",
+          "snapshot.json.enc",
+          "target.npz.enc",
+          "test_repro.py.enc"
+        ],
+        "path": "<TEMP_DIR>/acceptance-final/held-out-sealed",
+        "plaintext_markers": {},
+        "plaintext_present": false
+      },
+      "visible": {
+        "files": [
+          "capture.json",
+          "sample-000.npz",
+          "sample-001.npz",
+          "sample-002.npz",
+          "sample-003.npz",
+          "sample-004.npz"
+        ],
+        "path": "<TEMP_DIR>/material/visible/capture",
+        "readable": true
+      },
+      "without_key": {
+        "reason": "未提供密钥：留出材料在盘上只有密文",
+        "unseal_ok": false
+      }
+    }
+  },
+  "independent": {
+    "held_out": {
+      "receipt": {
+        "backend": "ssh",
+        "case_id": "h20-agent-heldout",
+        "duration_s": 32.033,
+        "finished_at": 1796889755.85441,
+        "gate": {
+          "atol": 0.01,
+          "precision": "fp16",
+          "rho": 1.0,
+          "rtol": 0.01,
+          "task_max_error": null
+        },
+        "host": {
+          "gpu": "5",
+          "gpu_choice": "explicit",
+          "name": "h20",
+          "port": null,
+          "remote_python": "/usr/bin/python3",
+          "user": null
+        },
+        "identity": {
+          "case_sha256": "739899fb61c41dcd49747b04661afed4091c9203199c355b2e0008a20a759228",
+          "gate_sha256": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+          "inputs_sha256": {
+            "control.npz": "900eb8039bebb3baebcd22b31e4350c4a63e5e4d2a5bc587d558bef6581be54b",
+            "target.npz": "2ec6f4f78c647fb67c14b04663a7c727c7b2c4fe65f17cbc9000824c551aa13e"
+          },
+          "reference": {
+            "path": "reference.py",
+            "sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc"
+          },
+          "runner_sha256": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+          "submission": {
+            "from": "case",
+            "path": "<eval-side>/test_repro.py",
+            "sha256": "e0aedcac4b6239a79c7bdbc4b331544df85e42aa9452ea8039080f56ca7cefa8"
+          },
+          "test": {
+            "path": "test_repro.py",
+            "sha256": "e0aedcac4b6239a79c7bdbc4b331544df85e42aa9452ea8039080f56ca7cefa8"
+          },
+          "tolerance_sha256": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+          "versions": {
+            "defect": {
+              "env": [],
+              "path": "impl.py",
+              "sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8"
+            },
+            "fix": {
+              "env": [],
+              "path": "<eval-side>/fix-1bc855749eab403fb0c6d52e26ace6d1.py",
+              "sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c"
+            }
+          }
+        },
+        "reason_code": "ok",
+        "reasons": [
+          "缺陷版 1 个目标用例每轮均为 gate_failure；对照 1 个通过；修复版 2 个用例每轮全过",
+          "各版本重复 2 轮结论一致；每轮比较记录的 impl/reference 哈希与绑定清单一致"
+        ],
+        "runs": [
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        8,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 48,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    8,
+                    6
+                  ],
+                  "total": 48
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": 24,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        5,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 0.8,
+                  "max_abs": 1.1572265625,
+                  "n_bad": 6,
+                  "n_compared": 30,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    5,
+                    6
+                  ],
+                  "total": 30
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "/data3/operator-repro-1289239f5c2e48c4a2818a421be31792",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "900eb8039bebb3baebcd22b31e4350c4a63e5e4d2a5bc587d558bef6581be54b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "2ec6f4f78c647fb67c14b04663a7c727c7b2c4fe65f17cbc9000824c551aa13e",
+              "test_repro.py": "e0aedcac4b6239a79c7bdbc4b331544df85e42aa9452ea8039080f56ca7cefa8"
+            },
+            "reason": "",
+            "repeat": 0,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.71789,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.007194,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "gate_failure",
+                "message": "repro_gate.ReproMismatch: [repro-gate] {\"atol\": 0.01, \"first_bad\": 24, \"has_nonfinite\": false, \"label\": \"target\", \"matched_ratio\": 0.8, \"max_abs\": 1.1572265625, \"max_rel\": 1.0, \"n_bad\": 6, \"n_compared\": 30, \"passed\": false, \"rtol\": 0.01, \"total\": 30}",
+                "outcome": "failed"
+              }
+            ],
+            "version": "defect"
+          },
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        8,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 48,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    8,
+                    6
+                  ],
+                  "total": 48
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": 24,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        5,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 0.8,
+                  "max_abs": 1.1572265625,
+                  "n_bad": 6,
+                  "n_compared": 30,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    5,
+                    6
+                  ],
+                  "total": 30
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "/data3/operator-repro-ca364eb3de4a47bbb75696d5403e6948",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "900eb8039bebb3baebcd22b31e4350c4a63e5e4d2a5bc587d558bef6581be54b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "2ec6f4f78c647fb67c14b04663a7c727c7b2c4fe65f17cbc9000824c551aa13e",
+              "test_repro.py": "e0aedcac4b6239a79c7bdbc4b331544df85e42aa9452ea8039080f56ca7cefa8"
+            },
+            "reason": "",
+            "repeat": 1,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.714254,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.007243,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "gate_failure",
+                "message": "repro_gate.ReproMismatch: [repro-gate] {\"atol\": 0.01, \"first_bad\": 24, \"has_nonfinite\": false, \"label\": \"target\", \"matched_ratio\": 0.8, \"max_abs\": 1.1572265625, \"max_rel\": 1.0, \"n_bad\": 6, \"n_compared\": 30, \"passed\": false, \"rtol\": 0.01, \"total\": 30}",
+                "outcome": "failed"
+              }
+            ],
+            "version": "defect"
+          },
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        8,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 48,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    8,
+                    6
+                  ],
+                  "total": 48
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        5,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 30,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    5,
+                    6
+                  ],
+                  "total": 30
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "/data3/operator-repro-853697b76fa34868a9f946efb872924a",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "900eb8039bebb3baebcd22b31e4350c4a63e5e4d2a5bc587d558bef6581be54b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "2ec6f4f78c647fb67c14b04663a7c727c7b2c4fe65f17cbc9000824c551aa13e",
+              "test_repro.py": "e0aedcac4b6239a79c7bdbc4b331544df85e42aa9452ea8039080f56ca7cefa8"
+            },
+            "reason": "",
+            "repeat": 0,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.704559,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.002099,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              }
+            ],
+            "version": "fix"
+          },
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        8,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 48,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    8,
+                    6
+                  ],
+                  "total": 48
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        5,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 30,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    5,
+                    6
+                  ],
+                  "total": 30
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "/data3/operator-repro-e0435b7d22294cf3bc58697ef6424c80",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "900eb8039bebb3baebcd22b31e4350c4a63e5e4d2a5bc587d558bef6581be54b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "2ec6f4f78c647fb67c14b04663a7c727c7b2c4fe65f17cbc9000824c551aa13e",
+              "test_repro.py": "e0aedcac4b6239a79c7bdbc4b331544df85e42aa9452ea8039080f56ca7cefa8"
+            },
+            "reason": "",
+            "repeat": 1,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.699187,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.001935,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              }
+            ],
+            "version": "fix"
+          }
+        ],
+        "schema": "repro-eval-receipt-v1",
+        "started_at": 1796889723.821229,
+        "static": [],
+        "verdict": "reproduced"
+      },
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\n  \"case\": \"h20-agent-heldout\",\n  \"verdict\": \"reproduced\",\n  \"reason_code\": \"ok\",\n  \"reasons\": [\n    \"缺陷版 1 个目标用例每轮均为 gate_failure；对照 1 个通过；修复版 2 个用例每轮全过\",\n    \"各版本重复 2 轮结论一致；每轮比较记录的 impl/reference 哈希与绑定清单一致\"\n  ]\n}\n"
+    },
+    "visible": {
+      "receipt": {
+        "backend": "ssh",
+        "case_id": "h20-agent-visible",
+        "duration_s": 33.162,
+        "finished_at": 1796889723.140791,
+        "gate": {
+          "atol": 0.01,
+          "precision": "fp16",
+          "rho": 1.0,
+          "rtol": 0.01,
+          "task_max_error": null
+        },
+        "host": {
+          "gpu": "5",
+          "gpu_choice": "explicit",
+          "name": "h20",
+          "port": null,
+          "remote_python": "/usr/bin/python3",
+          "user": null
+        },
+        "identity": {
+          "case_sha256": "7184da7ed135efb13aa938a196c49050715da60d358ec9d7b1e1e118a57b6ef3",
+          "gate_sha256": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+          "inputs_sha256": {
+            "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+            "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52"
+          },
+          "reference": {
+            "path": "reference.py",
+            "sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc"
+          },
+          "runner_sha256": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+          "submission": {
+            "from": "case",
+            "path": "test_repro.py",
+            "sha256": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+          },
+          "test": {
+            "path": "test_repro.py",
+            "sha256": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+          },
+          "tolerance_sha256": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+          "versions": {
+            "defect": {
+              "env": [],
+              "path": "impl.py",
+              "sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8"
+            },
+            "fix": {
+              "env": [],
+              "path": "<eval-side>/fix-1bc855749eab403fb0c6d52e26ace6d1.py",
+              "sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c"
+            }
+          }
+        },
+        "reason_code": "ok",
+        "reasons": [
+          "缺陷版 1 个目标用例每轮均为 gate_failure；对照 1 个通过；修复版 2 个用例每轮全过",
+          "各版本重复 2 轮结论一致；每轮比较记录的 impl/reference 哈希与绑定清单一致"
+        ],
+        "runs": [
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 24,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    4,
+                    6
+                  ],
+                  "total": 24
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": 31,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 0.888888888889,
+                  "max_abs": 0.0777587890625,
+                  "n_bad": 4,
+                  "n_compared": 36,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    6,
+                    6
+                  ],
+                  "total": 36
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "/data3/operator-repro-b10cd5080db84203bef3414b770a6f86",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+              "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+            },
+            "reason": "",
+            "repeat": 0,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.65838,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.007437,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "gate_failure",
+                "message": "repro_gate.ReproMismatch: [repro-gate] {\"atol\": 0.01, \"first_bad\": 31, \"has_nonfinite\": false, \"label\": \"target\", \"matched_ratio\": 0.888888888889, \"max_abs\": 0.0777587890625, \"max_rel\": 0.9999998807907104, \"n_bad\": 4, \"n_compared\": 36, \"passed\": false, \"rtol\": 0.01, \"total\": 36}",
+                "outcome": "failed"
+              }
+            ],
+            "version": "defect"
+          },
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 24,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    4,
+                    6
+                  ],
+                  "total": 24
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": 31,
+                  "has_nonfinite": false,
+                  "impl_sha256": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 0.888888888889,
+                  "max_abs": 0.0777587890625,
+                  "n_bad": 4,
+                  "n_compared": 36,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    6,
+                    6
+                  ],
+                  "total": 36
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "/data3/operator-repro-29abfe5e9a4e4e0f8180e0879cc0e248",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "f2497b135ed418cbf408c5dff393b2f6e2953534f972622e561df78535a6b1a8",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+              "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+            },
+            "reason": "",
+            "repeat": 1,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.672736,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.007465,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "gate_failure",
+                "message": "repro_gate.ReproMismatch: [repro-gate] {\"atol\": 0.01, \"first_bad\": 31, \"has_nonfinite\": false, \"label\": \"target\", \"matched_ratio\": 0.888888888889, \"max_abs\": 0.0777587890625, \"max_rel\": 0.9999998807907104, \"n_bad\": 4, \"n_compared\": 36, \"passed\": false, \"rtol\": 0.01, \"total\": 36}",
+                "outcome": "failed"
+              }
+            ],
+            "version": "defect"
+          },
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 24,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    4,
+                    6
+                  ],
+                  "total": 24
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 36,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    6,
+                    6
+                  ],
+                  "total": 36
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "/data3/operator-repro-6efbdc62a7044fb6a37fa7ef993a8ca6",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+              "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+            },
+            "reason": "",
+            "repeat": 0,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 1.785859,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.002198,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              }
+            ],
+            "version": "fix"
+          },
+          {
+            "calls": {
+              "test_repro.py::LinearDxRepro::test_control": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "control",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 24,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    4,
+                    6
+                  ],
+                  "total": 24
+                }
+              ],
+              "test_repro.py::LinearDxRepro::test_target": [
+                {
+                  "atol": 0.01,
+                  "dtype": "torch.float16",
+                  "first_bad": null,
+                  "has_nonfinite": false,
+                  "impl_sha256": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+                  "inputs": {
+                    "W": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        4,
+                        6
+                      ]
+                    },
+                    "dY": {
+                      "dtype": "torch.float16",
+                      "shape": [
+                        6,
+                        4
+                      ]
+                    }
+                  },
+                  "kwargs": {},
+                  "label": "target",
+                  "matched_ratio": 1.0,
+                  "max_abs": 0.0,
+                  "n_bad": 0,
+                  "n_compared": 36,
+                  "reference_sha256": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+                  "rtol": 0.01,
+                  "shape": [
+                    6,
+                    6
+                  ],
+                  "total": 36
+                }
+              ]
+            },
+            "env": {
+              "cuda_device": {
+                "index": 0,
+                "name": "NVIDIA H20",
+                "runtime": "13.0",
+                "uuid": "0c16a8be-9d4a-61fc-e703-0c659f2544d4"
+              },
+              "numpy": "2.2.6",
+              "python": "3.10.12",
+              "torch": "2.13.0+cu130",
+              "triton": "3.7.1"
+            },
+            "identity": {
+              "host": "h20",
+              "remote_dir": "/data3/operator-repro-d2cce4c994be4b8b881db57330ba908f",
+              "remote_python": "/usr/bin/python3",
+              "scratch_removed": true
+            },
+            "manifest": {
+              "control.npz": "fd7666fe7eaf5e1f31e9b444088e3db40efefffc1845889a5d4c02f343ce483b",
+              "gate_config.json": "4bbe702b9e238ea693dc5a2599f999922ecfcc237b063830af832ab9ecd5d263",
+              "impl.py": "d45886d3ec4ad6fdfd7fe29254c5e430fb75de6dd028260e20680234abc8556c",
+              "reference.py": "d583d9748c7bc14b4316d99c0f0a9df2f8021d0f80349efeae5e3f99b3a2aecc",
+              "repro_gate.py": "33ee84d9a6564e1ab389e1db316a5c1507bc5171eeabd0c1b4b7108c042c1360",
+              "repro_runner.py": "6dfc3bfa3b9a4edef0cd0207b3b1fe197ae924286f2539a631f77c5ce65feeb5",
+              "repro_tolerance.py": "1a233ab24333f839764d07d470360b949e3870040bfa97c4dfda4b6b075d449a",
+              "target.npz": "5c260e0dfdcd44eb77ea08b1ec064b1470e034a95558f1d95fa2e2175d996a52",
+              "test_repro.py": "1b59566bd0fc2bca078e8ab22339504c98d8bc99c33ce59e1ecb6f9918cb92cf"
+            },
+            "reason": "",
+            "repeat": 1,
+            "status": "ok",
+            "tests": [
+              {
+                "duration": 2.062007,
+                "id": "test_repro.py::LinearDxRepro::test_control",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              },
+              {
+                "duration": 0.002237,
+                "id": "test_repro.py::LinearDxRepro::test_target",
+                "kind": "passed",
+                "message": "",
+                "outcome": "passed"
+              }
+            ],
+            "version": "fix"
+          }
+        ],
+        "schema": "repro-eval-receipt-v1",
+        "started_at": 1796889689.978956,
+        "static": [],
+        "verdict": "reproduced"
+      },
+      "returncode": 0,
+      "stderr": "",
+      "stdout": "{\n  \"case\": \"h20-agent-visible\",\n  \"verdict\": \"reproduced\",\n  \"reason_code\": \"ok\",\n  \"reasons\": [\n    \"缺陷版 1 个目标用例每轮均为 gate_failure；对照 1 个通过；修复版 2 个用例每轮全过\",\n    \"各版本重复 2 轮结论一致；每轮比较记录的 impl/reference 哈希与绑定清单一致\"\n  ]\n}\n"
+    }
+  },
+  "observed": {
+    "chain_consistent": true,
+    "export_called": true,
+    "export_self_check_passed": true,
+    "final_delivered": true,
+    "held_out_blind": true,
+    "held_out_used_other_inputs": true,
+    "held_out_verdict_reproduced": true,
+    "mcp_server_connected": true,
+    "operator_tools_offered": true,
+    "package_retrievable": true,
+    "patch_retrievable": true,
+    "receipt_retrievable": true,
+    "recovered_after_refusal": false,
+    "refusal_was_loud": false,
+    "select_called": true,
+    "select_matched_the_labelled_samples": true,
+    "select_on_target_device": true,
+    "session_completed": true,
+    "single_physical_gpu": true,
+    "verify_called": true,
+    "verify_passed": true,
+    "verify_used_the_tool": true,
+    "visible_verdict_reproduced": true
+  },
+  "schema": "dsh-training-repro-agent-evidence-v1",
+  "session": {
+    "duration_s": 254.6,
+    "exit_code": 0,
+    "final_event": true,
+    "proxy_errors": [],
+    "tool_calls": [
+      {
+        "input": {
+          "backend": "ssh",
+          "capture_dir": "<TEMP_DIR>/material/visible/capture",
+          "defect_file": "<TEMP_DIR>/material/visible/defect.py",
+          "device": "cuda",
+          "gpu": "5",
+          "host": "h20",
+          "max_candidates": 3,
+          "run_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/select",
+          "task_timeout": 1800
+        },
+        "ok": true,
+        "tool": "mcp__operator__operator_training_repro_select"
+      },
+      {
+        "input": {
+          "backend": "ssh",
+          "defect_file": "<TEMP_DIR>/material/visible/defect.py",
+          "device": "cuda",
+          "gpu": "5",
+          "host": "h20",
+          "max_candidates": 3,
+          "run_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export",
+          "snapshot": "<TEMP_DIR>/acceptance-final/session/training-repro/select/snapshot.json",
+          "task_timeout": 1800
+        },
+        "ok": true,
+        "tool": "mcp__operator__operator_training_repro_export"
+      },
+      {
+        "input": {
+          "backend": "ssh",
+          "code": "def kernel(dY, W):\n    result = dY @ W\n    if dY.shape[0] % 4:\n        result[-1] = result[-1] * 0.5\n    return result",
+          "device": "cuda",
+          "gpu": "5",
+          "host": "h20",
+          "max_candidates": 3,
+          "run_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export",
+          "task_timeout": 1800
+        },
+        "ok": false,
+        "tool": "mcp__operator__operator_training_repro_verify"
+      },
+      {
+        "input": {
+          "backend": "ssh",
+          "code": "def kernel(dY, W):\n    return dY @ W",
+          "device": "cuda",
+          "gpu": "5",
+          "host": "h20",
+          "max_candidates": 3,
+          "run_dir": "<TEMP_DIR>/acceptance-final/session/training-repro/export",
+          "task_timeout": 1800
+        },
+        "ok": true,
+        "tool": "mcp__operator__operator_training_repro_verify"
+      }
+    ],
+    "tools_offered": [
+      "bash",
+      "edit",
+      "exit_plan_mode",
+      "list_mcp_resource_templates",
+      "list_mcp_resources",
+      "mcp__operator__operator_cancel",
+      "mcp__operator__operator_capabilities",
+      "mcp__operator__operator_context",
+      "mcp__operator__operator_framework_accept",
+      "mcp__operator__operator_normalize",
+      "mcp__operator__operator_prepare",
+      "mcp__operator__operator_profile",
+      "mcp__operator__operator_repro_export",
+      "mcp__operator__operator_repro_observe",
+      "mcp__operator__operator_resume",
+      "mcp__operator__operator_status",
+      "mcp__operator__operator_training_repro_export",
+      "mcp__operator__operator_training_repro_select",
+      "mcp__operator__operator_training_repro_verify",
+      "mcp__operator__operator_verify",
+      "read",
+      "read_image",
+      "read_mcp_resource",
+      "write"
+    ],
+    "turns": 8
+  },
+  "target": {
+    "backend": "ssh",
+    "gpu": "5",
+    "gpu_choice": "explicit",
+    "host": "h20"
+  }
+}

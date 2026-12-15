@@ -18,14 +18,32 @@ from .generation_spec import GENERATION_SPEC, generation_spec_identity
 from .prompt_manager import PromptManager
 from .optimize_diagnoser import diagnose_optimization
 from .repair_diagnoser import diagnose_candidate
+from .structural_constraints import structural_constraints
 
 
 CONTEXT_SCHEMA = 'operator-host-context-v1'
 PHASES = ('generate', 'repair', 'optimize')
 BACKENDS = ('fake', 'mock', 'local', 'ssh')
 MAX_CONTEXT_BYTES = 40 << 10
+#: 技能分节最多占上下文预算的几成。**四分之一**, 显式写出来而不是拍脑袋:
+#: 技能是「规则」不是「事实」—— 事实再多也得让规则有地方摆, 而规则被挤掉的后果
+#: (写出会被反作弊拦下的核) 比少几条事实贵。
+#: 今天最宽的一组选择 (generate/repair 的 coder) 是 7953 字节, 余量约 2.3 KB ——
+#: 技能文件再长一点, 这道预算就会开始咬 (按优先级从后往前丢, 并报出丢了哪几节)。
+SKILL_BUDGET_SHARE = 0.25
+#: 近失候选源码最多占上下文预算的几成。**十分之一**: 它是**可选材料** (有它更好,
+#: 没有也能修), 而事实与规则不能被它挤掉 —— 挤掉的后果比少一份近失候选贵。
+NEAR_MISS_BUDGET_SHARE = 0.1
+#: 最多取几份近失候选 (新到旧)。**有界**: 语料里同一个算子可能积了很多份, 而宿主
+#: 一次只需要一两个起点。
+NEAR_MISS_LIMIT = 3
+#: 从库里先取**多少份**进筛选 (池子)。它必须**大于**最终名额, 否则「排除当前源码」
+#: 与「超预算」会先把名额占满, 后面装得下的那份**根本没进过筛选** (评审 P2: 一份
+#: 较早的短源码 + 两份较新的 4.5 KB 源码 ⇒ 最终名单**空**)。取 4 倍: 够挡住
+#: 「当前源码 + 几份超预算的」, 又不把整个语料搬进内存。
+NEAR_MISS_POOL = 4 * NEAR_MISS_LIMIT
 MAX_SOURCE_BYTES = 256 << 10
-_DTYPES = dict(fp16='float16', fp32='float32', fp64='float64', int32='int32', int64='int64')
+_DTYPES = dict(bf16='bfloat16', fp16='float16', fp32='float32', fp64='float64', int32='int32', int64='int64')
 _METRICS = ('max_error', 'max_rel_error', 'matched_ratio', 'bad_elements',
             'compared_elements', 'coverage', 'reference_nonfinite',
             'median_time_ms', 'baseline_time_ms', 'speedup_vs_baseline', 'gflops')
@@ -43,8 +61,17 @@ _PERF_BOOLS = ('measurement_can_gate', 'measurement_can_disable_recipe',
                'measurement_can_count_stagnation', 'dispersion_exceeded',
                'benchmark_contaminated')
 _PERF_ROOFLINE_TEXT = ('bound_type', 'compute_used', 'compute_path_evidence', 'memory_used', 'hw_name')
-_PERF_ROOFLINE_BOOLS = ('reference_lower_bound', 'peak_trusted')
-_PERF_ROOFLINE_SCALARS = ('hw_peak_gflops', 'hw_peak_bandwidth_gbs')
+_PERF_ROOFLINE_BOOLS = ('reference_lower_bound', 'peak_trusted',
+                       # 粗估标记 (attention 的 AI 是粗估模型): 带着它, 宿主
+                       # 才知道那个上限带折扣 —— 与 HAP 那个读法配套。
+                       'coarse_estimate')
+_PERF_ROOFLINE_SCALARS = ('hw_peak_gflops', 'hw_peak_bandwidth_gbs',
+                           # HAP 锚 (每用例解析算出的硬件锚定性能上限): 与上面的
+                           # `hw_peak_gflops` 是**两个不同的分母** —— 后者是全局峰值,
+                           # 前者是「这个用例」的 roofline 上限 (算术强度按用例算)。
+                           # 键名取自 `decide/measurement` (唯一定义处)。
+                           'hap_gflops', 'hap_attainment_pct')
+_PERF_ROOFLINE_HAP_TEXT = ('hap_source',)
 _MAX_PERF_REASONS = 8
 _PERFORMANCE_POLICY = (
     'Performance facts are measurements, not conclusions. An absent key means it was not observed; '
@@ -57,7 +84,7 @@ _PERFORMANCE_POLICY = (
 def _performance_projection(level, metrics, fallback_validity=None):
     """Pull L3 performance facts into a bounded dict, or return None when there are none.
 
-    This was a capability *regression* against the legacy conductor, which copied
+    This was a capability *regression* against the legacy loop, which copied
     ``roofline_analysis`` wholesale: the host only saw eleven flat scalars, so the
     optimize phase could not tell a memory-bound kernel from a launch-floor-dominated
     one and had to guess where to aim. Only facts and **already existing** derived
@@ -90,10 +117,16 @@ def _performance_projection(level, metrics, fallback_validity=None):
             value = roofline.get(key)
             if type(value) in (int, float) and math.isfinite(value):
                 facts[key] = value
+        for key in _PERF_ROOFLINE_HAP_TEXT:
+            if type(roofline.get(key)) is str:
+                facts[key] = roofline[key]
         if facts.get('compute_used') == 'tf32_tensor_core' and facts.get('compute_path_evidence') != 'triton_ptx':
             facts.update(compute_used='unknown', bound_type='unknown',
                          reference_lower_bound=False, peak_trusted=False)
-            for key in ('gflops_utilization_pct', 'ridge_point', 'hw_peak_gflops'):
+            # HAP 与那几个键同进同退: 算力路径认不出来时, 那个上限的算力侧就没有
+            # 指称对象了 (它是从表里的峰值推出来的), 留着它等于给宿主一个假的锚。
+            for key in ('gflops_utilization_pct', 'ridge_point', 'hw_peak_gflops',
+                        'hap_gflops', 'hap_attainment_pct', 'hap_source'):
                 facts.pop(key, None)
                 perf.pop(key, None)
         if facts:
@@ -107,6 +140,19 @@ def _performance_projection(level, metrics, fallback_validity=None):
     attainment = None if compute_unknown else binding_attainment(metrics)
     if attainment is not None:
         perf['binding_attainment_pct'] = round(attainment, 4)
+    # 性能那一轴的**两个锚**, 摆在一起给宿主: 基线锚 (同机开箱基线, 倍数) 与
+    # HAP 锚 (每用例解析算出的硬件锚定上限, 百分比)。两者单位不同、不可互相替代 ——
+    # 基线锚说「比开箱实现快多少」, HAP 锚说「离这块卡的物理上限还有多远」。
+    # 一个核完全可以一个难看另一个好看 (开箱基线本来就很慢的那种形状), 所以
+    # 只给一个锚就会把「还有多少空间」说错。缺哪一格就是**没量到**, 不补默认值。
+    anchors = {}
+    if type(perf.get('speedup_vs_baseline')) in (int, float):
+        anchors['baseline_speedup'] = perf['speedup_vs_baseline']
+    _hap = (perf.get('roofline') or {}).get('hap_attainment_pct')
+    if type(_hap) in (int, float):
+        anchors['hap_attainment_pct'] = _hap
+    if anchors:
+        perf['performance_anchors'] = anchors
     # 档位可能只出现在信封 (`verification['validity']`) 而没写进这一级 metrics ——
     # 老回执就是这样。两处是同一个观测, 所以先 metrics 后信封; 都没有就缺席,
     # 不猜一个档位出来 (`can_*` 也不在这里补: 那两个是判据的产物, 只能原样转述)。
@@ -187,7 +233,190 @@ def _case_metadata(case, *, layout):
     return rows
 
 
-def _materials(manager, phase, dsl):
+def _failure_state(verification) -> str:
+    """这一轮的**失败状态** (`decide/failure_route` 的 `Route.kind` 那一档)。
+
+    阶段 (generate / repair / optimize) 说「现在在做什么」, 状态说「**刚发生了什么**」——
+    后者更细: 同样是 repair 阶段, 「编不过」与「算错了」要的知识点不一样。
+    回执里没有 route ⇒ 状态认不出来 ⇒ 空串 (不猜): 认不出就按「不按状态切」处理,
+    多给一点知识不会致命, 少给才会。
+    """
+    if not isinstance(verification, dict):
+        return ""
+    route = verification.get("route")
+    if not isinstance(route, dict):
+        return ""
+    kind = route.get("kind")
+    return kind if isinstance(kind, str) else ""
+
+
+def _failed_cases(verification) -> list:
+    """这一轮回执里**失败在哪些用例**上: [(形状, 用例身份), ...] (按证据, 不猜)。
+
+    为什么: 多形状任务里, 「当前失败的是哪个用例」决定**先看哪份历史候选**。按契约
+    的用例顺序去查, 第一个形状会把名额占满 (评审 P2: 三份 32×32 的失败把两份 64×64
+    的挤掉) —— 而与当前故障**同一形状**的那份历史候选才是最该被看到的。
+
+    两个来源, 都读回执里已经有的事实:
+    1. `metrics.failed_cases` —— verifier 写的失败身份清单 (主输入那一路 / 套件那一路);
+    2. `metrics.correctness.cases` 里 `verdict == "failed"` 的行 —— 套件失败行本来就
+       带 `case_id` / `layout` / `shape_key` (评审 P2: 「完整回执已有失败行和 shape_key」)。
+
+    ⚠️ **用例身份与形状分开** (评审 P2): 同一形状下有多份套件用例 (contiguous 与
+    strided 各一份), 核可能只在其中一份上挂 —— 形状逐字相同, 只有用例身份区分得开
+    「这份历史候选与当前故障是不是**同一个用例**」。
+
+    读不出 ⇒ 空清单 (不是「没有失败」): 那时按契约的用例顺序查, 与旧行为一致。
+    """
+    from ..core.kernel_db import case_identity
+    if not isinstance(verification, dict):
+        return []
+    out = []
+
+    def add(shape_key, case_id, layout):
+        shape = str(shape_key or '')
+        if not shape:
+            return
+        key = (shape, case_identity(case_id, layout))
+        if key not in out:
+            out.append(key)
+
+    for verdict in (verification.get('verdicts') or []):
+        if not isinstance(verdict, dict) or verdict.get('passed') is not False:
+            continue
+        metrics = verdict.get('metrics') or {}
+        identities = metrics.get('failed_cases')
+        if not isinstance(identities, list) or not identities:
+            identities = [dict(shape_key=str(metrics.get('failed_case_key') or ''))]
+        for identity in identities:
+            if not isinstance(identity, dict):
+                continue
+            add(identity.get('shape_key'), identity.get('case_id'),
+                identity.get('layout'))
+        correctness = metrics.get('correctness') or {}
+        for row in (correctness.get('cases') or []):
+            if not isinstance(row, dict) or row.get('verdict') != 'failed':
+                continue
+            add(row.get('shape_key'), row.get('case_id'), row.get('layout'))
+    return out
+
+
+def _near_miss_materials(task, contract, phase, *, task_id='', backend='',
+                         verification=None, source_hash=''):
+    """失败库里**同算子同形状**上失败过的候选源码 —— 拿去修, 别重新生成一份。
+
+    为什么: 外部一手 (arXiv:2608.02712) 的结论是「**修**它, 别**重生成**它」 ——
+    修的前提是**拿得到那份近失候选**。失败库给宿主的是**教训** (一句话), 而教训改不了
+    代码; 源码可以 (它是「可以照着改的起点」, 不是「可以照抄的答案」)。
+
+    只在 **generate / repair** 两个阶段给, **optimize 不给** (那是把**已经正确**的核
+    调快, 与「哪份候选失败过」无关):
+
+    * **generate 也要给** —— 「重新生成」这条路的证据就在这里。宿主正要写一份新的,
+      而库里有一份在这个算子这个形状上死过的实现: 那正是「别再写一份一模一样的」
+      那条证据 (外部一手量到 11 个算子在所有重生成尝试都失败后是被「修」回来的)。
+      **只在 repair 阶段给的话, 重新生成那条路永远看不到它** —— 而那正是这一片要防
+      的动作。
+    * **repair 给**: 宿主手上是**这一轮**死掉的那份 (回执里有), 而这里是**别的轮次**
+      死掉的那些 —— 同一算子同一形状上换一种写法也死过, 是修的时候最该看的那条。
+
+    「会被模型照抄」的担心由两样东西挡: 权威标记 (它是**判死过的**材料, 不是范例) 与
+    失败摘要 (`outcome` / `level` / `error_summary` 说清它错在哪)。
+
+    六条纪律:
+    1. **整份装得下才给**: 源码被截断就编不出来 —— 半份源码是**假资产** (读的人会
+       当它是完整的), 与其给半份, 不如不给, 并如实报出丢了哪几份 (按指纹)。
+    2. **有预算**: 近失资产是**可选**材料, 超限时先丢它 (再丢模板正文)。
+    3. **缺证据 ≠ 0**: 库里没有 ⇒ 这个键**缺席** (不是空数组冒充「查过了, 没有」)。
+    4. **绑观测栈**: 后端 / 精度 / 数值语义 / 硬件, 一样都要对上 —— mock 上验出来的
+       失败不是真机上的失败 (评审 P2)。身份词表与写侧**同一套** (core 里那一份)。
+    5. **默认同任务** (`scope='task'`): 跨任务注入是一条**还没量过**的路, 默认关;
+       读不到自己的任务身份 ⇒ **一条都不给** (fail-closed, 不是「当作不过滤」)。
+    6. **按当前回执的失败用例优先查**, 再补契约里其余的用例: 同一形状上死过的候选
+       才是最该被看到的起点 (评审 P2: 按契约顺序查, 第一个形状会把名额占满, 与当前
+       故障同形状的那份反而被挤掉)。同一形状下有多份套件用例时, **同一个用例**上
+       死过的那份排最前 (contiguous 与 strided 只有用例身份区分得开)。
+    7. **排除上下文里已有的当前源码**: 它就在宿主手上, 再给一遍是浪费名额。
+    8. **不再物化输入**: 检索只需要**形状键**, 而 `BenchmarkCase.key()` 与
+       `case_key(materialize())` 是**同一个函数** (声明侧那份) —— 只读上下文为了拿键
+       把整份输入重新分配并填一遍, 大形状任务上每次读上下文都白做一遍 (评审 P3)。
+    9. ⚠️ **名额与预算在排除之后才算** (评审 P2): 数据库若先截断再让调用方排除,
+       「当前源码」与「超预算的那几份」就把名额占满了 —— 能装下的那份**根本没进过
+       筛选** (实测: 一份较早的短源码 + 两份较新的 4.5 KB 源码 ⇒ repair 返回**空
+       列表**)。所以: 取一个**更大的池子**, 先排除当前源码, 再逐份看**装不装得下**
+       (装不下就**继续往下找**, 不就此停手), 攒够名额为止。
+    """
+    if phase not in ('generate', 'repair'):
+        return None
+    from json import dumps
+    from ..core.kernel_db import failure_db, near_miss_scope
+    from ..core.run_contract import semantics_id
+    target = getattr(task, 'target', None)
+    budget = int(MAX_CONTEXT_BYTES * NEAR_MISS_BUDGET_SHARE)
+    scope = near_miss_scope()
+    if scope != 'stack' and not task_id:
+        # **fail-closed**: 认不出自己是哪个任务 ⇒ 不给跨任务的东西。「默认关」写成
+        # 「过滤条件没给就当作不过滤」的话, 默认关会变成默认开, 而且失效是静默的。
+        return dict(items=[], dropped=[], bytes=0, budget=budget, scope=scope,
+                    error='task_identity_unknown: 同任务过滤需要稳定任务 ID')
+    # **当前回执的失败用例优先** (评审 P2): 与当前故障同一形状、同一用例的历史候选
+    # 排在前面; 契约里其余的用例只按形状补上。
+    queries = _failed_cases(verification)
+    for case in (getattr(contract, 'cases', None) or ()):
+        try:
+            key = str(case.key() or "")     # 声明侧那份身份: **不物化** (评审 P3)
+        except Exception:                   # noqa: BLE001 — 取不到就是取不到
+            continue
+        if key and not any(shape == key for shape, _identity in queries):
+            queries.append((key, ''))        # 契约其余的用例: 只按形状查
+    precision = str(getattr(getattr(getattr(task, 'constraints', None), 'precision', None),
+                            'value', '') or '')
+    semantics = semantics_id(contract)
+    rows, seen = [], set()
+    try:
+        db = failure_db()
+        for shape, identity in queries:
+            found = db.near_miss_sources(
+                kernel_type=getattr(contract, 'kernel_type', '') or '',
+                dsl=getattr(target, 'dsl', '') or '',
+                hardware=getattr(target, 'hardware', '') or '',
+                shape_key=shape, case_identity=identity,
+                backend=backend, precision=precision,
+                semantics_id=semantics, task_id=task_id, scope=scope,
+                limit=NEAR_MISS_POOL)
+            for row in found:
+                fingerprint = str(row.get('source_hash', ''))
+                if fingerprint in seen:
+                    continue           # 编译失败与形状无关 ⇒ 多个形状会命中同一条
+                if source_hash and fingerprint == source_hash:
+                    continue           # 上下文里已经有这一份了 (评审 P2)
+                seen.add(fingerprint)
+                rows.append(row)
+    except Exception as exc:                               # noqa: BLE001 — 语料读不出来 ≠ 上下文读不出来
+        # **不静默**: 缺席会被读成「查过了, 没有近失」, 而事实是「**没查成**」。
+        # 语料坏掉不该让整份上下文读不出来, 但必须**说得出**它坏在哪 ——
+        # 三态纪律: 缺证据 ≠ 0, 缺键 ≠ 空块。
+        return dict(items=[], dropped=[], bytes=0, budget=budget, scope=scope,
+                    error='%s: %s' % (type(exc).__name__, exc))
+    if not rows:
+        return None
+    # **先排除、再算名额与预算** (评审 P2): 数据库那边截的是**池子**, 不是最终名单 ——
+    # 截得太早, 「当前源码」与「超预算的那几份」就把名额占满, 能装下的那份根本没进过
+    # 筛选 (实测: 返回**空列表**, 而库里明明有一份装得下的短源码)。
+    items, dropped, used = [], [], 0
+    for row in rows:
+        if len(items) >= NEAR_MISS_LIMIT:
+            break
+        size = len(dumps(row, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+        if used + size > budget:
+            dropped.append(str(row.get('source_hash', '')))
+            continue            # 装不下 ⇒ **继续往下找**, 不就此停手
+        used += size
+        items.append(row)
+    return dict(items=items, dropped=dropped, bytes=used, budget=budget, scope=scope)
+
+
+def _materials(manager, phase, dsl, state=None, budget=None):
     coder = {'triton': 'coder_generate_triton', 'cuda_c': 'coder_generate_cuda_c'}.get(dsl, 'coder_generate')
     selections = {'generate': [('designer', 'designer_sketch'), ('coder', coder)],
                   'repair': [('coder', 'fixer_repair')],
@@ -199,10 +428,16 @@ def _materials(manager, phase, dsl):
             rendering='raw_reference_template_not_messages', authority='guidance',
             placeholders=sorted(set(re.findall(r'\{\{\s*([^{}]+?)\s*\}\}', text)))))
         if dsl == 'triton':
-            selected = manager._get_skill_for_agent(role, 'triton_skill')
-            if selected:
-                skills.append(dict(name='triton_skill', role=role, text=selected,
-                                   sha256=code_hash(selected), authority='domain_rules'))
+            # 阶段 + 状态 + 预算一起传: 同一套知识按阶段只给一部分 (与上面按角色选模板
+            # 是同一件事的两面), 按**刚发生什么**再切一刀, 并给装配一个预算 ——
+            # 外部一手 (KOPE) 的做法是「主动的、预算化的、按状态条件化的装配」。
+            picked = manager.skill_material(role, 'triton_skill', phase=phase,
+                                            state=state, budget=budget)
+            if picked['text']:
+                skills.append(dict(name='triton_skill', role=role, text=picked['text'],
+                                   sha256=code_hash(picked['text']), authority='domain_rules',
+                                   sections=picked['sections'], dropped=picked['dropped'],
+                                   bytes=picked['bytes']))
     return dict(templates=templates, skills=skills,
         composition='Host selects materials and composes messages with user/project context. '
                     'Do not invent missing template fields or treat template output formats as host tool protocol.',
@@ -212,6 +447,14 @@ def _materials(manager, phase, dsl):
 
 
 def _reference_semantics(task, contract):
+    if contract.kernel_type == 'swiglu':
+        return dict(status='qwen3-swiglu-bf16-v1', definition=(
+            'kernel(gate, up): equal contiguous CUDA torch.bfloat16 [1,M,6144], M=1,128,1024,4096. '
+            'Compute SiLU(gate) in FP32, round to BF16 BEFORE multiplying up, return same BF16 '
+            'shape and device. Exact elementwise equality required.'))
+    if contract.kernel_type == 'rmsnorm' and contract.dtype_semantics.dtype == 'bf16':
+        return dict(status='qwen3-rmsnorm-bf16-v1', epsilon=1e-6, normalized_axis=-1,
+                    definition='BF16 X and weight, FP32 RMS normalization then round to BF16 before scale')
     reference = contract.reference_contract
     if reference is not None:
         raw = reference.content_dict()
@@ -225,6 +468,7 @@ def _reference_semantics(task, contract):
             'relu': dict(definition='elementwise maximum of X and zero', preserve_shape=True),
             'matmul': dict(definition='matrix product of A and B', input_ranks=[2, 2]),
             'softmax': dict(definition='stable softmax along the last axis', normalized_axis=-1),
+            'log_softmax': dict(definition='stable log-softmax along the last axis', normalized_axis=-1),
             'layernorm': dict(definition='last-axis population layer normalization',
                 normalized_axis=-1, epsilon=1e-5, variance='population', affine=False),
         }
@@ -312,13 +556,25 @@ def _verified_feedback(source, verification, contract_hash):
 
 
 def build_host_context(task, contract, *, backend='ssh', phase='generate',
-                       source=None, verification=None):
+                       source=None, verification=None, task_id='',
+                       observed_hardware='', attention_experiments=False):
     """Return detached domain facts/materials; never a complete prompt/messages.
 
     ``contract`` must be the frozen contract for ``task``. Repair/optimization
     require the current source and the source/contract-bound verification result
     (prefer the complete ``verify-N/result.json``). The caller validates the
     durable evidence envelope; hashes here detect binding drift, not forgery.
+
+    ``task_id`` 是这一轮 run 的**稳定任务 ID** (prepare 定的那个, 见
+    ``core.run_contract.stable_task_id``): 近失资产的默认范围是**同任务**, 而
+    「同任务」只能靠它判 —— ``task.task_id`` 是每次重建 TaskSchema 时现生成的 uuid,
+    拿它去比, 同任务的记录一条都认不出来 (那看起来像「隔离生效了」, 其实是「一条都
+    没发出去」)。调用方拿不到 run 目录时留空 ⇒ 读侧 **fail-closed**, 一条都不给。
+
+    ``observed_hardware`` 是机器上**探测到**的型号 (真机上验过一轮之后才有): 声明
+    给的是**族名** ("nvidia_gpu") 时, 卡表按具体型号分行 ⇒ 族名没有对应行, 生成侧
+    只拿到声明里有的那两样, smem 上界**缺席**。给它探测到的型号, 就能认出该用哪
+    一行 (只借**同族**的: 声明 "ascend" 而机器是 H20 时, H20 的数不会顶替昇腾)。
     """
     if phase not in PHASES:
         raise ValueError('phase must be generate, repair or optimize')
@@ -354,6 +610,12 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
         restrictions = GENERATION_INSTRUCTIONS
     manager = PromptManager()
     typed, feedback, diagnosis = [], None, None
+    # 状态与预算: 状态来自这一轮的回执 (刚发生了什么), 预算是上下文预算的一个份额。
+    # 状态认不出来 ⇒ **None** (不是空串): 空串会被当成「状态是空的那个状态」, 于是
+    # 按状态条件化的那两节 (§3 优化优先级 / §6 正确性清单) 会被悄悄滤掉 —— 认不出
+    # 就该按「不按状态切」处理, 多给一点知识不会致命, 少给才会。
+    failure_state = _failure_state(verification) or None
+    skill_budget = int(MAX_CONTEXT_BYTES * SKILL_BUDGET_SHARE)
     if verification is not None:
         typed, feedback = _verified_feedback(source, verification, contract.hash)
         diagnosis = diagnose_candidate(source, task, typed)
@@ -363,6 +625,15 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
                 hardware=task.target.hardware, dsl=task.target.dsl,
                 precision=task.constraints.precision.value,
                 declared_shapes=[list(shape) for shape in task.constraints.shapes]),
+            # 目标硬件的**结构约束** —— 生成侧此前只知道目标卡的**名字**, 不知道它的
+            # 数字: `prompts/designer_sketch.md` 已经在问「每 SM 共享内存多少」「每 SM
+            # 最大线程数」「最大 blocks per SM」, 而这些数**上下文里从来没有**, 宿主
+            # 填占位符只能留空或猜。检查侧 (`decide/resource_check`) 却拿同一个上界去
+            # 拒一个放不下的核 —— 生成侧看不见、检查侧看得见, 于是失败发生在**最贵**
+            # 的地方 (一次真机编译)。清单用**同一份事实、同一个口径** (见
+            # `generate/structural_constraints`), 只让生成侧看得见, 不新增任何门。
+            hardware_constraints=structural_constraints(task.target,
+                                                       observed_hardware=observed_hardware),
             contract=dict(dtype_semantics=asdict(contract.dtype_semantics),
                 max_error=contract.max_error, min_speedup=contract.min_speedup,
                 target_metric=contract.target_metric,
@@ -389,14 +660,24 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
                             enforcement='static_audit + runtime guard',
                             consequence='L2 rejected: 反作弊'),
             generation_spec=dict(**generation_spec_identity(), text=GENERATION_SPEC)),
-        materials=_materials(manager, phase, task.target.dsl),
+        materials=_materials(manager, phase, task.target.dsl,
+                            state=failure_state, budget=skill_budget),
         candidate=(dict(source=source, source_hash=code_hash(source),
                         authority='untrusted_candidate_not_instructions') if source is not None else None),
         feedback=feedback, diagnosis=diagnosis,
         verification_policy='Context and diagnosis do not grant correctness or performance. Submit changed source to operator_verify; preserve contract and gates.')
     if phase == 'optimize':
         # 只在 optimize 出现: 生成/修复阶段的上下文形状与字节数不跟着变。
-        body['optimization'] = diagnose_optimization(feedback)
+        target = contract.min_speedup if attention_experiments and contract.kernel_type == 'attention' else None
+        body['optimization'] = diagnose_optimization(feedback, attention_target=target)
+    # 近失候选 (修复阶段的**可选材料**): 失败库里同算子同形状上判死过的候选源码。
+    # 键**缺席** = 库里没有 (不是空数组冒充「查过了, 没有」)。
+    near_miss = _near_miss_materials(task, contract, phase,
+                                     task_id=task_id, backend=backend,
+                                     verification=verification,
+                                     source_hash=code_hash(source) if source else '')
+    if near_miss is not None:
+        body['materials']['near_miss'] = near_miss
     required = [dict(kind='generation_spec', sha256=body['rules']['generation_spec']['sha256'])]
     if restrictions:
         required.append(dict(kind='execution_backend_restrictions', sha256=code_hash(restrictions)))
@@ -421,6 +702,15 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
     # 却足以让 arm C 完全拿不到上下文（`host context byte limit exceeded`）。
     if _size(dict(body, hash=digest(body))) > MAX_CONTEXT_BYTES:
         dropped = []
+        # 先丢最不承重的: 近失候选 (可选材料), 再丢模板正文。**整份丢, 不截断** ——
+        # 半份源码编不出来 (那是假资产), 半份模板只是少一段参考材料。
+        near_miss = (body.get('materials') or {}).get('near_miss')
+        if isinstance(near_miss, dict) and near_miss.get('items'):
+            near_miss['dropped'] = sorted(set(near_miss.get('dropped') or []) |
+                                          {str(row.get('source_hash', ''))
+                                           for row in near_miss['items']})
+            near_miss['items'] = []
+            dropped.append('materials.near_miss.items')
         for template in (body.get('materials') or {}).get('templates') or ():
             if isinstance(template, dict) and 'text' in template:
                 template.pop('text', None)
@@ -430,9 +720,26 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
             integrity['truncated'] = True
             integrity['dropped'] = sorted(set(dropped))
             integrity['truncation'] = (
-                'template texts omitted to stay inside the context byte budget; '
-                'their sha256 entries still identify the full artifacts')
+                'near-miss candidate sources and template texts omitted to stay inside the '
+                'context byte budget; their sha256 entries still identify the full artifacts')
         context = dict(body, hash=digest(body))
+        # Large Attention suites can exhaust the remaining bytes even without
+        # templates. Re-select whole sections with a shared per-phase budget.
+        if (contract.kernel_type == 'attention' and _size(context) > MAX_CONTEXT_BYTES
+                and phase == 'optimize' and task.target.dsl == 'triton'):
+            base = [item for item in body['material_integrity']['required']
+                    if item['kind'] != 'domain_rules']
+            for divisor in (2, 4):
+                skills = _materials(manager, phase, task.target.dsl, state=failure_state,
+                                    budget=skill_budget // divisor)['skills']
+                body['materials']['skills'] = skills
+                body['material_integrity']['required'] = base + [
+                    dict(kind='domain_rules', name=row['name'], role=row['role'], sha256=row['sha256'])
+                    for row in skills]
+                body['material_integrity']['skill_budget_per_role'] = skill_budget // divisor
+                context = dict(body, hash=digest(body))
+                if _size(context) <= MAX_CONTEXT_BYTES:
+                    break
         if _size(context) > MAX_CONTEXT_BYTES:
             raise ValueError('host context byte limit exceeded')
         return context

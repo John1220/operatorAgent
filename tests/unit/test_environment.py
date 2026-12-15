@@ -254,51 +254,6 @@ class TestDeployHashSync(unittest.TestCase):
 
 # ─── Conductor 环境前置自检 ─────────────────────────────────
 
-class TestConductorEnvCheck(unittest.TestCase):
-
-    def test_env_fail_returns_early_without_generation(self):
-        """环境自检失败 -> 跳过 Coder/Verifier, 返回带清单的失败 artifact"""
-        from operator_agent.app.conductor import Conductor
-        from operator_agent.execute.mock_gpu import MockGPU
-
-        # MockGPU 不声明 ENV_PROVISION, 不会触发; 用声明了该能力且自检失败的后端。
-        # 能力必须**声明**: conductor 读的是 `Cap.ENV_PROVISION in backend.capabilities`,
-        # 光把方法挂上去不会让它跑起来 —— 那正是旧 hasattr 守卫的病 (见下一个类)。
-        class FailingBackend(MockGPU):
-            @property
-            def capabilities(self):
-                return frozenset(super().capabilities | {Cap.ENV_PROVISION})
-
-            def ensure_environment(self, required_pips=None):
-                return False, "需配置: torch (uv add torch)"
-            def get_hardware_info(self):
-                return {"name": "mock"}
-
-        import numpy as np
-        task = TaskSchema(
-            task_type=TaskType.OPERATOR_GENERATION,
-            source=SourceSpec(kernel_type="matmul", complexity=TaskComplexity.LOW),
-            target=TargetSpec(hardware="mock", dsl="python"),
-            constraints=ConstraintSpec(precision=Precision.FP32,
-                                       min_speedup=0.5, max_error=1e-5),
-        )
-        # 需 LLM 生成 sketch, 但环境失败应在此之前
-        llm = MagicMock()
-        sketch = {"algorithm": "matmul", "tiling": {"block_m": 64, "block_n": 64, "block_k": 32},
-                  "memory_plan": {}, "pipeline": [], "optimization_hints": []}
-        llm.chat_json.return_value = sketch
-        llm.chat.return_value = ""
-        conductor = Conductor(backend=FailingBackend(), llm=llm)
-        rng = np.random.default_rng(0)
-        inputs = {"A": rng.standard_normal((4, 4)).astype(np.float32),
-                  "B": rng.standard_normal((4, 4)).astype(np.float32)}
-
-        with patch.object(conductor.designer, "run") as mock_designer:
-            artifact = conductor.execute(task, inputs, target_gflops=0.0)
-        # 未进入 Designer (环境失败提前返回)
-        mock_designer.assert_not_called()
-        self.assertFalse(artifact.all_passed)
-        self.assertIn("环境自检", artifact.verification_results[0].message)
 
 
 class TestCapabilityIsDeclaredNotSniffed(unittest.TestCase):

@@ -1,0 +1,348 @@
+{
+  "run1": {
+    "turn": "max-tokens",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare"
+        ],
+        "usage": {
+          "inputTokens": 10013,
+          "outputTokens": 301,
+          "totalTokens": 10314
+        },
+        "input_with_cache": 10013
+      },
+      {
+        "step": 2,
+        "receipts": [
+          "operator_context"
+        ],
+        "usage": {
+          "inputTokens": 1970,
+          "outputTokens": 147,
+          "totalTokens": 12101,
+          "cacheReadTokens": 9984
+        },
+        "input_with_cache": 11954
+      },
+      {
+        "step": 3,
+        "usage": {
+          "inputTokens": 11322,
+          "outputTokens": 4096,
+          "totalTokens": 27322,
+          "cacheReadTokens": 11904
+        },
+        "input_with_cache": 23226
+      }
+    ],
+    "totals": {
+      "inputTokens": 23305,
+      "outputTokens": 4544,
+      "totalTokens": 49737,
+      "cacheReadTokens": 21888
+    }
+  },
+  "run2": {
+    "turn": "error",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare",
+          "operator_capabilities"
+        ],
+        "usage": {
+          "inputTokens": 9996,
+          "outputTokens": 315,
+          "totalTokens": 10311
+        },
+        "input_with_cache": 9996
+      },
+      {
+        "step": 2,
+        "receipts": [
+          "operator_context"
+        ],
+        "usage": {
+          "inputTokens": 3220,
+          "outputTokens": 97,
+          "totalTokens": 13301,
+          "cacheReadTokens": 9984
+        },
+        "input_with_cache": 13204
+      },
+      {
+        "step": 3,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 24448,
+          "outputTokens": 796,
+          "totalTokens": 25244
+        },
+        "input_with_cache": 24448
+      },
+      {
+        "step": 4,
+        "receipts": [
+          "operator_context"
+        ],
+        "usage": {
+          "inputTokens": 14915,
+          "outputTokens": 117,
+          "totalTokens": 28216,
+          "cacheReadTokens": 13184
+        },
+        "input_with_cache": 28099
+      },
+      {
+        "step": 5,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 36623,
+          "outputTokens": 891,
+          "totalTokens": 39562,
+          "cacheReadTokens": 2048
+        },
+        "input_with_cache": 38671
+      },
+      {
+        "step": 6,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 14500,
+          "outputTokens": 898,
+          "totalTokens": 43430,
+          "cacheReadTokens": 28032
+        },
+        "input_with_cache": 42532
+      },
+      {
+        "step": 7,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 22033,
+          "outputTokens": 918,
+          "totalTokens": 48167,
+          "cacheReadTokens": 25216
+        },
+        "input_with_cache": 47249
+      },
+      {
+        "step": 8
+      }
+    ],
+    "totals": {
+      "inputTokens": 125735,
+      "outputTokens": 4032,
+      "totalTokens": 208231,
+      "cacheReadTokens": 78464
+    }
+  },
+  "run3": {
+    "turn": "completed",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare"
+        ],
+        "usage": {
+          "inputTokens": 10074,
+          "outputTokens": 290,
+          "totalTokens": 10364
+        },
+        "input_with_cache": 10074
+      },
+      {
+        "step": 2,
+        "receipts": [
+          "operator_context"
+        ],
+        "usage": {
+          "inputTokens": 2031,
+          "outputTokens": 97,
+          "totalTokens": 12112,
+          "cacheReadTokens": 9984
+        },
+        "input_with_cache": 12015
+      },
+      {
+        "step": 3,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 11378,
+          "outputTokens": 670,
+          "totalTokens": 23952,
+          "cacheReadTokens": 11904
+        },
+        "input_with_cache": 23282
+      },
+      {
+        "step": 4,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 26768,
+          "outputTokens": 670,
+          "totalTokens": 27438
+        },
+        "input_with_cache": 26768
+      },
+      {
+        "step": 5,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 5651,
+          "outputTokens": 712,
+          "totalTokens": 29531,
+          "cacheReadTokens": 23168
+        },
+        "input_with_cache": 28819
+      },
+      {
+        "step": 6,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 4452,
+          "outputTokens": 288,
+          "totalTokens": 33540,
+          "cacheReadTokens": 28800
+        },
+        "input_with_cache": 33252
+      },
+      {
+        "step": 7,
+        "usage": {
+          "inputTokens": 4636,
+          "outputTokens": 1030,
+          "totalTokens": 38818,
+          "cacheReadTokens": 33152
+        },
+        "input_with_cache": 37788
+      }
+    ],
+    "totals": {
+      "inputTokens": 64990,
+      "outputTokens": 3757,
+      "totalTokens": 175755,
+      "cacheReadTokens": 107008
+    }
+  },
+  "compact1": {
+    "turn": "error",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare"
+        ],
+        "usage": {
+          "inputTokens": 3985,
+          "outputTokens": 287,
+          "totalTokens": 6320,
+          "cacheReadTokens": 2048
+        },
+        "input_with_cache": 6033
+      },
+      {
+        "step": 2
+      }
+    ],
+    "totals": {
+      "inputTokens": 3985,
+      "outputTokens": 287,
+      "totalTokens": 6320,
+      "cacheReadTokens": 2048
+    }
+  },
+  "compact2": {
+    "turn": "completed",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare"
+        ],
+        "usage": {
+          "inputTokens": 1936,
+          "outputTokens": 287,
+          "totalTokens": 6319,
+          "cacheReadTokens": 4096
+        },
+        "input_with_cache": 6032
+      },
+      {
+        "step": 2,
+        "receipts": [
+          "operator_context"
+        ],
+        "usage": {
+          "inputTokens": 7552,
+          "outputTokens": 97,
+          "totalTokens": 7649
+        },
+        "input_with_cache": 7552
+      },
+      {
+        "step": 3,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 2203,
+          "outputTokens": 475,
+          "totalTokens": 8694,
+          "cacheReadTokens": 6016
+        },
+        "input_with_cache": 8219
+      },
+      {
+        "step": 4,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 1352,
+          "outputTokens": 261,
+          "totalTokens": 9805,
+          "cacheReadTokens": 8192
+        },
+        "input_with_cache": 9544
+      },
+      {
+        "step": 5,
+        "usage": {
+          "inputTokens": 1167,
+          "outputTokens": 814,
+          "totalTokens": 11453,
+          "cacheReadTokens": 9472
+        },
+        "input_with_cache": 10639
+      }
+    ],
+    "totals": {
+      "inputTokens": 14210,
+      "outputTokens": 1934,
+      "totalTokens": 43920,
+      "cacheReadTokens": 27776
+    }
+  }
+}

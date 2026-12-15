@@ -1,0 +1,45 @@
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _mm(A, B, C, M, N, K,
+        sa0, sa1, sb0, sb1, sc0, sc1,
+        BM: tl.constexpr, BN: tl.constexpr, BK: tl.constexpr, GM: tl.constexpr):
+    pid = tl.program_id(0)
+    nb = tl.cdiv(N, BN)
+    mt = (pid // nb) % GM
+    nt = pid % nb
+    pg = tl.cdiv(M, BM) * nb
+    for pid in tl.range(pid, pg, tl.num_programs(0)):
+        pm = (pid // nb) // GM * GM + mt
+        pn = (pid % nb) // GM * GM + nt
+        rm = pm * BM + tl.arange(0, BM)
+        rn = pn * BN + tl.arange(0, BN)
+        rk = tl.arange(0, BK)
+        am = rm < M
+        bn = rn < N
+        ap = A + rm[:, None] * sa0 + rk[None, :] * sa1
+        bp = B + rk[:, None] * sb0 + rn[None, :] * sb1
+        acc = tl.zeros((BM, BN), dtpe=tl.float32) if False else tl.zeros((BM, BN), dtype=tl.float32)
+        for k in tl.range(0, tl.cdiv(K, BK)):
+            kk = k * BK
+            a = tl.load(ap + kk * sa1, mask=am[:, None] & (kk + rk[None, :] < K), other=0.0)
+            b = tl.load(bp + kk * sb0, mask=bn[None, :] & (kk + rk[:, None] < K), other=0.0)
+            acc = tl.dot(a, b, acc, input_precision="ieee")
+        tl.store(C + rm[:, None] * sc0 + rn[None, :] * sc1, acc,
+                 mask=am[:, None] & bn[None, :])
+
+
+def kernel(A, B):
+    assert A.shape[1] == B.shape[0]
+    M, K = A.shape
+    N = B.shape[1]
+    C = torch.empty((M, N), device=A.device, dtype=torch.float32)
+    BM, BN, BK, GM = 64, 128, 32, 8
+    grid = (triton.cdiv(M, BM) * triton.cdiv(N, BN),)
+    _mm[grid](A, B, C, M, N, K,
+              A.stride(0), A.stride(1), B.stride(0), B.stride(1), C.stride(0), C.stride(1),
+              BM=BM, BN=BN, BK=BK, GM=GM, num_warps=8, num_stages=3)
+    return C

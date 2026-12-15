@@ -50,7 +50,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np  # noqa: E402
 
 from operator_agent.core.backend_caps import Cap  # noqa: E402
-from operator_agent.app.conductor import Conductor  # noqa: E402
 from operator_agent.decide.bench_cases import case_from_inputs, case_key  # noqa: E402
 from operator_agent.core.run_layout import new_run_root  # noqa: E402
 from operator_agent.execute.llm_client import (  # noqa: E402
@@ -1210,6 +1209,11 @@ def record_rounds(history):
     return out
 
 
+
+
+from benchmarks._retired import LegacyInnerLoopRetired
+
+
 def run_one(label, kernel_type, precision, shape, backend, rounds, run_root=""):
     """跑一次完整任务, 返回一份原始记录 (不聚合, 便于落盘复盘)
 
@@ -1233,8 +1237,6 @@ def run_one(label, kernel_type, precision, shape, backend, rounds, run_root=""):
            "llm_sampling": None, "wall_s": 0.0}
     t0 = time.time()
     try:
-        conductor = Conductor(backend=backend, llm=llm, max_optimize_rounds=rounds,
-                              run_root=run_root)
         # §6.2 条款 2/3 的声明：**harness 是唯一一处「契约与输入同时在手」的地方**
         # （task 与 inputs 都在这里造）。必判 case 的清单与它的硬回退上限从任务进契约
         # ⇒ 进 hash ⇒ 判据不可改（CHECKLOG I92）。case 身份 = 输入形状签名，与评测侧
@@ -1245,13 +1247,19 @@ def run_one(label, kernel_type, precision, shape, backend, rounds, run_root=""):
         # 与数值语义），所以「契约说评什么」与「本次评了什么」不可能对不上。未知布局的算子
         # 也能这样声明（不依赖那张布局表）。
         _declared = case_from_inputs(inputs, name=f"{kernel_type}-{shape}")
-        art = conductor.execute(
-            _task(kernel_type, precision, required_cases=(_case,),
+        task = _task(kernel_type, precision, required_cases=(_case,),
                   max_regression={_case: MAX_REGRESSION},
                   # 权重与必判清单是**同一条 case**（同一个 `_case` 变量）: 声明与输入
                   # 来自同一次构造，不许各写一个字符串。
-                  case_weights={_case: SINGLE_CASE_WEIGHT}, cases=(_declared,)),
-            inputs, target_gflops=0.0)
+                  case_weights={_case: SINGLE_CASE_WEIGHT}, cases=(_declared,))
+        # 2026-12-08：旧内层循环退役 —— 上面那句 `conductor.execute(...)` 原来在这里。
+        # 主循环（生成 / 多轮 / 修复 / 决赛选择）**没有**替代实现：host 路径是产品面的
+        # 替代，但它不是这份量具能直接复用的编排层 —— 而这份量具的**整份口径**都是按
+        # 「轮数≈运行数」写的（doc 48），把多轮换成一轮，读数测的就不是原来那个东西了。
+        # 于是显式停下，而不是静默换一条路。声明那段（case 身份与契约的绑定）仍然活着 ——
+        # 它是「契约与输入同时在手」这条纪律的落点，在上面那一行仍然被算出来。
+        # 见 benchmarks/_retired.py。
+        raise LegacyInnerLoopRetired("harness_pass_rate")
     except Exception as exc:  # noqa: BLE001
         # 一次 ssh 抖动不该毁掉整场测量: 记成崩溃样本, 继续下一个
         rec["error"] = f"{type(exc).__name__}: {str(exc)[:160]}"

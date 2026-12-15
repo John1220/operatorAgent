@@ -7,11 +7,14 @@
 顺便给三个平铺目录（`operator_agent/`、`benchmarks/`、`tests/`）设条目预算：
 新增文件必须显式抬预算，而抬预算是一次可评审的 diff。
 """
+import ast
 import json
 import os
 import re
 import subprocess
+import tempfile
 import unittest
+from importlib.util import resolve_name
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,12 +30,17 @@ ALLOWED_ROOT = {
     # 源码与文档
     "operator_agent", "remote_scripts", "benchmarks", "tests", "docs",
     "integrations", "operator-dev-agent-design",
-    # 真机 driver（Phase 3 计划搬进 benchmarks/drivers/，届时从这里删）
-    "test_nvidia_matmul.py", "test_nvidia_layernorm.py", "test_nvidia_attention.py",
+    # 2026-12-08：原来那三个根目录真机脚本（`test_nvidia_matmul.py` /
+    # `test_nvidia_layernorm.py` / `test_nvidia_attention.py`）随旧内层循环退役删除 ——
+    # 它们的整条流程是「自然语言 → 意图解析 → Conductor 调度」，Conductor 没了，脚本
+    # 也没有可运行路径了。真机驱动现在都在 `benchmarks/drivers/` 下。
     # 被 .gitignore 覆盖的运行期/本地目录：允许存在，但不许入库
     "output", "logs", "debug", "triton", "config.yaml", "__pycache__",
-    ".pytest_cache", ".uploads", ".trae-html-share-packages", ".DS_Store",
+    ".pytest_cache", ".pytest_tmp", ".uploads", ".trae-html-share-packages", ".DS_Store",
     ".venv", ".workbuddy",
+    # 2026-12-06：编码工具的本机会话配置（`settings.local.json` 里的权限白名单）。
+    # 与 `.workbuddy` 同族 —— 是这台机器的状态，不是仓库内容；`.gitignore` 里已忽略。
+    ".claude",
 }
 
 #: **单层**条目预算：一个目录里直接放多少个 tracked 文件就到头了。
@@ -40,24 +48,102 @@ ALLOWED_ROOT = {
 #: 这条守卫的职责从「总量别涨」变成「别再摊回一层」。
 #: `operator_agent/` 还是 99 个平铺模块 —— 目标是 60 以内，分包的方案在
 #: docs/design/repo-slimming-20261031.md 里，尚未执行。
+#:
+#: **棘轮只往下走**：删了文件就把预算调到实际数，让「删了」这件事在表上留痕。
+#: 2026-12-08（旧内层循环退役，第二批）按这个口径把一批预算下调到了实际数 ——
+#: 每一行旁边写清「为什么是这个数」，免得下一个读表的人以为是随手写的。
 DIRECTORY_BUDGETS = {
-    "tests": 6,                  # 只留 conftest/fixtures/golden 与三个子目录
-    "tests/unit": 220,
-    "tests/acceptance": 60,
-    "tests/hygiene": 10,
-    "benchmarks": 10,            # __init__ + 私有辅助 + 子目录
-    "benchmarks/experiments/s5": 70,
-    "benchmarks/drivers": 25,
-    "operator_agent": 4,         # 只剩 __init__.py + ops/ prompts/ skills/ 与五个层目录
-    "operator_agent/core": 30,
-    "operator_agent/decide": 35,
+    # 2026-12-08：6 → 4。`tests/` 只剩 conftest + fixtures/ + golden_regression.py + legacy/。
+    "tests": 4,
+    # 2026-12-08：220 → 179。旧内层循环带走了 40 个测试文件（它们钉的是那条主循环），
+    # 另有若干文件被剪成库形态。剩下的 179 是实际数。
+    # 2026-12-09：179 → 177（实际数）。`test_escalation.py` / `test_exhaustion.py`
+    # 随两个判据模块一起退役（它们钉的就是那两件判据）；量具的「生产者事实」
+    # 单独搬进 `test_hardware_fact_single_source.py`，没有跟着消失。
+    # 2026-12-11：177 → 179（实际数）。昇腾机制那一片的两个测试文件：
+    # `test_hap_anchor.py`（每用例解析算出的硬件锚定上限 = 性能那一轴的第二锚）
+    # 与 `test_failure_knowledge.py`（负样本写者 + 近失清单 + 按阶段切分知识）。
+    # 2026-12-11：179 → 180（实际数）。约束前移那一片的
+    # `test_structural_constraints.py`（目标硬件的结构约束清单：生成侧看得见 +
+    # 与检查侧同一个 smem 上界 + 缺席而非 0 + 落进上下文与回执）。
+    "tests/unit": 180,
+    # 2026-12-08：60 → 5（实际数）。这个预算从来没有反映过实际 —— 现在反映了。
+    "tests/acceptance": 5,
+    # 2026-12-08：10 → 6（实际数）。
+    "tests/hygiene": 6,
+    # 2026-12-08：新增行。`tests/legacy/` 只减不增（见该目录的 README），
+    # 现在只剩 README —— 预算 1 钉住「别往里加」。
+    "tests/legacy": 1,
+    # 2026-12-08：10 → 7（实际数）。多出来的那个是 `benchmarks/_retired.py`：
+    # 旧内层循环退役后真机驱动用得着的那一个显式报错入口。
+    "benchmarks": 7,
+    # 2026-12-08：25 → 24。`evidence_ablation_h20.py` 随它的实验对象（修复循环）一起退役。
+    "benchmarks/drivers": 24,
+    # 2026-12-08：4 → 2（实际数）。
+    "operator_agent": 2,
+    # 2026-12-08：30 → 29（实际数）。
+    "operator_agent/core": 29,
+    # 2026-12-08：36 → 35（实际数）。`decide/quality_pairing.py` 随配对实验退役。
+    # 2026-12-09：35 → 33（实际数）。`decide/escalation.py`（升级门）与
+    # `decide/exhaustion.py`（停滞出口的覆盖判据）随旧内层循环一起退役 ——
+    # 它们的唯一生产读者是那个循环，读者没了它们自己也没读者了。
+    # 2026-12-06 的那条注记仍然成立：这一层不能靠搬文件腾位置 ——
+    # `run_contract.protocol_identity()` 按**路径**登记 `decide/` 下的模块，
+    # `quality_evaluation.evaluator_identity()` 按**文件名**做哈希键。
+    # v0.10 P1 adds profile_comparison.py for counter and L3 comparisons.
+    "operator_agent/decide": 34,
     "operator_agent/execute": 20,
-    "operator_agent/generate": 26,
-    "operator_agent/app": 12,
-    "docs/design": 62,
-    "docs/research": 75,
+    # 2026-12-08：26 → 12（实际数）。`generate/` 下 11 个模块随旧内层循环退役，
+    # 剩下 12 个是 host 路径真在用的那些（`host_context` / `prompt_manager` / …）。
+    # 2026-12-11：12 → 13（实际数）。约束前移那一片新增
+    # `structural_constraints.py`（目标硬件事实 → 生成侧的结构约束清单；生成侧与
+    # 检查侧对 smem 上界用**同一个**口径，所以它住在能同时引用 core 与 decide 的
+    # 这一层）。
+    "operator_agent/generate": 13,
+    # 2026-12-08：12 → 9（实际数）。`app/conductor.py` 与 `app/autonomous.py` 退役。
+    # 2026-12-09：复现工具入口绑定 host 任务与原验证轮次。
+    # 2026-12-11：9 → 11（实际数）。复现工具面新增两个入口：
+    # `app/repro_tools.py`（按需数值复现的 observe/export）与
+    # `app/training_repro_tools.py`（训练快照复现的 select/export/verify）。
+    # 两个都是工具面的**薄壳**，真正实现在 `operator_agent/repro/` 下。
+    "operator_agent/app": 11,
+    # 2026-12-11：新增行。复现/观测/评测的执行层，从 `operator_agent/` 的平铺里分出来。
+    # 13 个直接模块：输入规格、观测、导出、评测、封账、绑定与那张"选样尺"。
+    "operator_agent/repro": 13,
+    # 2026-12-11：新增行。SSH 传输与远端准备等基础设施。
+    "operator_agent/repro/infra": 3,
+    # 2026-12-11：新增行。**按字节**下发到目标卡的判定代码 —— 选样尺、参考实现与
+    # 容差。进程内与远端跑的是同一段字节，两处各写一遍就会漂。
+    "operator_agent/repro/shipped": 6,
+    # 2026-12-07：框架验收层（取证据 / 交错测量 / 决定 → 下一步）从 `benchmarks/` 搬进
+    # 发行包，成第六个层目录。搬的理由是发行边界：`benchmarks/` 是研究场，不进 wheel，
+    # 留在那里等于这个能力只在仓库树里存在。老路径保留为转发壳（路径是契约身份）。
+    # SSH 传输由独立的 remote.py 负责，model_forward.py 专注于两臂交错测量。
+    "operator_agent/framework": 5,
+    "operator_agent/framework/adapters": 4,   # __init__ + compare / sdpa_mha / softmax_head
+    # 2026-12-08：62 → 55（实际数）。
+    "docs/design": 55,
+    # 2026-12-08：75 → 72（实际数）。
+    "docs/research": 72,
     "docs/status": 51,            # v0.7.2：预算、生命周期、自动入口、封版与待办记录
-    "docs/phase1": 8,               # 一期文档：清单 + 两份记录 + 目录索引
+    # 2026-12-08：8 → 5（实际数）。
+    "docs/phase1": 5,
+    # 2026-12-08：新增行。架构评审与退役记录住在这里（`docs/architecture/`），
+    # 此前它没有预算 —— 于是「文档可以随便长」是默认状态。
+    "docs/architecture": 8,
+    # 2026-12-11：新增行。v09 训练复现链的方案、评审与两份 DSH 会话证据。
+    "docs/v09": 5,
+    # 2026-12-11：新增行。复现链的单元测试 —— 观测规格、选样、导出、复验与两条
+    # DSH 驱动（Agent 侧与交付侧）。
+    "tests/unit/repro": 8,
+    # 2026-12-13：新增行。v0.12 真实模型负载那一片的单元测试 —— 真实捕获用例的
+    # 契约、漂移拒收与线上字节。新目录按版本分，不摊回 tests/unit（那一层已经到
+    # 预算上限，摊平守卫会直接失败）。
+    "tests/unit/v012": 1,
+    # 2026-12-13：新增行。v0.12 的文档与证据（原生基线、手写融合、自主优化会话、
+    # 三方对比与两份探针的原始记录各两次运行）。按版本分目录，与 docs/v010 /
+    # docs/v011 同一层。
+    "docs/v012": 11,
 }
 
 #: 绝不该出现在 `git ls-files` 里的形态：缓存、构建产物、被搬走的证据目录。
@@ -132,11 +218,8 @@ class TestRepoLayout(unittest.TestCase):
         self.assertTrue(data["path"].startswith("~"), "证据路径请写成家目录相对形式，别写死本机绝对路径")
 
 
-#: 层间依赖方向（2026-10-31 分包时定）：`app → generate → decide → execute → core`。
-#: 这条表的用意不是「已经完美」——**当前有 23 处向上依赖**，几乎全是函数内的延迟导入
-#: （`from ..app.autonomous import ...` 是为了避免循环导入）或类型注解。把它做成
-#: **棘轮**：新增一处就红，拆掉一处也要来改表，于是「又往上依赖了」不会静默发生。
-LAYER_ORDER = ("core", "decide", "execute", "generate", "app")
+#: 层按依赖顺序从低到高排列。向上导入按文件和目标层登记，新增或移除都会触发检查。
+LAYER_ORDER = ("core", "decide", "execute", "framework", "generate", "app")
 UPWARD_IMPORTS = {
     "core/candidates.py -> decide",
     "core/confirm.py -> decide",
@@ -145,69 +228,95 @@ UPWARD_IMPORTS = {
     "core/environment.py -> decide",
     "core/execution_audit.py -> decide",
     "core/execution_audit.py -> execute",
-    "core/execution_audit.py -> generate",
-    "core/kernel_db.py -> app",
     "core/run_contract.py -> decide",
     "core/run_contract.py -> generate",
     "core/schemas.py -> decide",
     "core/workload.py -> decide",
     "decide/oracle.py -> execute",
-    "decide/quality_evaluation.py -> app",
     "decide/quality_evaluation.py -> execute",
     "decide/quality_evaluation.py -> generate",
-    "decide/quality_pairing.py -> execute",
     "decide/quality_portfolio.py -> generate",
     "decide/quality_preflight.py -> execute",
     "decide/verifier.py -> execute",
-    "execute/task_cancellation.py -> app",
-    "generate/agent_logger.py -> app",
+    # 旧的框架模块命令通过此入口转发给 app 层的 CLI。
+    "framework/from_run.py -> app",
+    # 2026-12-08：旧内层循环退役，删掉两行陈旧登记 ——
+    #   · `core/execution_audit.py -> generate`：那份 `full_l2_passed` 判据搬进了
+    #     `core/execution_audit.py` 自己（判据住在判据层），不再向上依赖 generate。
+    #   · `decide/quality_pairing.py -> execute`：整个文件随配对实验一起退役。
+    # 陈旧行不许留着 —— 留着等于给一张越来越假的历史表（这条守卫自己就是这么写的）。
 }
 
 
-def _upward_imports():
-    import ast
+def _upward_imports(root=ROOT):
+    package_root = root / "operator_agent"
     rank = {layer: index for index, layer in enumerate(LAYER_ORDER)}
     found = set()
     for layer in LAYER_ORDER:
-        for path in sorted((ROOT / "operator_agent" / layer).glob("*.py")):
+        for path in sorted((package_root / layer).rglob("*.py")):
+            relative_path = path.relative_to(package_root)
+            package = ".".join(("operator_agent", *relative_path.parts[:-1]))
             tree = ast.parse(path.read_text(encoding="utf-8"))
             for node in ast.walk(tree):
-                targets = []
-                if isinstance(node, ast.ImportFrom):
-                    if node.level and node.module:
-                        targets.append(node.module.split(".")[0])
-                    elif node.module and node.module.startswith("operator_agent."):
-                        parts = node.module.split(".")
-                        if len(parts) > 2:
-                            targets.append(parts[2])
-                elif isinstance(node, ast.Import):
-                    for alias in node.names:
-                        if alias.name.startswith("operator_agent."):
-                            parts = alias.name.split(".")
-                            if len(parts) > 2:
-                                targets.append(parts[2])
-                for target in targets:
-                    if target in rank and rank[target] > rank[layer]:
-                        found.add("%s/%s -> %s" % (layer, path.name, target))
+                if isinstance(node, ast.Import):
+                    modules = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    module = node.module or ""
+                    if node.level:
+                        module = resolve_name("." * node.level + module, package)
+                    if module == "operator_agent":
+                        modules = [f"{module}.{alias.name}" for alias in node.names]
+                    else:
+                        modules = [module]
+                else:
+                    continue
+                for module in modules:
+                    root_name, _, submodule = module.partition(".")
+                    target = submodule.partition(".")[0]
+                    if (root_name == "operator_agent" and target in rank
+                            and rank[target] > rank[layer]):
+                        found.add(f"{relative_path.as_posix()} -> {target}")
     return found
 
 
 class TestLayerDirection(unittest.TestCase):
-    """`app → generate → decide → execute → core`：向上依赖只能减少，不能静默增加。"""
+    """向上依赖的变动需要在登记表中显式审查。"""
 
     def test_upward_imports_do_not_grow(self):
         found = _upward_imports()
         new = sorted(found - UPWARD_IMPORTS)
+        direction = " → ".join(reversed(LAYER_ORDER))
         self.assertEqual([], new, (
             "新增了向上依赖：%s\n"
-            "层的方向是 app → generate → decide → execute → core；"
+            "层的方向是 %s。"
             "要用上层的函数请反转依赖（回调/参数注入），或把这条登记进 UPWARD_IMPORTS 并写明理由"
-            % new))
+            % (new, direction)))
 
     def test_the_ratchet_table_has_no_stale_rows(self):
         """拆掉依赖也要来改表 —— 否则这张表会变成一份越来越假的历史。"""
         stale = sorted(UPWARD_IMPORTS - _upward_imports())
         self.assertEqual([], stale, "这些行已经不再是向上依赖了，请从 UPWARD_IMPORTS 删掉: %s" % stale)
+
+    def test_nested_imports_resolve_to_their_target_layer(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            adapters = root / "operator_agent" / "framework" / "adapters"
+            adapters.mkdir(parents=True)
+            imports = {
+                "absolute_from.py": "from operator_agent.app.framework_accept import accept",
+                "absolute_import.py": "import operator_agent.app",
+                "root_from.py": "from operator_agent import app as application",
+                "relative.py": "from ... import app",
+                "same_layer.py": "from . import app\nfrom ..model_forward import measure",
+            }
+            for name, statement in imports.items():
+                (adapters / name).write_text(statement + "\n", encoding="utf-8")
+            self.assertEqual(_upward_imports(root), {
+                "framework/adapters/absolute_from.py -> app",
+                "framework/adapters/absolute_import.py -> app",
+                "framework/adapters/root_from.py -> app",
+                "framework/adapters/relative.py -> app",
+            })
 
 
 if __name__ == "__main__":

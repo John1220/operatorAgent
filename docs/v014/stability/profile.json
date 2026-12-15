@@ -1,0 +1,66 @@
+{
+  "wheel": "6dbf49522cf24d7d93a94895cfa827174982d0e21a775fadf10e776e027b56eb",
+  "alias_refused": true,
+  "runs": {
+    "base": {
+      "mode": "base",
+      "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+      "source": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+      "input_sha": "6f7bc8027c55ba0f0e8911b486c4cc8770e4e812fe1132e5ba91118c538ac880",
+      "exact": true
+    },
+    "fusion": {
+      "mode": "fusion",
+      "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+      "source": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+      "input_sha": "6f7bc8027c55ba0f0e8911b486c4cc8770e4e812fe1132e5ba91118c538ac880",
+      "exact": true
+    },
+    "timeline": {
+      "mode": "timeline",
+      "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+      "source": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+      "token": "7292d0455f032b3c7a95c4a37d5aa229c17869568c17a18ea109c254f12cc519",
+      "input_sha": "f400ab675fa21d410a18fee32c7804925695dbd601bb45634906ffd890ac20b9"
+    },
+    "fallback": {
+      "mode": "fallback",
+      "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+      "source": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+      "profiler": "unavailable",
+      "token": "7292d0455f032b3c7a95c4a37d5aa229c17869568c17a18ea109c254f12cc519",
+      "input_sha": "f400ab675fa21d410a18fee32c7804925695dbd601bb45634906ffd890ac20b9"
+    }
+  },
+  "metrics": {
+    "base": {
+      "kernels": 2,
+      "dram__bytes_read.sum": 151018752,
+      "dram__bytes_write.sum": 64109056,
+      "lts__t_bytes.sum": 379860960
+    },
+    "fusion": {
+      "kernels": 1,
+      "dram__bytes_read.sum": 100672000,
+      "dram__bytes_write.sum": 35372544,
+      "lts__t_bytes.sum": 227915840
+    },
+    "prefill": {
+      "kernels": 770,
+      "swiglu": 28,
+      "rmsnorm": 113,
+      "span_ns": 31085933,
+      "internal_gap_ns": 2794448,
+      "max_gap_ns": 273698
+    },
+    "decode": {
+      "kernels": 26432,
+      "swiglu": 0,
+      "rmsnorm": 3616,
+      "span_ns": 554358731,
+      "internal_gap_ns": 458521210,
+      "max_gap_ns": 2144140
+    },
+    "outside_timing": "CatArrayBatchedCopy_alignedK_contig"
+  }
+}

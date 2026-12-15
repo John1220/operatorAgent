@@ -19,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
-from operator_agent.generate.agents import CoderAgent
 from operator_agent.decide.anticheat import (
     static_audit, shield_torch, CheatDetectedError,
 )
@@ -95,29 +94,6 @@ def _make_inputs(seed: int = 0) -> dict:
 
 # ─── P0-5: _clean_code 语义安全 ──────────────────────────────
 
-class TestCleanCodeSafety(unittest.TestCase):
-
-    def test_no_float64_rewrite(self):
-        """float32 累加器不得被静默改写为 float64"""
-        out = CoderAgent._clean_code(TRITON_CLEAN)
-        self.assertIn("dtype=tl.float32", out)
-        self.assertNotIn("float64", out)
-        self.assertNotIn(".to(tl.float64)", out)
-
-    def test_python_kernel_not_emptied(self):
-        """纯 Python kernel 经清理后必须保留 (旧实现返回空串)"""
-        out = CoderAgent._clean_code(PYTHON_MATMUL)
-        self.assertIn("def kernel", out)
-        self.assertIn("import numpy", out)
-
-    def test_fenced_python_extracted(self):
-        out = CoderAgent._clean_code(f"```python\n{PYTHON_MATMUL}```")
-        self.assertIn("def kernel", out)
-
-    def test_triton_kernel_still_cleaned(self):
-        out = CoderAgent._clean_code(f"```python\n{TRITON_CLEAN}```")
-        self.assertIn("@triton.jit", out)
-        self.assertIn("import triton", out)
 
 
 # ─── P0-4: 静态审计 ──────────────────────────────────────────

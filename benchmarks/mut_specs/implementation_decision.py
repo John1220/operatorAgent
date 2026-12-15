@@ -23,7 +23,6 @@ from benchmarks.calibration.mutation_calibrate import Row  # noqa: E402
 
 FILES = {
     "el": "operator_agent/decide/eligibility.py",
-    "cu": "operator_agent/app/conductor.py",
     "rp": "operator_agent/core/report.py",
 }
 
@@ -67,13 +66,6 @@ ROWS = [
         "**具体输入**: validated + 两条证据全中 ⇒ 变异后被当成「等级不够」⇒"
         " `test_the_happy_path`（与 promotable/persisted 那一条）红 —— §17.1 的原句是"
         " `≥ VALIDATED`, 不是 `≥ PROMOTABLE`"),
-    Row("M6 裁决没有发布进产物", "cu",
-        '        metrics["implementation_decision"] = implementation_decision(\n'
-        '            eligibility=metrics.get("eligibility"), claim_record=claim).as_dict()',
-        "        pass",
-        "**具体输入**: 真调一次 `Conductor._save_to_db`（可信读数 + 独立重测）"
-        " ⇒ `metrics` 里没有这一格 ⇒ `test_the_implementation_decision_is_published_next_to_the_claim`"
-        " 与报告那条端到端红。「推导写好了但生产路径没接线」是本仓反复出现的那一族（I45/I48）"),
     Row("M7 缺键也印一个默认裁决", "rp",
         '    d = _get(m, "implementation_decision", None)\n'
         '    if not isinstance(d, dict) or not d.get("decision"):\n'
@@ -86,3 +78,6 @@ ROWS = [
         " `test_a_malformed_record_prints_nothing` 红。三态纪律：印一个默认值会让「没算」"
         "读成「算出来是它」"),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 cu 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

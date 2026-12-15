@@ -23,7 +23,6 @@ import numpy as np
 from benchmarks.drivers.correctness_profiles_h20 import ProfileSSH, compact_trace
 from benchmarks.drivers.input_fidelity_h20 import dumps
 from benchmarks.drivers.reference_profile_h20 import trial_code
-from operator_agent import Conductor, IntentParser, KernelDatabase
 from operator_agent.core.artifact_store import ArtifactStore
 from operator_agent.core.backend_caps import Cap
 from operator_agent.core.kernel_db import FailureDatabase
@@ -33,6 +32,11 @@ from operator_agent.core.run_contract import atomic_json, code_hash, digest
 from operator_agent.core.run_layout import new_run_root
 from operator_agent.core.schemas import UnifiedSketch, VerificationLevel as Level
 from operator_agent.decide.session_inputs import PROTOCOL as INPUT_CACHE_PROTOCOL
+from operator_agent import IntentParser, KernelDatabase
+from operator_agent.decide.cuda_calibration import read_calibration
+from operator_agent.decide.cuda_ruler_profile import read_profile
+from operator_agent.decide.cuda_calibration import validate_probe
+from operator_agent.decide.cuda_ruler_profile import anchor_reading
 
 WORKLOADS = ((1024, 1024), (4096, 4096), (4096, 8192))
 EXTENDED_WORKLOADS = WORKLOADS + ((8192, 8192), (8192, 15360), (8192, 12288))
@@ -208,6 +212,7 @@ def corpus_readback(path, before, artifact, task, metrics):
             score=loaded.score, appended_events=len(events), fresh_replay=True), []
     except (AttributeError, OSError, ValueError, KeyError, TypeError) as exc:
         return dict(verified=False), ["positive admission corpus readback failed: " + str(exc)]
+from benchmarks._retired import LegacyInnerLoopRetired
 
 
 def run(args):
@@ -244,14 +249,12 @@ def run(args):
     db_path = root / "corpus" / "kernel_db.jsonl"
 
     def conductor(name, rounds, generation=True):
-        c = Conductor(backend=backend,
-            kernel_db=KernelDatabase(str(db_path), persist_retrievals=False),
-            failure_db=FailureDatabase(str(root / "failures" / "failure_db.jsonl")),
-            max_optimize_rounds=rounds, use_coder_pipeline=False,
-            heartbeat_interval=1 if calibration else 5,
-            cuda_ruler_profile_path=args.cuda_ruler_profile if profile else None,
-            cuda_calibration_identity_hash=calibration["identity_hash"] if calibration else "")
-        c.store = ArtifactStore(str(root / "artifacts" / name))
+        # 2026-12-08：旧内层循环退役。这里原来是一句 `Conductor(...)` —— 它的主循环
+        # （多轮生成 / 搜索 / 修复）**没有**替代实现：host 路径是产品面的替代，但它不是
+        # 这个驱动能直接复用的编排层。于是显式停下，而不是静默换一条路。
+        # 计划落盘、准备、输入分配、清理、留痕这段仍然活着、仍有守卫。
+        # 见 benchmarks/_retired.py。
+        raise LegacyInnerLoopRetired("durable_profile_h20")
         generated = []
         def design(*a, **k):
             if not generation:

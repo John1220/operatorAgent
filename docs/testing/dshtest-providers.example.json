@@ -1,0 +1,18 @@
+{
+  "_comment": "dshtest 的 provider 声明样例。随发行版的 web 模板只带 deepseek-official；要指别的 provider（例如本机 desktop 用的 aliyun），必须连 baseURL / apiKeyEnv / models 一起给，否则第一次模型调用才失败。apiKeyEnv 指向 ~/.dsh/.credentials.yaml 的 refs 键名，dshtest up 会把它复制进 $DSHTEST_HOME。",
+  "aliyun": {
+    "displayName": "aliyun",
+    "apiKeyEnv": "ALIYUN_API_KEY",
+    "api": "openai-responses",
+    "baseURL": "https://llm-4lvki6ksuwa2fuhf.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+    "models": [
+      {
+        "id": "deepseek-v4.1-flash-1017",
+        "name": "deepseek-v4.1-flash-1017",
+        "contextWindow": 1000000,
+        "input": ["text", "image"],
+        "reasoningEfforts": { "off": null, "low": "low", "medium": "medium", "high": "high" }
+      }
+    ]
+  }
+}

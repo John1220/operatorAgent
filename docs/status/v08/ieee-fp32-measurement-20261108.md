@@ -1,5 +1,9 @@
 # IEEE FP32 基线与分块宽度复测
 
+> **2026-12-08 提示**：本文按**当时**的形态写，文中引用的 `operator_agent/app/conductor.py`、`operator_agent/generate/` 下的模块等
+> 路径已随旧内层循环退役**物理删除**（这是第二批的事，见[退役记录](../../architecture/legacy-loop-retirement-20261208.md)）。
+> 本文作为**历史记录**保留，不按新形态改写。
+
 2026-11-08 · H20 GPU 3 · FP32 Triton Matmul 4096³
 
 CUDA 真机的内建 FP32 Matmul 现在明确请求 `pytorch_eager_fp32_ieee`。远端在配对窗口使用 IEEE FP32，窗口结束后恢复原来的精度设置。控制端要求回执确认选中该基线。候选的 FP32 计算路径从唯一的 Triton 编译产物 PTX 读取。缺少证据或出现混合指令路径时，保留未知计算路径，不报计算余量或据此触发判停。

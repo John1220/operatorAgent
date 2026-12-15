@@ -59,7 +59,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from benchmarks.drivers.harness_pass_rate import (aggregate, format_report,  # noqa: E402
                                           record_rounds)
 from operator_agent.core import tolerance  # noqa: E402
-from operator_agent.app.conductor import Conductor, _round_ruler  # noqa: E402
 from operator_agent.core.kernel_db import KernelDatabase  # noqa: E402
 from operator_agent.decide.measurement import (  # noqa: E402
     GATE_PARAM_KEYS, LINEAGE_RULER_KEY, RULER_CONFLICT, RULER_REPORTED,
@@ -270,133 +269,6 @@ class TestNoteIsNotAJudgement(unittest.TestCase):
         self.assertNotIn("⚠️", note, "没证据时连报警都不该有, 否则信号会被读成缺陷")
 
 
-class TestThroughARealRun(unittest.TestCase):
-    """真跑 Conductor + MockGPU：合成 dict 证不了「远端自报的那三个键真的过得了落盘边界」"""
-
-    PYTHON_MATMUL = "import numpy as np\n\ndef kernel(A, B):\n    return A @ B\n"
-    SKETCH = {"algorithm": "matmul",
-              "tiling": {"block_m": 32, "block_n": 32, "block_k": 16},
-              "memory_plan": {}, "pipeline": [], "optimization_hints": []}
-
-    class _Llm:
-        def chat(self, messages, **kw):
-            return TestThroughARealRun.PYTHON_MATMUL
-
-        def chat_json(self, messages, **kw):
-            return dict(TestThroughARealRun.SKETCH)
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self._table = dict(tolerance.TOLERANCE_BY_PRECISION)
-        self.addCleanup(lambda: tolerance.TOLERANCE_BY_PRECISION.update(self._table))
-
-    def _conductor(self, rounds=2):
-        c = Conductor(backend=MockGPU(), kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=TestThroughARealRun._Llm(), max_optimize_rounds=rounds)
-        c.store.output_dir = Path(self.tmp.name)
-        return c
-
-    @staticmethod
-    def _task():
-        return TaskSchema(
-            task_id="ruler-case",
-            task_type=TaskType.OPERATOR_GENERATION,
-            source=SourceSpec(kernel_type="matmul", complexity=TaskComplexity.MEDIUM),
-            target=TargetSpec(hardware="mock_gpu", dsl="python"),
-            constraints=ConstraintSpec(precision=Precision.FP32, min_speedup=5.0,
-                                       max_error=1e-3))
-
-    def _run(self, drift_after_first_round=False) -> tuple:
-        c = self._conductor()
-        calls = []
-        orig = c.verifier._verify_function
-
-        def wrapped(*a, **kw):
-            calls.append(1)
-            # 「第 2 轮起部署的表换了」—— 现场是远端脚本换了版本, 这里换的是同一份**自报来源**
-            if drift_after_first_round and len(calls) == 2:
-                tolerance.TOLERANCE_BY_PRECISION["fp32"] = (1e-3, 1e-4, 1.0)
-            return orig(*a, **kw)
-
-        c.verifier._verify_function = wrapped
-        inputs = {"A": np.ones((24, 16), np.float32), "B": np.ones((16, 24), np.float32)}
-        with contextlib.redirect_stdout(io.StringIO()) as buf:
-            art = c.execute(self._task(), inputs, None, target_gflops=1.0)
-        saved = Path(art.saved_dir)
-        result = json.loads((saved / "result.json").read_text(encoding="utf-8"))
-        return result["iteration_history"], buf.getvalue(), saved
-
-    def test_the_real_pipeline_writes_the_ruler_into_lineage_with_real_values(self):
-        """绝对锚点：1e-4/1e-4/1.0 是**独立算出来**的（fp32 表 + min(表, max_error=1e-3)）,
-        不是从代码里读的。跑完再核一次这条链, 才知道血缘里那个数确实来自数值门。"""
-        history, _, _ = self._run()
-        self.assertGreaterEqual(len(history), 2, "构造前提: 这确实是跨轮的两次验证")
-        first = history[0][LINEAGE_RULER_KEY]
-        self.assertEqual(RULER_REPORTED, first["state"], first)
-        self.assertEqual({ATOL: 1e-4, RTOL: 1e-4, RHO: 1.0},
-                         {k: first[k] for k in GATE_PARAM_KEYS},
-                         "血缘里的尺必须是这一轮真的用来判 L2 的那一把")
-
-    def test_the_same_round_also_writes_the_performance_reading(self):
-        """#87 第 3 片: 同一条落盘路径必须把**两半**都写进血缘 —— 这一条是 P7 的证人。
-
-        为什么单独一条: 上一那条只查 L2 那一格, 于是「conductor 忘了写 `l3_ruler`」这件事
-        在整张测试网里是**不可见的** (变异 P7 第一版 0 红就是它)。而这一格一丢, 报表那一栏
-        只会退成「测不到」—— 一个听起来已经尽职的词, 所以它必须有一条从**产它的那一侧**
-        出发的用例, 而不是从读它的那一侧。
-        """
-        from operator_agent.decide.measurement import (LINEAGE_PERF_RULER_KEY,
-                                                PERF_CRITERION_SPEEDUP,
-                                                PERF_GATE_PARAM_KEYS)
-        history, _, _ = self._run()
-        self.assertTrue(all(LINEAGE_PERF_RULER_KEY in r for r in history),
-                        "每一轮都要有性能那一半的格子, 缺一个就不是「每轮都量过」")
-        states = [r[LINEAGE_PERF_RULER_KEY]["state"] for r in history]
-        self.assertTrue(set(states) <= {RULER_REPORTED, RULER_UNREPORTED},
-                        f"性能那半结构上没有 self_conflict (L3 只拿第一组输入): {states}")
-        reported = [r[LINEAGE_PERF_RULER_KEY] for r in history
-                    if r[LINEAGE_PERF_RULER_KEY]["state"] == RULER_REPORTED]
-        self.assertTrue(reported, "这几次运行应当至少有一轮真的走到过 L3, 否则这一条是空转")
-        for r in reported:
-            self.assertIn(r["perf_criterion"], (PERF_CRITERION_SPEEDUP,),
-                          "mock_gpu 走的是加速比那条 (没有远端载荷, 也不该掉进 legacy 那条)")
-            self.assertEqual(set(PERF_GATE_PARAM_KEYS) - {  # 三个键都该在场才叫"报了尺"
-                k for k in PERF_GATE_PARAM_KEYS if k in r}, set(), r)
-
-    def test_two_rounds_of_the_same_deployed_table_are_reported_as_agreeing(self):
-        """正向对照（不发放）：守卫不许把今天的主路径判成漂移
-
-        M10 的另一半 —— 它也是唯一能给「报警行」派活的用例：把打印条件反过来就红。
-        """
-        history, log, _ = self._run()
-        agg = cross_round_ruler(history)
-        self.assertIs(True, agg["ruler_same"], agg)
-        self.assertEqual(0, agg["ruler_rounds_self_conflict"])
-        self.assertNotIn("[Ruler]", log, "一致的时候不该占日志")
-
-    def test_a_round_that_changed_its_ruler_is_flagged_without_changing_the_verdict(self):
-        """本片的存在理由：换部署版本要被看见, 而**看见之后不改判决**（观测先于判定）"""
-        history, log, _ = self._run(drift_after_first_round=True)
-        agg = cross_round_ruler(history)
-        self.assertIs(False, agg["ruler_same"], agg)
-        self.assertEqual({1: 1e-4, 2: 1e-3}, agg["ruler_changed"][ATOL])
-        self.assertNotIn(RTOL, agg["ruler_changed"], "rtol 没换, 不许陪着报警")
-        self.assertIn("[Ruler]", log)
-        self.assertIn("不据此判核失败", log)
-        # 判决没被这一片动过: 两轮该过的还是过了
-        for rec in history[:2]:
-            self.assertIs(True, rec["levels_passed"][VerificationLevel.L2_FUNCTION.value],
-                          rec)
-
-    def test_the_snapshot_carries_the_ruler_so_resume_does_not_lose_it(self):
-        """续跑那一路的原料也在血缘里: 快照与 result.json 必须是同一份"""
-        history, _, saved = self._run()
-        snap = json.loads((saved / "execution_snapshot.json").read_text(encoding="utf-8"))
-        self.assertEqual(history, snap["iteration_history"],
-                         "续跑读的是快照那份血缘 —— 两边不是同一份的话, 恢复之后就丢了尺读数")
-        self.assertTrue(all(LINEAGE_RULER_KEY in r for r in snap["iteration_history"]),
-                        "每一轮都要带这项, 否则续跑后第一次判定就没有原料")
 
 
 class TestTheReportHasAReader(unittest.TestCase):
@@ -478,31 +350,6 @@ class TestTheReportHasAReader(unittest.TestCase):
         self.assertEqual(rec[LINEAGE_RULER_KEY], out[0][LINEAGE_RULER_KEY])
 
 
-class TestTheLineageProducer(unittest.TestCase):
-    """`_round_ruler`：血缘那一项的唯一生产者"""
-
-    @staticmethod
-    def _l2(metrics, passed=True):
-        return VerificationResult(level=VerificationLevel.L2_FUNCTION,
-                                  passed=passed, message="x", metrics=metrics)
-
-    def test_it_picks_l2_out_of_a_three_level_result_list(self):
-        l1 = VerificationResult(level=VerificationLevel.L1_COMPILE, passed=True, message="ok")
-        out = _round_ruler([l1, self._l2({ATOL: 1e-4, RTOL: 1e-4, "max_error": 1e-9}),
-                            VerificationResult(level=VerificationLevel.L3_PERFORMANCE,
-                                               passed=False, message="慢", metrics={})])
-        self.assertEqual({"state": RULER_REPORTED, ATOL: 1e-4, RTOL: 1e-4}, out)
-
-    def test_a_round_that_never_got_an_l2_is_unreported(self):
-        """fail-fast 那一侧：L1 挂时没有 L2 结果, 这不许被读成「尺与上一轮相同」"""
-        l1 = VerificationResult(level=VerificationLevel.L1_COMPILE, passed=False, message="编不过")
-        self.assertEqual({"state": RULER_UNREPORTED}, _round_ruler([l1]))
-        self.assertEqual({"state": RULER_UNREPORTED}, _round_ruler([]))
-
-    def test_a_failed_l2_still_reports_the_ruler_it_used(self):
-        """漂移常常就出现在「换了表的那一轮正好判死」时 —— 失败侧的读数同样是证据"""
-        out = _round_ruler([self._l2({ATOL: 1e-3, RTOL: 1e-4, "max_error": 3.0}, passed=False)])
-        self.assertEqual({"state": RULER_REPORTED, ATOL: 1e-3, RTOL: 1e-4}, out)
 
 
 if __name__ == "__main__":

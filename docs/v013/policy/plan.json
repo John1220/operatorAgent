@@ -1,0 +1,36 @@
+{
+  "routes": {
+    "128": {
+      "decode": "projection"
+    },
+    "1024": {
+      "prefill": "fusion",
+      "decode": "projection"
+    },
+    "4096": {
+      "prefill": "fusion",
+      "decode": "projection"
+    }
+  },
+  "priorities": {
+    "prefill": [
+      "projection",
+      "fusion"
+    ],
+    "decode": [
+      "projection",
+      "fusion"
+    ]
+  },
+  "gpu": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+  "rms_sha": "96e99258a920f666799ef66791bf581153f5a9c966df1bd8032d226272d1b668",
+  "source_hash": "2a85e81198bcf859af04cad626a091d862086b7ee192e444418f9cfe3ff86f11",
+  "discovery": "d00e45ff8202e34084b94264aa2f7d5bda94ba2f627a3c44b164da2d0d762208",
+  "ranking": "19817f67442e7f184e1e77ffb34294e0db385652713f0429df679bcbcd1a5d19",
+  "limits": {
+    "min_pct": 0.5,
+    "min_wins": 8,
+    "max_peak_delta_mib": 16,
+    "max_idle_regression_pct": 1
+  }
+}

@@ -23,7 +23,6 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from operator_agent.generate.agents import SearchAgent
 from operator_agent.generate.prompt_manager import PromptManager
 
 PROMPTS_DIR = Path(__file__).resolve().parent / 'p2_prompts'
@@ -56,12 +55,6 @@ class P2PromptManager(PromptManager):
         return rendered
 
 
-def make_searcher(llm, arm: str) -> SearchAgent:
-    arm = arm.lower()
-    if arm not in ('on', 'off'):
-        raise ValueError(f"arm 必须是 on/off: {arm!r}")
-    pm = P2PromptManager(include_diagnosis=arm == 'on')
-    return SearchAgent(llm=llm, prompt_manager=pm)
 
 
 def build_perf_data(metrics: dict, *, min_speedup: float, history: list,
@@ -95,46 +88,5 @@ def build_perf_data(metrics: dict, *, min_speedup: float, history: list,
     }
 
 
-def search_round(searcher: SearchAgent, sketch, perf_data: dict) -> tuple:
-    """跑一轮插件搜索（LLM 优化+邻域排序），返回 (new_sketch, suggestion, record)。
-
-    record 落盘归因：path（llm/rule_*）、llm_error、prompt 哈希（验两臂差分）。
-    """
-    new_sketch, suggestion = searcher.run(sketch, perf_data)
-    record = dict(path=searcher.last_path, llm_error=searcher.last_llm_error,
-                  prompt_sha256=searcher.pm.last_search_prompt_sha256)
-    return new_sketch, suggestion, record
 
 
-def run_optimize_arm(*, seed_sketch, seed_metrics: dict, min_speedup: float, arm: str,
-                     n_rounds: int, llm, generate, verify, elem_bytes: int = 2) -> dict:
-    """固定 N 轮 optimize（方案②入口）。两臂同 seed/同 perf_data 构造/同模型/同预算。
-
-    generate(sketch, suggestion, round_idx) -> code：Coder 重生成回调（step3 接 CoderAgent）。
-    verify(code) -> dict(L3 metrics)：验证回调（step3 接 Verifier，含 L2）。
-    每轮：search → generate → verify → 用新 metrics 构下一轮 perf_data。回退逐轮落盘。
-    """
-    sketch = seed_sketch
-    metrics = dict(seed_metrics)
-    history: list = []
-    rounds = []
-    code = None
-    for idx in range(1, n_rounds + 1):
-        perf_data = build_perf_data(metrics, min_speedup=min_speedup,
-                                    history=history, elem_bytes=elem_bytes)
-        searcher = make_searcher(llm, arm)
-        sketch, suggestion, record = search_round(searcher, sketch, perf_data)
-        code = generate(sketch, suggestion, idx)
-        metrics = verify(code)
-        record.update(round=idx, arm=arm, suggestion=suggestion,
-                      speedup=metrics.get('speedup_vs_baseline'),
-                      source_sha256=hashlib.sha256(code.encode('utf-8')).hexdigest())
-        rounds.append(record)
-        history.append(dict(round=idx, tiling=sketch.tiling.to_dict()
-                            if hasattr(sketch.tiling, 'to_dict') else str(sketch.tiling),
-                            speedup=metrics.get('speedup_vs_baseline'),
-                            outcome=record['path']))
-    return dict(arm=arm, n_rounds=n_rounds, rounds=rounds, final_code=code,
-                final_metrics=metrics,
-                llm_optimize_calls=sum(1 for r in rounds if r['path'] == 'llm'),
-                fallbacks=[r for r in rounds if r['path'] != 'llm'])

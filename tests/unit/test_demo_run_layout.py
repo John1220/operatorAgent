@@ -7,9 +7,13 @@
 文档侧的形态: 屏幕上的图比注释更容易被当成证据。
 
 这里只问三件事:
-1. 演示四个场景全部跑完, 且它**自称的结论**逐条出现（越权五个格、裸写两层、同源两条）;
+1. 演示三个场景全部跑完, 且它**自称的结论**逐条出现（越权五个格、裸写两层）;
 2. 屏幕上**没有** `!!`（脚本里每一处 `!!` 都是「本不该发生的事发生了」）;
 3. 边界那四句仍在屏幕上 —— §22.1 的这一半**不许**被读成「候选被挡住了」。
+
+2026-12-08：第四个场景（「同源」）随 `generate/agent_runtime.py` 退役一并删除 ——
+它守的是「判据与布局读同一个对象」，而现在只剩 `run_layout` 一份定义，没有第二个来源
+可比。对应用例 `test_the_same_source_claims_are_on_screen` 同时删除。
 
 运行: python3 -m unittest tests.test_demo_run_layout -v
 """
@@ -48,13 +52,6 @@ class TestTheRunLayoutDemo(unittest.TestCase):
         self.assertIn("PermissionError（目录写位那层）", self.out)
         self.assertIn("PermissionError（文件写位那层）", self.out)
         self.assertIn("0o400", self.out, "artifact 的权限位读数没了")
-
-    def test_the_same_source_claims_are_on_screen(self):
-        self.assertIn("is run_layout.PROTECTED_DIR_NAMES = True", self.out)
-        self.assertIn("candidate_path(root) == layout.path('candidate/code.py') = True",
-                      self.out)
-        for name in rl.PROTECTED_DIR_NAMES:
-            self.assertIn(f"真路径 {name}/x.py → violation", self.out)
 
     def test_the_design_seven_dirs_all_appear(self):
         for name in rl.DIR_NAMES:

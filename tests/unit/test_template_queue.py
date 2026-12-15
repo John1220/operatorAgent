@@ -27,18 +27,26 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import numpy as np
 
 from operator_agent.core.backend_caps import Backend, Instantiation
-from operator_agent.generate.bandit import Bandit
 from operator_agent.core.candidates import (ParamSpace, TemplateCandidate,
                                       dedup_key, point_label,
                                       select_template_candidate, template_arm,
                                       template_points, template_resource_binding)
-from operator_agent.app.conductor import Conductor
 from operator_agent.core.kernel_db import KernelDatabase
 from operator_agent.execute.mock_gpu import MockGPU
 from operator_agent.decide.resource_check import MemCaps, SharedMemoryEvidence, caps_from_metrics
+#: 2026-12-08：原先住在 `tests/unit/test_conductor_stagnation.py`（那份文件随旧内层循环
+#: 退役）。它是**一份候选源码**，不是被测行为 —— 模板后端在链路上要能真的跑它，所以就地
+#: 内联。
+SLOW_MATMUL = """import numpy as np
+
+def kernel(A, B):
+    for _ in range(20):
+        C = A @ B
+    return C
+"""
+
 from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec, TargetSpec,
                                     TaskComplexity, TaskSchema, TaskType)
-from tests.unit.test_conductor_stagnation import SLOW_MATMUL
 
 # Full template parameters participate in resource binding; shapes alone do not
 # establish physical shared storage. Explicit synthetic receipts are below.
@@ -272,109 +280,6 @@ class TestTheRanking(unittest.TestCase):
                 self.assertIn("未知", res.as_note())
 
 
-class TestTheLoopConsumesTheQueue(unittest.TestCase):
-
-    def _run(self, backend, llm=None, rounds=2, min_speedup=1.0):
-        """⚠️ 要看「这一轮的臂 / 搜索入口」必须 `rounds >= 2`: 那一段整体挂在
-        `round_num < max_optimize_rounds` 之下 —— 只跑一轮时它整条都不进 (实测撞出来的:
-        臂是 None 不是 bug, 是那句门)。停滞出口 (`MAX_STAGNANT_ROUNDS=2`) 也是在那之后的
-        事, 所以第 2 轮照样能看到第 1 轮的臂。"""
-        c = Conductor(backend=backend, kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=llm or _DesignerOnlyLLM(), max_optimize_rounds=rounds)
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            art = c.execute(_task(min_speedup), _inputs(), target_gflops=0.0)
-        return c, art, buf.getvalue()
-
-    def test_a_template_round_skips_the_coder_and_records_its_identity(self):
-        backend = _TemplateBackend()
-        c, art, out = self._run(backend, rounds=1)
-        self.assertIn("模板候选 (跳过 Coder)", out)
-        self.assertIn("模板选择:", out)
-        history = art.iteration_history
-        self.assertTrue(history, "至少要有一轮血缘")
-        sel = history[0]["template_selection"]
-        self.assertIsNotNone(sel, "模板轮必须把「选了哪个点」落进血缘")
-        self.assertEqual("template", sel["chosen_lineage"]["kind"])
-        self.assertEqual("mm_tile", sel["chosen_lineage"]["template_id"])
-        self.assertEqual("template", history[0]["action"])
-        self.assertEqual(1, len(backend.instantiate_calls),
-                         "只实例化顺位第一那个点 (惰性), 不是把空间全建一遍")
-        # 交出去的源码真的走了验证链
-        levels = history[0]["levels_passed"]
-        self.assertIn("L1", levels)
-
-    def test_the_template_source_is_what_got_verified(self):
-        """实例化器的源码就是被测的那份 —— 不是 Coder 又生成了一份"""
-        backend = _TemplateBackend(source=SLOW_MATMUL)
-        c, art, out = self._run(backend, rounds=1)
-        l1_ok = art.iteration_history[0]["levels_passed"].get("L1")
-        self.assertTrue(l1_ok, "交出去的模板源码必须能过 L1")
-
-    def test_a_code_backend_records_no_template_selection(self):
-        """代码型后端 (今天全部) 这一格必须是 None, 而不是空 dict"""
-        c, art, out = self._run(MockGPU(), llm=_KernelLLM(), rounds=1)
-        self.assertIsNone(art.iteration_history[0]["template_selection"])
-        self.assertNotIn("模板选择:", out)
-
-    def test_no_buildable_point_stops_the_run_with_a_named_reason(self):
-        backend = _TemplateBackend(fail_on=(64, 128))
-        c, art, out = self._run(backend, rounds=2)
-        stop = (art.metadata or {}).get("stop") or {}
-        self.assertEqual("template_no_candidate", stop.get("reason"))
-        self.assertIn("不退回代码型", stop.get("detail", ""))
-        self.assertEqual([], art.iteration_history,
-                         "一个候选都没产生 ⇒ 没有血缘条目 (不许记一条空的)")
-
-    def test_the_instantiator_is_asked_for_the_points_in_ranked_order(self):
-        """第二轮会再取一次 (bandit 吃过回报 ⇒ 顺位跟着证据走)"""
-        backend = _TemplateBackend()
-        c, art, out = self._run(backend, rounds=2, min_speedup=99.0)
-        self.assertEqual(2, len(backend.instantiate_calls))
-
-    def test_the_llm_is_not_asked_to_generate_a_kernel(self):
-        llm = _DesignerOnlyLLM()
-        backend = _TemplateBackend()
-        c, art, out = self._run(backend, llm=llm, rounds=1)
-        self.assertEqual(0, llm.chat_calls, "模板轮不许调 LLM 生成核")
-
-    def test_the_search_path_is_not_taken_on_a_template_round(self):
-        """L3 失败那一轮也不走 SearchAgent —— 否则模板点与 LLM 结构混进一个队列
-
-        观察面是**调用本身**: 让 SearchAgent 一被调用就抛, 于是「没走这条路」是
-        一个真的断言, 而不是从 stdout 里读一行字。
-        """
-        backend = _TemplateBackend()
-        c = Conductor(backend=backend, kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=_DesignerOnlyLLM(), max_optimize_rounds=2)
-        c.search = _BoomSearch()
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            art = c.execute(_task(99.0), _inputs(), target_gflops=0.0)
-        self.assertIn("模板型后端", buf.getvalue())
-        self.assertEqual("template", art.iteration_history[0]["action"])
-
-    def test_the_bandit_arm_is_the_point_identity(self):
-        """回报记到**那个点**头上 (不是 sketch 的 tiling 三元组)
-
-        臂只在 L3 没过那一轮才产生 (进了搜索/回报) ⇒ 门槛抬到 99 让这一轮的 L3 挂。
-        """
-        backend = _TemplateBackend()
-        c, art, out = self._run(backend, rounds=2, min_speedup=99.0)
-        arms = list(((art.metadata or {}).get("bandit") or {}).get("arms") or {})
-        self.assertEqual(1, len(arms), "第 1 轮进了搜索 ⇒ 恰好一个臂")
-        self.assertIn("mm_tile", arms[0], "臂 = 那个模板点的去重键")
-        # 血缘里存的是**臂对象本身** (元组, JSON 化时变成数组); bandit 那一格是它的
-        # 字符串形式 —— 两者说的是同一个臂, 不是两个口径。
-        lineage_arm = art.iteration_history[0]["bandit_arm"]
-        self.assertIsInstance(lineage_arm, tuple)
-        self.assertEqual(str(lineage_arm), arms[0])
-
-    def test_a_code_backend_keeps_the_tiling_arm(self):
-        """代码型轮仍然是 tiling 三元组 —— 臂口径不因这一片而变"""
-        c, art, out = self._run(MockGPU(), llm=_KernelLLM(), rounds=2, min_speedup=99.0)
-        self.assertEqual("64x64x32", art.iteration_history[0]["bandit_arm"],
-                         "sketch 的 tiling 三元组 (Designer 假件给的是 64/64/32)")
 
 
 if __name__ == "__main__":

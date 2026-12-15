@@ -23,6 +23,7 @@ def tool(name, **args):
     return json.loads(result['content'][0]['text'])
 
 
+@pytest.mark.serial  # spawn worker 子进程 + 轮询，xdist 负载下时序随机超时
 def test_host_generates_repairs_and_independently_verifies_without_inner_llm(tmp_path, monkeypatch):
     from operator_agent.execute import llm_client
     monkeypatch.setenv('OPERATOR_AGENT_WORKFLOW', 'host')
@@ -73,7 +74,9 @@ def test_host_surface_and_stale_direct_calls_refuse_inner_tools_before_worker(tm
     mcp.serve(io.StringIO(''.join(json.dumps(r)+'\n' for r in requests)), output)
     results = [json.loads(line)['result'] for line in output.getvalue().splitlines()]
     assert len(results) == 3
-    assert all(r['isError'] and json.loads(r['content'][0]['text'])['error'] == 'host_workflow_only' for r in results)
+    # 2026-12-08：这三个工具**退役**了 —— 报 `unknown_tool`（不是 `host_workflow_only`：
+    # 后者会让宿主以为换个面就有，而那条路已经没有了）。
+    assert all(r['isError'] and json.loads(r['content'][0]['text'])['error'] == 'unknown_tool' for r in results)
 
 
 def test_host_rejects_null_budget_and_unmanaged_legacy_directories(tmp_path, monkeypatch):
@@ -89,6 +92,7 @@ def test_host_rejects_null_budget_and_unmanaged_legacy_directories(tmp_path, mon
             tool(name, run_dir=str(legacy), **arguments)
 
 
+@pytest.mark.serial  # spawn sleep(60) 子进程 + sleep 轮询，时序敏感
 def test_host_prepare_cannot_reset_or_rewrite_task_and_legacy_cannot_bypass(tmp_path):
     run = tmp_path/'task'
     first = ht.prepare(DECL, run, host_budget=dict(max_verifications=2))
@@ -102,10 +106,10 @@ def test_host_prepare_cannot_reset_or_rewrite_task_and_legacy_cannot_bypass(tmp_
     with pytest.raises(ht.ToolError, match='host_task_binding'):
         ht.prepare(dict(DECL, shapes=[[8, 8]]), run, host_budget={})
     assert (run/'contract.json').read_bytes() == original
-    for call in (lambda: ht.repair(run, WRONG), lambda: ht.bench(run, []),
-                 lambda: ht.run_autonomous(DECL, run)):
-        with pytest.raises(ht.ToolError, match='host_workflow_only'):
-            call()
+    # 2026-12-08：旧内层循环退役 —— `repair` / `bench` / `run_autonomous` 这三个入口
+    # **不存在**了，而不是「存在但拒绝」。留下入口再拒绝，宿主会反复撞到它。
+    for name in ('repair', 'bench', 'run_autonomous'):
+        assert not hasattr(ht, name), f'{name} 应当随旧内层循环一起退役'
 
 
 def test_repair_context_refuses_mutated_or_incomplete_evidence(tmp_path):
@@ -141,6 +145,30 @@ def test_host_tool_supervisor_enforces_task_deadline_and_reaps_worker(tmp_path, 
         call.close()
 
 
+def test_repro_cancel_reaps_worker_without_charging_verify_budget(tmp_path, monkeypatch):
+    from operator_agent.app import tool_calls
+    from operator_agent.core import task_journal
+    from operator_agent.execute.host_task_budget import HostTaskBudget
+
+    prepared = ht.prepare(DECL, tmp_path, host_budget=dict(wall_clock_s=30, max_verifications=3))
+    monkeypatch.setattr(tool_calls, '_start_call_worker', lambda *a: subprocess.Popen(
+        [sys.executable, '-c', 'import time; time.sleep(60)'], start_new_session=True))
+    call = tool_calls.ToolCall('operator_repro_observe',
+                               dict(run_dir=str(tmp_path), verification_round=1, spec={}))
+    try:
+        assert ht.cancel_task(tmp_path, call.invocation_id)['accepted']
+        response = call.poll()
+        assert json.loads(response['content'][0]['text'])['error'] == 'task_cancelled'
+        job = task_journal.fold(task_journal.read_events(tmp_path))['jobs'][call.invocation_id]
+        assert job['operation'] == 'repro_observe'
+        assert job['phase'] == 'cancelled'
+        assert job['cleanup']['worker_reaped'] is True
+        assert HostTaskBudget(tmp_path, prepared['contract_hash']).snapshot()['records'] == []
+    finally:
+        call.close()
+
+
+@pytest.mark.serial  # spawn sleep(60) 子进程 + 取消 settle 轮询，时序敏感
 def test_cancelled_worker_settles_only_its_private_reservation_and_allows_final(tmp_path, monkeypatch):
     from operator_agent.app import tool_calls
     ht.prepare(DECL, tmp_path, host_budget=dict(wall_clock_s=30, max_verifications=3))

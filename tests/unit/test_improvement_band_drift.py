@@ -76,7 +76,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from benchmarks.drivers.harness_pass_rate import (aggregate, format_report,  # noqa: E402
                                           record_rounds)
 from operator_agent.decide import measurement as ms  # noqa: E402
-from operator_agent.app.conductor import Conductor  # noqa: E402
 from operator_agent.core.kernel_db import KernelDatabase  # noqa: E402
 from operator_agent.decide.measurement import (BAND_SAME, BAND_SPEC_DRIFT, BAND_TIER_EXPLAINED,
                                         BAND_UNEXPLAINED, BAND_UNMEASURABLE,
@@ -211,118 +210,6 @@ class TestNoBandRoundsAreNotMerged(unittest.TestCase):
         self.assertIsNone(verdict(None, 1.0, Validity.VALID)[2])
 
 
-class TestThroughARealRun(unittest.TestCase):
-    """真跑 Conductor + MockGPU: 这一格必须由**判决现场**写下, 而不是由读它的一侧推导
-
-    P7 那一课 (上一片写下又用过): 「用例都直接调 helper, 没有一条从真实循环里查『血缘有没有
-    这一格』」⇒ 纯规则测试全绿而 conductor 忘了写, 报表只会退成「测不到」这个听起来尽职的词。
-    """
-
-    PYTHON_MATMUL = "import numpy as np\n\ndef kernel(A, B):\n    return A @ B\n"
-    SKETCH = {"algorithm": "matmul",
-              "tiling": {"block_m": 32, "block_n": 32, "block_k": 16},
-              "memory_plan": {}, "pipeline": [], "optimization_hints": []}
-
-    class _Llm:
-        def chat(self, messages, **kw):
-            return TestThroughARealRun.PYTHON_MATMUL
-
-        def chat_json(self, messages, **kw):
-            return dict(TestThroughARealRun.SKETCH)
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        # `NOISE_BAND` 在判决现场才被查 (这正是这片要量的事), 所以测试中途改这张表
-        # 就是「换过一次代码」那个现场的**同一条机制**。逐键复原。
-        self._table = dict(NOISE_BAND)
-        self.addCleanup(lambda: (NOISE_BAND.clear(), NOISE_BAND.update(self._table)))
-
-    def _run(self, widen_after_verdict_no=None):
-        """跑一场真任务; `widen_after_verdict_no` = 第 N 次四态判决**之后**换表 (0 = 开场就换)。
-
-        钩子挂在 `conductor.verdict` 这个名字上而不是 verify 的调用次数上: 一轮里 verify 可能
-        按输入组跑好几次, 而四态判决每轮最多一次 —— 「两次判决之间换过一次表」要量的正是后者,
-        挂在前者上会让用例的构造前提依赖一个与本题无关的计数。
-        """
-        import operator_agent.app.conductor as cond
-        c = Conductor(backend=MockGPU(), kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=TestThroughARealRun._Llm(), max_optimize_rounds=3)
-        c.store.output_dir = Path(self.tmp.name)
-        seen = []
-        orig_verdict = cond.verdict
-
-        def spy(*a, **kw):
-            if widen_after_verdict_no == 0 and not seen:
-                NOISE_BAND[Validity.VALID] = 0.1234     # 第一次判决之前就已经换过
-            out = orig_verdict(*a, **kw)
-            seen.append(1)
-            if widen_after_verdict_no == len(seen):
-                NOISE_BAND[Validity.VALID] = 0.1234     # 两次判决之间换过
-            return out
-
-        cond.verdict = spy
-        self.addCleanup(setattr, cond, "verdict", orig_verdict)
-        task = TaskSchema(
-            task_id="band-case", task_type=TaskType.OPERATOR_GENERATION,
-            source=SourceSpec(kernel_type="matmul", complexity=TaskComplexity.MEDIUM),
-            target=TargetSpec(hardware="mock_gpu", dsl="python"),
-            constraints=ConstraintSpec(precision=Precision.FP32, min_speedup=5.0,
-                                       max_error=1e-3))
-        inputs = {"A": np.ones((24, 16), np.float32), "B": np.ones((16, 24), np.float32)}
-        with contextlib.redirect_stdout(io.StringIO()):
-            art = c.execute(task, inputs, None, target_gflops=1.0)
-        self.assertTrue(seen, "构造前提: 这场运行至少调用过一次四态判决")
-        saved = Path(art.saved_dir)
-        return (json.loads((saved / "result.json").read_text(encoding="utf-8"))
-                ["iteration_history"])
-
-    def test_the_baseline_round_has_no_key_while_later_verdicts_do(self):
-        """三格在**一场真运行里**就齐了: 第 1 轮立基线 (没调用判决 ⇒ 键缺席),
-        第 2、3 轮调用了判决 ⇒ 记下当轮真正用过的那条带宽。
-
-        值断言取的是表里的数 (`NOISE_BAND[Validity.VALID]`) 而不是从实现里读回的字符串 ——
-        这条同时也是「conductor 有没有在判决现场写这一格」的证人 (B6)。
-        """
-        history = self._run()
-        self.assertGreaterEqual(len(history), 3, "构造前提: 这确实是三轮")
-        self.assertNotIn(LINEAGE_BAND_KEY, history[0], history[0])
-        bands = [r[LINEAGE_BAND_KEY] for r in history[1:]]
-        self.assertEqual([NOISE_BAND[Validity.VALID]] * len(bands), bands,
-                         "mock 这台机的档位是 valid ⇒ 每轮判决用过的带宽都是表里那条 0.10%")
-        self.assertEqual(BAND_SAME, cross_round_band(history)["band_state"])
-
-    def test_a_table_changed_between_two_verdicts_shows_up_as_spec_drift(self):
-        """最强的一条证人: 第 1 次判决之后换过一次表 ⇒ 落盘血缘里是「同档位、换了值」
-
-        这一条从**产它的那一侧**出发。`noise_band_for` 若改成在 append 时预先算好 (而不是
-        在判决现场记), 或者 conductor 忘了写, 这里都会红 —— 而纯规则用例对两者全都无感。
-        """
-        history = self._run(widen_after_verdict_no=1)
-        agg = cross_round_band(history)
-        self.assertEqual([0.001, 0.1234], [b["band"] for b in agg["bands"]], agg["bands"])
-        self.assertEqual(BAND_SPEC_DRIFT, agg["band_state"], agg)
-        self.assertEqual([(2, 3)], [tuple(x) for x in agg["drift_rounds"]],
-                         "变的那一对是轮 2 与轮 3 (轮 1 没调用判决, 没有带宽这一项)")
-
-    def test_a_wider_band_before_the_first_verdict_is_not_drift(self):
-        """**反向对照**: 第 0 次判决之前就换表 ⇒ 两轮用的是同一条新带宽, 没有漂移
-
-        少了这条, 「只要表被改过就报漂移」这种写法也能绿 —— 而它报的是一件从没发生的事。
-        """
-        history = self._run(widen_after_verdict_no=0)
-        agg = cross_round_band(history)
-        self.assertEqual([0.1234, 0.1234], [b["band"] for b in agg["bands"]], agg["bands"])
-        self.assertEqual(BAND_SAME, agg["band_state"], agg)
-
-    def test_the_run_still_completes_with_the_observation_added(self):
-        """**这片不改判决**: 跑同一个任务, 每轮的 `all_passed` 与分级结果逐格不变"""
-        plain = self._run()
-        hooked = self._run(widen_after_verdict_no=99)     # 永远不触发换表
-        self.assertEqual([[r.get("all_passed"), sorted((r.get("levels_passed") or {}).items())]
-                          for r in plain],
-                         [[r.get("all_passed"), sorted((r.get("levels_passed") or {}).items())]
-                          for r in hooked])
 
 
 class TestTheReportHasAReader(unittest.TestCase):

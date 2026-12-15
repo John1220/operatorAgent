@@ -31,7 +31,6 @@ FILES = {
     "local": "operator_agent/execute/remote_executor.py",
     "ver": "operator_agent/decide/verifier.py",
     "kdb": "operator_agent/core/kernel_db.py",
-    "cond": "operator_agent/app/conductor.py",
     "vch": "benchmarks/verify/verify_corpus_honesty.py",
 }
 
@@ -101,11 +100,6 @@ ROWS = [
         '    if False:',
         "**具体输入**: 一条 compile_timeout 的 L1 结果 ⇒ origin_of 返回 remote ⇒ "
         "`test_the_corpus_honesty_probe_reads_it_as_local` 红"),
-    Row("M11 Conductor 不把上限交给自建后端", "cond",
-        "            exec_limits=execution_limits, compile_limits=compile_limits)",
-        "            )",
-        "**具体输入**: `Conductor(compile_limits=X, execution_limits=Y)` ⇒ 后端拿到 None ⇒ "
-        "`test_the_conductor_hands_its_limits_to_the_backend_it_builds` 红"),
 
     # ── 结构证人：编译路径里不许出现进程内 exec（写成死代码，行为不可区分）──
     Row("M12 MockGPU.compile 里出现进程内 exec", "gpu",
@@ -127,3 +121,6 @@ ROWS = [
         "**结构证人**: 同 M12，靶子是降级梯子的终点那一格；死代码 ⇒ 只有 AST 账本会红",
         behavioral=False),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 cond 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

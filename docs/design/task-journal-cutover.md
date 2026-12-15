@@ -35,7 +35,7 @@
    `HostTaskBudget.reserve` 在预留时取每 run + 机器级 GPU 租约，`finish` / `settle_owner`
    在结算后按 owner 释放；跨任务同卡、不同卡、profile/L3 互斥与未声明卡冲突的 4 条用例
    已直接运行并通过。远端 runner 的 `action=profile`、SSHExecutor 的 NCU 采集/清理、
-   `hitl_tools.profile`、`ToolCall` 监督和 host 工具清单（`tool_version=17`）均已接线。
+   `hitl_tools.profile`、`ToolCall` 监督和 host 工具清单（`tool_version=20`）均已接线。
    `final_selection` 也已迁移：L3 性能事实、噪声带、可比窗口与最快合格候选由预算账本
    投影；final 默认送评推荐源码，只有显式 `override_reason` 才覆盖。选择回执与预留
    原子写入同一条 `budget_reserved` 快照，`status`/`resume` 只读该投影，不再写
@@ -57,8 +57,11 @@
 
 **v0.8.2 执行链迁移已完成**：`operator_profile` 真机验收、`final_selection`、全形状 L3、
 调用感知 GPU 租约、seed/preflight 与跨轮 NCU 实验记录均已落地；主机通配租约会在
-取得实测 UUID 后原子升级。journal 的真机 replay 对账已在本文第 5 步完成。当前剩余
-边界是真实模型 `forward` 验收与正式 A/B 成本对照。
+取得实测 UUID 后原子升级。实验按 planned→verified→profiled 不可变事件记录父子源码、采样 shape、实际代码差异、
+NCU 与独立 L3；前后 NCU 直接比较要求 case/GPU/采集条件一致。终评资格与推荐分离，
+排序/停止/恢复共用 workload 判决；普通任务保持 `primary_case`，只有显式权重/聚合才改变
+排名目标。兄弟计划复用父核采集，PTX 同目标重复候选有去重证据。journal 的真机 replay
+对账已在本文第 5 步完成。当前剩余边界是真实模型 `forward` 验收与正式 A/B 成本对照。
 
 ### 已知噪声，别当回归
 

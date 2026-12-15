@@ -199,57 +199,6 @@ class TestAndGateDenominator(unittest.TestCase):
         self.assertNotIn("最大误差", r.message, "一个都没比上时那一句会印 0.00e+00 当证据")
 
 
-class TestSamplingGateDenominator(unittest.TestCase):
-    """采样那条路 (`Cap.FULL_OUTPUT_TENSOR` 不在): 同一个洞, 但归属必须分得开"""
-
-    @staticmethod
-    def _verifier(sample, shape=(16, 16)):
-        def execute(kernel_code, inputs):
-            return RemoteExecutionResult(success=True, output_shape=list(shape),
-                                        output_sample=list(sample))
-
-        # 刻意**不**声明 FULL_OUTPUT_TENSOR: 走的就是「执行侧只回样本」那一路
-        return Verifier(DeclaredFakeBackend(caps=(), execute=execute))
-
-    def test_nan_inside_the_sample_window_is_excluded_not_a_nan_max_error(self):
-        """候选那份是**干净的**真值, 坏的是参考 —— 于是那 16 个元素该被剔出分母而不是算成候选的错"""
-        sample = _truth().ravel().tolist()
-        truth = _ref_with(np.nan)
-        v = self._verifier(sample)
-        with contextlib.redirect_stdout(io.StringIO()):
-            r = v._verify_single_set(CORRECT, _inputs(), truth, _task())
-        self.assertTrue(r.passed, r.message)
-        self.assertEqual(16, r.metrics["reference_nonfinite"])
-        self.assertEqual(N_COMPARED, r.metrics["compared_elements"])
-        self.assertTrue(np.isfinite(r.metrics["max_error"]))
-        self.assertIn("16 个元素参考非有限已剔除", r.message)
-
-    def test_all_nonfinite_window_refuses_and_blames_the_reference(self):
-        """窗口内参考全是非有限: 候选给的是干净的 0, 所以归属只能是参考
-
-        代码里这一支排在「候选含非有限值」**之前** —— 两边都坏时先说参考, 因为参考一坏就没有
-        任何对象可比, 那句才是当务之急。
-        """
-        v = self._verifier([0.0] * N_TOTAL)
-        with contextlib.redirect_stdout(io.StringIO()):
-            r = v._verify_single_set(CORRECT, _inputs(),
-                                     np.full((16, 16), np.nan, np.float32), _task())
-        self.assertFalse(r.passed)
-        self.assertEqual(0, r.metrics["compared_elements"])
-        self.assertEqual(N_TOTAL, r.metrics["reference_nonfinite"])
-        self.assertIn("不是候选错", r.message)
-
-    def test_candidate_producing_nan_is_still_the_candidate_fault(self):
-        """成对的那一侧: 归属不能混 —— 参考坏说参考, 候选坏说候选
-
-        只测参考那一侧的话, 「把两侧都当参考的错」这条变异能绿 (S2)。
-        """
-        v = self._verifier([np.nan] * 8 + [0.0] * (N_TOTAL - 8))
-        with contextlib.redirect_stdout(io.StringIO()):
-            r = v._verify_single_set(CORRECT, _inputs(), np.zeros((16, 16), np.float32), _task())
-        self.assertFalse(r.passed)
-        self.assertIn("候选输出含 8 个非有限值", r.message)
-        self.assertNotIn("不是候选错", r.message)
 
 
 class TestAggregateCarriesIt(unittest.TestCase):

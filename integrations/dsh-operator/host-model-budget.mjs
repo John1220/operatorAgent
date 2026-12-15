@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { MANIFEST } from "./manifest.mjs";
 import { HostModelLedger, HostModelBudgetError } from "./host-model-ledger.mjs";
-import { recoverHostSession, newTaskReceipt, canAutoStartTask } from "./host-session-lifecycle.mjs";
+import { recoverHostSession, newTaskReceipt, canAutoStartTask, sameDirectory } from "./host-session-lifecycle.mjs";
 import { appendJournal, drainJournal, readHostTask, readJournal } from "./journal.mjs";
 
 const PREFIX = "mcp__operator__";
@@ -16,6 +16,9 @@ const PREFIX = "mcp__operator__";
 export { MANIFEST };
 const TASK_TOOLS = new Set(MANIFEST.host_tools.map(name => PREFIX + name));
 const BIND_TOOLS = new Set(MANIFEST.bind_tools.map(name => PREFIX + name));
+// 讨论态仍要拦的**派发**工具：它们把活儿交给别的 agent，各自带着自己的模型额度。
+// 主会话的算子预算管不住子会话的开销，所以这一层必须拦在派发之前。
+const DELEGATION_TOOLS = new Set(["subagent", "subagent_fork", "workflow"]);
 const USAGE_FIELDS = ["inputTokens", "outputTokens", "totalTokens", "cacheReadTokens", "cacheWriteTokens"];
 const text = content => Array.isArray(content)
   ? content.filter(block => block?.type === "text").map(block => block.text).join("\n") : "";
@@ -45,6 +48,70 @@ export function recoverHostBinding(events, inheritedEventCount = 0) {
   return binding;
 }
 
+/**
+ * 绑定期握手：这个任务目录，是不是**这一代**插件能驱动的那一代？
+ *
+ * 为什么要有这一步（2026-12-06 实测）：进程内插件在启动时解析，MCP 子进程按当前 patch
+ * 拉起 —— 两者可以差好几代而不自知。当晚的形态是「Python 已经只写账本，JS 还在读
+ * `host-task.json`」，每一次事件提交都以 `ENOENT … lstat '…/host-task.json'` 收场：
+ * 报错指向的是一个**文件**，而不是「两侧不是同一代」这个事实。
+ *
+ * 所以绑定期先读 `run.json`（Python 每次 prepare 都写，带 `tool_version`），与插件自带
+ * 清单的 `tool_version` 对齐；再确认预算状态确实在账本里（`budget_opened`），否则区分
+ * 「老任务目录」与「目录形状不对」。三种情况各自一个稳定 code，重启或换目录能对症。
+ */
+const GENERATIONS = new Map();
+function readOwnedJson(path) {
+  if (lstatSync(path).isSymbolicLink()) throw new Error("Task evidence must not be a symbolic link.");
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+export function verifyGeneration(runDir) {
+  const hit = GENERATIONS.get(runDir);
+  if (hit) return hit;
+  let recorded;
+  try {
+    recorded = readOwnedJson(resolve(runDir, "run.json"));
+  } catch (error) {
+    throw new HostModelBudgetError("host_task_layout", error?.code === "ENOENT"
+      ? `任务目录缺 run.json：任务不是由 operator_prepare 写的，或目录已被移动（${runDir}）。`
+      : `读不到任务记录 run.json：${error.message}`);
+  }
+  const schema = "operator-task-journal-v2";
+  let events;
+  try {
+    events = readJournal(runDir);
+  } catch (error) {
+    throw new HostModelBudgetError("host_task_ledger", `任务账本不可用：${error.message}`);
+  }
+  const budgeted = events.filter(event => event?.schema === schema && event?.budget?.host_task).pop();
+  if (!budgeted) {
+    // 账本之前的老目录只有 host-task.json：它读得出事实，但不是这一代插件驱动的对象。
+    if (existsSync(resolve(runDir, "host-task.json"))) {
+      throw new HostModelBudgetError("host_task_legacy",
+        `这个目录是账本之前的老任务（只有 host-task.json），本插件不再驱动它；`
+        + `用 operator_status 只读查看已有结果：${runDir}`);
+    }
+    throw new HostModelBudgetError("host_task_ledger",
+      `任务账本里没有 budget_opened，预算状态无法建立（${runDir}）。`
+      + "若刚 prepare 过，说明宿主插件与 Python 不是同一代，重启 DSH 后再试。");
+  }
+  const recordedVersion = Number(recorded?.tool_version);
+  if (!Number.isInteger(recordedVersion)) {
+    throw new HostModelBudgetError("host_task_version",
+      `run.json 没有记录 tool_version，无法确认它与本插件（工具契约 ${MANIFEST.tool_version}）同代。`);
+  }
+  if (recordedVersion !== MANIFEST.tool_version) {
+    throw new HostModelBudgetError("host_task_version",
+      `工具契约不一致：这个任务由 tool_version ${recordedVersion} 写出，`
+      + `本插件配对的是 ${MANIFEST.tool_version}。两侧不是同一代 —— 重启 DSH 让插件与 Python `
+      + `对齐，或在全新目录重新 prepare；原任务用 operator_status 只读查看。`);
+  }
+  const facts = Object.freeze({ toolVersion: recordedVersion, budgetRev: budgeted.rev });
+  GENERATIONS.set(runDir, facts);
+  return facts;
+}
+
 function boundFacts(body) {
   const budget = body?.host_task;
   const runDir = budget?.run_dir ?? body?.run_dir;
@@ -54,8 +121,10 @@ function boundFacts(body) {
       || !Number.isFinite(budget.remaining_s) || budget.remaining_s < 0) {
     throw new HostModelBudgetError("host_model_binding", "A canonical prepared host task and deadline are required.");
   }
-  return { runDir: resolve(runDir), taskId: budget.task_id, contractHash: budget.contract_hash,
-    deadline: budget.deadline_epoch * 1000, remainingSeconds: budget.remaining_s };
+  const resolved = resolve(runDir);
+  return { runDir: resolved, taskId: budget.task_id, contractHash: budget.contract_hash,
+    deadline: budget.deadline_epoch * 1000, remainingSeconds: budget.remaining_s,
+    generation: verifyGeneration(resolved) };
 }
 
 function nativeUsage(value) {
@@ -80,8 +149,13 @@ export function installHostModelBudget(ctx, config = {}) {
   };
   function taskState(binding) {
     const model = binding.ledger.summary(), task = readHostTask(binding.runDir);
+    if (!task) {
+      throw new HostModelBudgetError("host_task_ledger",
+        `任务账本里读不到预算状态（${binding.runDir}）；宿主插件与 Python 可能不是同一代。`);
+    }
     if (task.task_id !== binding.taskId || task.policy_hash !== model.policy_hash || !Array.isArray(task.records)) {
-      throw new Error("The task identity or verification journal cannot be established.");
+      throw new HostModelBudgetError("host_task_identity",
+        "The task identity or verification journal cannot be established.");
     }
     const unfinished = task.records.some(r => r.status === "reserved") || model.unfinished > 0;
     let cleanupPending = unfinished;
@@ -96,7 +170,14 @@ export function installHostModelBudget(ctx, config = {}) {
       }
     }
     const final = task.records.find(r => r.purpose === "final");
-    return { model, task, cleanupPending, terminal: !!final && final.status !== "reserved" };
+    // 终态**以预算快照为准**，不再从 `final` 记录自己推一遍。两个理由：
+    // ① 快照知道「顺延封账」——契约声明了框架验收、而它的决定还没入账时，终评完成
+    //    也不再是终态（设计里的链最后一步排在终评之后）；
+    // ② 两处各推一次，就有两个会漂的判据。旧账本没有这一格时才退回本地推断。
+    const terminal = typeof task.terminal === "boolean"
+      ? task.terminal : (!!final && final.status !== "reserved");
+    return { model, task, cleanupPending, terminal,
+      terminalDeferred: task.terminal_deferred ?? null };
   }
   // 每次调用的终态只从任务账本读。账本之前的老目录不再被解释：它们没有这条记录，
   // 于是「还有调用没结算」—— 对旧任务，这是唯一不靠猜的答案。
@@ -301,30 +382,43 @@ export function installHostModelBudget(ctx, config = {}) {
     if (childSessions.has(id) && developing) return "算子任务仅支持主会话，不能通过子代理或分支开启执行。";
     const state = data?.state;
     if (!state) return;
-    const run = typeof exec.arguments?.run_dir === "string" && isAbsolute(exec.arguments.run_dir) ? resolve(exec.arguments.run_dir) : null;
+    // 目录身份按**同一个目录**比（解析符号链接）：Python 回执里的 run_dir 是
+    // `Path(...).resolve()` 出来的，词法比较会把它和模型给的同一个目录判成两个。
+    const run = typeof exec.arguments?.run_dir === "string" && isAbsolute(exec.arguments.run_dir)
+      ? resolve(exec.arguments.run_dir) : null;
     if (state.phase === "discussion") {
       if (exec.name === PREFIX + "operator_prepare" && canAutoStartTask(state)) {
-        if (!run || state.runDirs.includes(run) || existsSync(resolve(run, "host-task-policy.json"))) return "下一项任务须使用全新绝对目录，旧任务不能重开。";
+        if (!run || state.runDirs.some(dir => sameDirectory(dir, run)) || existsSync(resolve(run, "host-task-policy.json"))) return "下一项任务须使用全新绝对目录，旧任务不能重开。";
         if (state.pendingBind && ((state.pendingBind.status === "pending" && state.pendingBind.callId !== exec.callId) || state.pendingBind.runDir !== run)) return "上次 prepare 尚未确认或已锁定目录，不能换目录补额度。";
         try { if (taskState(data.binding).cleanupPending) return "旧任务尚有未结算调用或未回收 worker，不能开启下一项任务。"; }
         catch { return "旧任务清理状态未知，不能开启下一项任务。"; }
         return;
       }
-      if (!READ_ONLY.has(exec.name)) return "当前为结果讨论模式；下一轮说明新任务即可自动切换，也可手动 /op new。旧任务不会获得新额度。";
+      // 讨论态只拦**会花预算**的两类：算子工具（除只读那几条）与派发工具。
+      // 之前的写法是「除只读之外全拦」，连 `read`/`grep`/`bash`/`edit`/`write` 一起锁死 ——
+      // 任务一封账，会话就读不了自己的证据、写不了报告、跑不了测试。那些工具与算子预算
+      // 无关（真正的额度在算子工具与子代理身上），拦它们只是把工程师的手绑起来。
+      // 代价如实说：`bash` 放行意味着讨论态可以绕过工具面直接调 CLI；算子侧的验证额度仍由
+      // Python 账本约束，但模型预算不再由本插件的账本计。这是有意的取舍。
+      if (exec.name.startsWith(PREFIX) && !READ_ONLY.has(exec.name)) return "当前为结果讨论模式；下一轮说明新任务即可自动切换，也可手动 /op new。旧任务不会获得新额度。";
+      if (DELEGATION_TOOLS.has(exec.name)) return "讨论模式不派发子代理：子代理会带着自己的预算开算子任务，主会话的账本管不住它。";
       return;
     }
     if (state.phase === "active") {
       if (!TASK_TOOLS.has(exec.name)) return "A bound operator task uses only its operator tools; child agents, shell and alternate workflows are outside this task budget.";
-      if (exec.name !== PREFIX + "operator_capabilities" && run !== data.binding?.runDir) return "请保留当前任务目录；开始独立的新任务需用户直接输入 /op new。";
+      if (exec.name !== PREFIX + "operator_capabilities" && !sameDirectory(run, data.binding?.runDir)) return "请保留当前任务目录；开始独立的新任务需用户直接输入 /op new。";
       return;
     }
-    if (exec.name === PREFIX + "operator_context" || exec.name === PREFIX + "operator_verify") return "Prepare or explicitly resume the original host task before using its development tools.";
+    if (exec.name === PREFIX + "operator_context" || exec.name === PREFIX + "operator_verify" ||
+        exec.name.startsWith(PREFIX + "operator_repro_")) {
+      return "Prepare or explicitly resume the original host task before using its development tools.";
+    }
     if (BIND_TOOLS.has(exec.name)) {
       if (!run) return "任务目录必须是绝对路径。";
       const lock = state.pendingBind?.runDir ?? state.authorization?.runDir;
-      if (lock && lock !== run) return "本次任务入口已绑定目标目录，不能改目录补额度。";
+      if (lock && !sameDirectory(lock, run)) return "本次任务入口已绑定目标目录，不能改目录补额度。";
       if (state.pendingBind?.status === "pending" && (state.pendingBind.callId !== exec.callId || state.pendingBind.name !== exec.name)) return "上次 prepare/resume 的结果尚未确认，不能并行重试任务入口。";
-      if (state.oldRunDirs.includes(run)) return "旧任务目录不能重新 prepare 取得额度；请只读查看其结果。";
+      if (state.oldRunDirs.some(dir => sameDirectory(dir, run))) return "旧任务目录不能重新 prepare 取得额度；请只读查看其结果。";
       if (state.phase === "new_authorized" && (exec.name !== PREFIX + "operator_prepare" || existsSync(resolve(run, "host-task-policy.json")))) return "新任务入口仅允许 prepare 一个全新目录；旧任务不会重开。";
     }
   }));
@@ -344,7 +438,7 @@ export function installHostModelBudget(ctx, config = {}) {
       }
       const body = decodeHostResult(result.value ?? result);
       if (!body) throw new HostModelBudgetError("host_model_result", "Successful prepare/resume returned no verifiable host task binding.");
-      if (pendingResult && boundFacts(body).runDir !== pending.runDir) throw new HostModelBudgetError("host_model_result", "The task binding result does not match its pending call directory.");
+      if (pendingResult && !sameDirectory(boundFacts(body).runDir, pending.runDir)) throw new HostModelBudgetError("host_model_result", "The task binding result does not match its pending call directory.");
       if (data.binding && data.binding.taskId !== body.host_task.task_id && !(pendingResult && pending.autoNew)) throw new Error("The active task identity changed.");
       data.binding = attach(id, body, false, true);
       // Native replay still owns authorization consumption and durable phase.
@@ -391,7 +485,7 @@ export function installHostModelBudget(ctx, config = {}) {
     if (command?.data?.name !== "op" || command.data.source?.kind !== "user" || !/^new(?:\s+[\s\S]+)?$/.test(command.data.args?.trim() ?? "")) throw new Error("缺少可核对的原生用户新任务命令。");
     const prior = data.binding ?? data.previousBinding;
     if (prior && taskState(prior).cleanupPending) throw new Error("旧任务还有未结算模型或未清理验证实例；先用 /op status 查询并取消，不能并行新开执行。");
-    if (runDir && (!isAbsolute(runDir) || data.state.runDirs.includes(resolve(runDir)) || existsSync(resolve(runDir, "host-task-policy.json")))) throw new Error("新任务请指定全新绝对目录，不能复用旧任务。");
+    if (runDir && (!isAbsolute(runDir) || data.state.runDirs.some(dir => sameDirectory(dir, runDir)) || existsSync(resolve(runDir, "host-task-policy.json")))) throw new Error("新任务请指定全新绝对目录，不能复用旧任务。");
     return newTaskReceipt(commandId, runDir);
   };
   const sessionStatus = async ({ agent, signal }) => {

@@ -5,7 +5,7 @@
 | 文档性质 | **规范**（接口 / 不变量 / 状态机 / 判决规则 / schema / 验收标准） |
 | 实现状态 | [`docs/status/autonomous-operator-agent-status.md`](../status/autonomous-operator-agent-status.md) —— 本文**不写**实现进度 |
 | 研究日志 | [`docs/research/CHECKLOG.md`](../research/CHECKLOG.md) 与 `docs/research/*.md` —— 本文**不写**"哪次实验推翻了什么" |
-| 优化路线 | [`autonomous-operator-agent-optimization-directions.md`](autonomous-operator-agent-optimization-directions.md) —— 波次、优先级与迁移策略 |
+| 优化路线 | [`autonomous-operator-agent-optimization-directions.md`](archive/autonomous-operator-agent-optimization-directions.md) —— 波次、优先级与迁移策略 |
 | 目的 | 给出一个可自动运行、自主搜索并产出**可审计结论**的 GPU 算子开发 agent 的架构与接口约定 |
 | 独立性 | 本文不依赖任何既有实现；所有接口为从零定义 |
 | 运行模式 | **无人值守**（autonomous）：无人在环内裁决歧义、发现失效 |
@@ -1200,11 +1200,10 @@ Stage 5  记忆与跨任务迁移（带两次确认）
 
 - **正确性与性能同级**：G2 正确性门禁（§20）必须在 Stage 3 之前是硬门禁，否则"能跑对但慢"
   与"又快又错"在流水线里长得一样。
-- **执行隔离与持久化**（§22 / §23）不随 Stage 递延：Stage 1 就需要"候选改不了 harness"
-  与"崩溃后不重复计费"。它们是**不变量**，不是工程量。
+- **执行与持久化**（§22 / §23）。当前 GPU 路径在受信部署环境中通过 runner 执行候选。候选与 harness 同进程时，报告只能声明实际完成的验证。跨崩溃的计费与恢复仍按 §23 执行。
 
 优化波次（Wave 0–5）、优先级与迁移策略见
-[`autonomous-operator-agent-optimization-directions.md`](autonomous-operator-agent-optimization-directions.md) §12。
+[`autonomous-operator-agent-optimization-directions.md`](archive/autonomous-operator-agent-optimization-directions.md) §12。
 
 ---
 
@@ -1535,8 +1534,7 @@ LLM 生成的候选在进入编译前依次检查，任一项不过即拒绝：
 
 ## 22. 候选执行与构建隔离
 
-> 本节是新增平面。静态守卫能拦住库调用，拦不住文件系统、网络与进程 ——
-> **静态检查不是唯一防线，也不能替代沙箱。**
+> 2026-11-27 起，GPU 候选沿用 KernelAgent 式进程执行。§22.1 的运行目录布局、已接入的资源守卫和 §22.3 的静态审计继续使用。§22.2 中需要逐候选容器才能落实的目标随容器方案封存。远端的超时、清理与宿主隔离能力按实际路径说明。[候选执行方式](candidate-sandbox.md)
 
 ### 22.1 目录权限：一次运行的布局
 
@@ -1740,13 +1738,13 @@ Stage（§15）描述**能力顺序**；Wave 描述**优化工作波次**，两�
 Wave 0  规范收口与安全默认值      → 同一问题在规范、代码、报告中只有一个语义
 Wave 1  正确性与候选晋级门禁      → 错误候选无法替换 best、无法进入长期记忆
 Wave 2  统计判决与多 shape 目标   → 相同原始样本可离线重算判决
-Wave 3  Agent Runtime 与执行沙箱  → Agent 不能改变评分规则、不能修改评测基础设施
+Wave 3  Agent Runtime 与候选执行  → 记录 runner 的执行状态、权限边界及评测证据
 Wave 4  事件日志、恢复与多卡调度  → 任意阶段杀死进程都可恢复且不重复晋级
 Wave 5  跨任务记忆与结构性优化    → 跨任务复用收益有独立对照；错误记忆可撤销
 ```
 
 每一波的任务清单、前置依赖与退出标准，以及"不建议现在做的事情"清单，见
-[`autonomous-operator-agent-optimization-directions.md`](autonomous-operator-agent-optimization-directions.md) §12–§13。
+[`autonomous-operator-agent-optimization-directions.md`](archive/autonomous-operator-agent-optimization-directions.md) §12–§13。
 
 **Wave 0 的第 0 项是策略层载体**（§3.5 规则 1 / §18 #5）：在定义"哪些键可以配"之前，
 必须先定义配置的载体与优先级。否则"安全不变量默认开启"与"不许一键关安全门"两条都无处落脚。

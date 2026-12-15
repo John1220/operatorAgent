@@ -10,6 +10,7 @@ import time
 import pytest
 
 from operator_agent.execute import exec_guard
+from operator_agent.execute import worker_supervision as supervision
 from operator_agent.execute.backend_ownership import cleanup_state
 from operator_agent.execute.remote_executor import HardwareProbeFailed, SSHExecutor
 from operator_agent.execute import remote_executor
@@ -132,11 +133,11 @@ finally:
  signal.signal(signal.SIGTERM,signal.SIG_IGN)
  finish_scope()
 '''
-    proc = exec_guard.start_task_worker([sys.executable, '-c', script, str(tmp_path), INVOCATION],
+    proc = supervision.start_task_worker([sys.executable, '-c', script, str(tmp_path), INVOCATION],
                                         cwd=str(Path(__file__).resolve().parents[2]))
     try:
         wait_for(tmp_path)
-        cleanup = exec_guard.stop_task_worker(proc, graceful_s=3)
+        cleanup = supervision.stop_task_worker(proc, graceful_s=3)
         assert cleanup['worker_reaped']
         assert cleanup_state(tmp_path, INVOCATION) == 'quiescent'
         receipt = json.loads((tmp_path/'owned-cleanup.json').read_text())

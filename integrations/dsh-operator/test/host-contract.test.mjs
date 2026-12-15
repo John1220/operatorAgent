@@ -2,18 +2,18 @@
 // normalizeResult 的规矩。这条用装在机器上的 DSH 自己的 `@deepseek-ai/cordis` 与
 // `@deepseek-ai/dsh-commands` 起一个真服务，把插件注册进去、再真执行一次命令。
 //
-// 找不到 DSH 安装就**跳过**（不假装通过）：设 `DSH_APP_ROOT` 指到 DSH 的
-// `Contents/Resources/app`（或在 `node_modules` 里）即可。刻意不依赖 Python ——
-// 成功路径用一个假 CLI，所以这些在任何装了 DSH 的机器上都能跑；只有最后一条
-// （instructions 端到端）需要真 Python，找不到就自己跳过。
+// 可用 `DSH_APP_ROOT` 指向 DSH 的 `Contents/Resources/app`。找不到安装时跳过宿主用例。
+// MCP 工具面和账本回放用例需要能导入判定层的 Python。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { apply } from "../index.mjs";
+import { verifyGeneration } from "../host-model-budget.mjs";
+import { readHostTask, readJournal } from "../journal.mjs";
 
 /** DSH 的安装根（app 目录）；macOS 桌面版给一个默认值，别的形态用环境变量指。 */
 function findDshApp() {
@@ -197,16 +197,98 @@ function findPython() {
   return candidates.find((python) => {
     // 只探**公开**入口：包内布局会变（2026-10-31 分了 core/decide/execute/generate/app 五层），
     // 探 `operator_agent.mcp_server` 这种内部路径会让这条守卫随分目录静默 skip。
-    const probe = spawnSync(python, ["-c", "import operator_agent"],
+    // 探针必须**连 numpy 一起要**：仓库根目录就是那个包，所以系统 python3 也能
+    // `import operator_agent` —— 它没有 numpy，MCP server 一启动就死，用例收到的是
+    // 一句看不懂的 "Connection closed"，而不是一条「环境不具备」的 skip。
+    const probe = spawnSync(python, ["-c", "import operator_agent, numpy"],
                             { cwd: REPO_ROOT, timeout: 30_000 });
     return probe.status === 0;
   });
 }
 
+test("框架验收入账后宿主仍能读回预算并绑定任务", (t) => {
+  const python = findPython();
+  if (!python) return t.skip("找不到能 import 判定层与 numpy 的 python（设 OPERATOR_AGENT_PYTHON 指向仓库的 .venv）");
+  const run = mkdtempSync(join(tmpdir(), "framework-journal-"));
+  t.after(() => rmSync(run, { recursive: true, force: true }));
+  // 走**完整**的验收入口（`accept`），不再直调 `_journal_decision`：入账现在要求先有
+  // 「在飞」尝试（queued/started）才能收终态，直调那条内部函数已经拿不到 job_id。
+  const script = `
+import sys
+from pathlib import Path
+from operator_agent.app import framework_accept as tool
+from operator_agent.app.hitl_tools import prepare
+from operator_agent.app.host_workflow import workflow_mode
+from operator_agent.framework import from_run as driver
+
+run = Path(sys.argv[1])
+inputs = run.parent / (run.name + "-inputs.json")
+inputs.write_text('{"model": {"device": "cpu"}, "batches": []}', encoding="utf-8")
+declaration = dict(operator="softmax", precision="fp32", request="softmax", shapes=[[8, 5]])
+with workflow_mode("host"):
+    prepared = prepare(declaration, run, host_budget=dict(max_verifications=3, wall_clock_s=120))
+driver.load_candidate = lambda run_dir, round_number: object()
+driver.run_from_source = lambda *args, **kwargs: dict(
+    candidate_source=dict(contract_hash=prepared["contract_hash"], source_hash="s",
+                          verification_round=1),
+    candidate=dict(),
+    decision=dict(decision="keep_reference", reasons=[]),
+    next_action=dict(action="optimize"), measurement={})
+tool.accept(run, 1, inputs, backend="local")
+`;
+  const written = spawnSync(python, ["-B", "-c", script, run], {
+    cwd: REPO_ROOT, encoding: "utf8", timeout: 30_000,
+  });
+  assert.ifError(written.error);
+  assert.equal(written.status, 0, written.stderr);
+
+  const events = readJournal(run);
+  const jobs = events.filter(event => event.operation === "framework_accept");
+  assert.deepEqual(jobs.map(event => event.kind), ["job_queued", "job_started", "job_finished"]);
+  assert.equal(jobs.at(-1).framework.decision, "keep_reference");
+  const opened = events.find(event => event.kind === "budget_opened");
+  assert.equal(readHostTask(run).task_id, opened.budget.host_task.task_id);
+  assert.equal(verifyGeneration(run).budgetRev, events.findLast(event => event.budget?.host_task).rev);
+});
+
+test("复现调用入账后宿主仍能读回验证预算", (t) => {
+  const python = findPython();
+  if (!python) return t.skip("找不到能 import 判定层与 numpy 的 python（设 OPERATOR_AGENT_PYTHON 指向仓库的 .venv）");
+  const run = mkdtempSync(join(tmpdir(), "repro-journal-"));
+  t.after(() => rmSync(run, { recursive: true, force: true }));
+  const script = `
+import sys
+from operator_agent.app.hitl_tools import prepare
+from operator_agent.app.tool_calls import run_tool_call
+
+run = sys.argv[1]
+declaration = dict(operator="relu", precision="fp32", request="relu", shapes=[[8, 5]])
+prepare(declaration, run, host_budget=dict(max_verifications=3, wall_clock_s=120))
+for tool, fields in (("operator_repro_observe", dict(spec={})),
+                     ("operator_repro_export", dict(target_observation="a", control_observation="b"))):
+    reply = run_tool_call(tool, dict(run_dir=run, verification_round=1, **fields))
+    assert reply["ok"] is False and reply["error"] == "verification_refused", reply
+`;
+  const written = spawnSync(python, ["-B", "-c", script, run], {
+    cwd: REPO_ROOT, encoding: "utf8", timeout: 30_000,
+    env: { ...process.env, OPERATOR_AGENT_WORKFLOW: "host" },
+  });
+  assert.ifError(written.error);
+  assert.equal(written.status, 0, written.stderr);
+  const events = readJournal(run);
+  for (const operation of ["repro_observe", "repro_export"]) {
+    const jobs = events.filter(event => event.operation === operation);
+    assert.deepEqual(jobs.map(event => event.kind), ["job_queued", "job_started", "job_finished"]);
+    assert.equal(jobs.at(-1).result, "received");
+  }
+  assert.deepEqual(readHostTask(run).records, []);
+  assert.equal(verifyGeneration(run).budgetRev, events.findLast(event => event.budget?.host_task).rev);
+});
+
 test("server 的 instructions 真的到达 MCP 客户端（宿主据此渲染 mcp:operator 段）", async (t) => {
   if (!APP) return t.skip("找不到 DSH 安装（设 DSH_APP_ROOT 后可跑）");
   const python = findPython();
-  if (!python) return t.skip("找不到能 import 判定层的 python（设 OPERATOR_AGENT_PYTHON）");
+  if (!python) return t.skip("找不到能 import 判定层与 numpy 的 python（设 OPERATOR_AGENT_PYTHON 指向仓库的 .venv）");
 
   // 用**宿主自己依赖的那个** SDK 客户端起真 server：这条验的是「说明真的过线」，
   // 而不是「我们在源码里写了 instructions」。
@@ -219,9 +301,9 @@ test("server 的 instructions 真的到达 MCP 客户端（宿主据此渲染 mc
     command: python,
     args: ["-m", "operator_agent.app.mcp_server"],
     cwd: REPO_ROOT,
-    // 这条钉的是 **legacy 契约**（含 run/repair/bench），所以显式打开 legacy。
-    // v0.9 起默认是 host —— 不显式声明就等于在测另一套工具面。
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, OPERATOR_AGENT_WORKFLOW: "legacy" },
+    // 2026-12-08：旧内层循环退役，`legacy` 工作流模式随之退役 —— 正式路径只剩 host，
+    // 这里验的就是 host 那份说明真的过线。
+    env: { PATH: process.env.PATH, HOME: process.env.HOME },
   }));
   try {
     const text = client.getInstructions() ?? "";
@@ -230,11 +312,35 @@ test("server 的 instructions 真的到达 MCP 客户端（宿主据此渲染 mc
     // DSH 默认 maxInstructionBytes = 32768：超了宿主会直接拒绝连接（不是截断）。
     assert.ok(Buffer.byteLength(text) < 32 * 1024, `instructions 超了宿主上限：${Buffer.byteLength(text)}`);
     const { tools } = await client.listTools();
-    // 工具面是契约：加工具就得在这里显式加一笔（tool_version 也要 +1）。
-    assert.deepEqual(tools.map((x) => x.name).sort(), [
-      "operator_bench", "operator_cancel", "operator_capabilities", "operator_context", "operator_prepare",
-      "operator_repair", "operator_run", "operator_status", "operator_verify",
-    ]);
+    const names = tools.map((x) => x.name);
+    // 退役的工具不许再出现（2026-12-08）。
+    for (const retired of ["operator_run", "operator_repair", "operator_bench"]) {
+      assert.ok(!names.includes(retired), `退役工具还在工具面里：${retired}`);
+    }
+  } finally {
+    await client.close();
+  }
+});
+
+test("环境还指着已退役的 legacy 工作流 ⇒ server 拒绝服务那条工具面", async (t) => {
+  const python = findPython();
+  if (!python) return t.skip("找不到能 import 判定层与 numpy 的 python（设 OPERATOR_AGENT_PYTHON 指向仓库的 .venv）");
+
+  const [{ Client }, { StdioClientTransport }] = await Promise.all([
+    fromApp("@modelcontextprotocol/client/dist/index.mjs"),
+    fromApp("@modelcontextprotocol/client/dist/stdio.mjs"),
+  ]);
+  const client = new Client({ name: "contract", version: "0" }, { capabilities: {} });
+  await client.connect(new StdioClientTransport({
+    command: python,
+    args: ["-m", "operator_agent.app.mcp_server"],
+    cwd: REPO_ROOT,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, OPERATOR_AGENT_WORKFLOW: "legacy" },
+  }));
+  try {
+    // 必须**报错**，不能静默降级到 host：旧启动器会把普通验证读成整段运行的结果，
+    // 而没有任何东西会红。
+    await assert.rejects(() => client.listTools(), "legacy 模式没有拒绝服务工具面");
   } finally {
     await client.close();
   }
@@ -242,7 +348,7 @@ test("server 的 instructions 真的到达 MCP 客户端（宿主据此渲染 mc
 
 test("host 模式暴露的工具面就是清单里的 host_tools（不多不少）", async (t) => {
   const python = findPython();
-  if (!python) return t.skip("找不到能 import 判定层的 python（设 OPERATOR_AGENT_PYTHON）");
+  if (!python) return t.skip("找不到能 import 判定层与 numpy 的 python（设 OPERATOR_AGENT_PYTHON 指向仓库的 .venv）");
 
   // 期望值从**清单**来，不是手抄一遍：这条验的正是「Python 侧构建期声明的工具面」
   // 与「server 在 host 模式下真正暴露的工具面」是不是同一件事。
@@ -262,6 +368,29 @@ test("host 模式暴露的工具面就是清单里的 host_tools（不多不少�
   try {
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map((x) => x.name).sort(), [...manifest.host_tools].sort());
+    for (const [name, fields] of [
+      ["operator_repro_observe", ["spec"]],
+      ["operator_repro_export", ["target_observation", "control_observation"]],
+    ]) {
+      const schema = tools.find(tool => tool.name === name).inputSchema;
+      assert.deepEqual(schema.required, ["run_dir", "verification_round", ...fields]);
+      assert.equal(schema.additionalProperties, false);
+      assert.equal(schema.properties.wait.type, "boolean");
+      assert.ok(!manifest.read_only_tools.includes(name));
+    }
+    // 训练复现是**另一种形状**：它自己开一个新任务目录，不挂在已绑定的算子任务上，
+    // 所以没有 verification_round，多一个 device。它的 schema 走 Python 侧的特判 ——
+    // 特判的地方必须被钉住，否则改坏了只有真机才发现。
+    {
+      const name = "operator_training_repro_export";
+      const schema = tools.find(tool => tool.name === name).inputSchema;
+      assert.deepEqual(schema.required, ["run_dir", "snapshot", "defect_file"]);
+      assert.equal(schema.additionalProperties, false);
+      assert.ok(!("verification_round" in schema.properties));
+      assert.deepEqual(schema.properties.device.enum, ["cpu", "cuda"]);
+      assert.equal(schema.properties.run_dir.type, "string");
+      assert.ok(!manifest.read_only_tools.includes(name));
+    }
     // legacy 的生成入口在正式路径上不该出现：那是第二条生成路径。
     for (const legacy of manifest.legacy_tools) {
       assert.ok(!tools.some((x) => x.name === legacy), `${legacy} 不该出现在 host 面上`);

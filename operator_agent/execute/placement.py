@@ -1,10 +1,11 @@
 """Stage 2 · 多卡放置与身份分区 (设计 §11 / §13.1 / §13.5)
 
-三件事, 刻意分成三种键:
-
-  * `DeviceKey`     —— 物理/虚拟设备身份 (uuid + arch + 干扰域)
-  * `PartitionKey`  —— 「记忆与测量」的分区 (驱动/运行时/后端版本)
-  * `BuildKey`      —— 「编译产物」的分区 (arch + 源码/编译旗标)
+**2026-12-07 收窄**：本模块原有的一半没有产品调用方，已删除 —— `PartitionKey` /
+`BuildKey` / `partition_of` / `same_partition` / `build_key`（分区键那一族）与
+`can_measure_parallel` / `plan_leases` / `lease_waves`（多卡波次编排）。留下的是
+框架层真正在用的：`DeviceKey`、`pairing_conflict`、`observed_pairing`、
+`observed_windows`、`DeviceLease` 与租约三态。设计正文仍保留在 §9.3 / §11，
+删的是没有消费者的实现，不是设计判据。
 
 设计 §9.3: 把编译缓存与测量缓存混成一个键, 是多卡系统最常见的错误 ——
 编译产物同 arch 可共享, 测量结果**绝对不能** (时钟/温度/竞争不同)。
@@ -25,7 +26,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, List, Optional, Tuple
+from typing import Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -49,29 +50,6 @@ class DeviceKey:
         if self.mig:
             base += f"({self.mig})"
         return base
-
-
-@dataclass(frozen=True)
-class PartitionKey:
-    """「记忆与测量」的分区。跨分区的 best/加速比**不可隐式共享** (§11-5)。"""
-    device_uuid: str
-    arch: str = ""
-    driver: str = ""
-    runtime: str = ""
-    backend_ver: Tuple[str, str] = ("", "")
-
-    def as_tuple(self) -> tuple:
-        return (self.device_uuid, self.arch, self.driver, self.runtime,
-                self.backend_ver)
-
-
-@dataclass(frozen=True)
-class BuildKey:
-    """「编译产物」的分区 —— 与 PartitionKey **刻意不同** (§9.3)。"""
-    backend: str
-    arch: str
-    source_hash: str
-    build_flags_hash: str = ""
 
 
 # ─── 同卡配对 (§11-2 / §13.4 硬性语义 2) ───────────────────────
@@ -266,7 +244,7 @@ def observed_lease(payload, *, device: Optional[DeviceKey] = None,
 def device_of_payload(payload) -> DeviceKey:
     """载荷 → 设备身份。只有索引级身份时**如实**记 `uuid=""`。
 
-    `interference_domain` 用空串表示未观测 (`can_measure_parallel` 就是这么读的),
+    `interference_domain` 用空串表示未观测,
     uuid 沿用同一约定。**不许**拿 index 冒充 uuid (§11 原话: 「最稳的锚, 别用 index」)。
     """
     p = payload or {}
@@ -274,82 +252,3 @@ def device_of_payload(payload) -> DeviceKey:
     if isinstance(idx, bool) or not isinstance(idx, int):
         idx = -1
     return DeviceKey(uuid="", node=str(p.get("device") or ""), index=idx, arch="")
-
-
-def can_measure_parallel(a: DeviceKey, b: DeviceKey) -> bool:
-    """§11-1: 同域串行, 异域并行。返回 False = 这两张卡不许同时测。"""
-    if not a.interference_domain or not b.interference_domain:
-        # 未知域 → 保守串行 (失败关闭: 不知道是不是同域就当同域)
-        return False
-    return a.interference_domain != b.interference_domain
-
-
-def plan_leases(devices: Iterable[DeviceKey], n: int,
-                loads: Optional[dict] = None) -> List[List[DeviceKey]]:
-    """把 n 次测量排进「波次」: 同域的进同一波 (串行), 异域可并行。
-
-    `loads`: {device.uuid: external_load} 竞争检测 (§11-4)。
-    返回 list[wave], 每个 wave 是一组可并行的设备。
-    """
-    devs = list(devices or ())
-    if n <= 0 or not devs:
-        return []
-    loads = loads or {}
-    # 按干扰域分组
-    by_domain: dict = {}
-    unknown = []
-    for d in devs:
-        if d.interference_domain:
-            by_domain.setdefault(d.interference_domain, []).append(d)
-        else:
-            unknown.append(d)
-    # 未知域: 每个单独一波 (保守串行)
-    waves: List[List[DeviceKey]] = []
-    domains = list(by_domain.values())
-    # 每域取轮转设备, 一波从每域取一个 (异域并行)
-    for i in range(n):
-        wave = []
-        for group in domains:
-            wave.append(group[i % len(group)])
-        waves.append(wave)
-    # 未知域追加为独立波次
-    for d in unknown:
-        waves.append([d])
-    return waves[:n] if n <= len(waves) else waves + [waves[-1]] * (n - len(waves))
-
-
-def lease_waves(devices: Iterable[DeviceKey], n: int,
-                loads: Optional[dict] = None) -> List[List[DeviceLease]]:
-    """设计的 `Placement.lease(contract, n)` 形状: 波次里装的是**租约**。
-
-    `loads` ({uuid: external_load}) 是今天**唯一**能观测到的竞争信号 ⇒ 记进租约;
-    `exclusive` 仍然恒 `None` (不租卡就没有独占性观测 —— 见 `DeviceLease` 的三态说明)。
-
-    ⚠️ **今天没有多卡消费者**: 真机是单卡串行、一次调用跑完两臂。这一条链路的诚实状态
-    写在 doc 71 与 docs/status/autonomous-operator-agent-status.md 的缺件表里
-    (设计正文只留规范: 见设计 §11.3「多卡能力的最小闭环」), 不许读成「已经并行了」。
-    """
-    loads = loads or {}
-    return [[DeviceLease(device=d, exclusive=None,
-                         external_load=loads.get(d.uuid),
-                         source="lease_waves")
-             for d in wave] for wave in plan_leases(devices, n)]
-
-
-# ─── 异构卡 (§11-5) ────────────────────────────────────────────
-
-def partition_of(device: DeviceKey, driver: str = "", runtime: str = "",
-                 backend_ver: Tuple[str, str] = ("", "")) -> PartitionKey:
-    return PartitionKey(device_uuid=device.uuid, arch=device.arch,
-                        driver=driver, runtime=runtime, backend_ver=backend_ver)
-
-
-def same_partition(a: PartitionKey, b: PartitionKey) -> bool:
-    """跨 arch **绝不隐式共享** best/记忆 (§11-5)。"""
-    return a.as_tuple() == b.as_tuple()
-
-
-def build_key(backend: str, arch: str, source_hash: str,
-              flags_hash: str = "") -> BuildKey:
-    return BuildKey(backend=backend, arch=arch, source_hash=source_hash,
-                    build_flags_hash=flags_hash)

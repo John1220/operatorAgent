@@ -17,9 +17,8 @@ from operator_agent.generate.repair_diagnoser import diagnose_repair, validate_d
 from operator_agent.core.run_contract import code_hash, digest
 from operator_agent.core.schemas import VerificationLevel as Level, VerificationResult
 from operator_agent.generate.single_candidate_coder import SingleCandidateCoder, audit_generation
-from tests.unit.test_bounded_numerical_repair import parent
 from tests.unit.test_reference_contract import ProtocolSSH
-from tests.unit.test_single_candidate_coder import conductor, response
+from tests.unit.test_single_candidate_coder import response
 
 FIXTURES=Path(__file__).resolve().parents[1]/'fixtures'
 CASE=strict_object((FIXTURES/'repair_unchanged_case.json').read_text())
@@ -140,99 +139,25 @@ def test_ast_change_does_not_mean_semantic_fix():
     assert change['change']=='changed_ast' and not change['correctness_proven']
 
 
-def setup_coder(parent,tmp_path,diagnosed=True,model='fixture'):
-    root,t,xs,args=parent
-    from benchmarks import _numerical_repair as nr
-    repair,_=nr.load_parent(root,t)
-    # Retain the exact real source, but tiny fake inputs/observations for the
-    # mock dispatch. This is not a replay of real numerical measurements.
-    repair['source']=SOURCE;repair['parent']['source_hash']=code_hash(SOURCE)
-    context=driver.generation_declaration(t,repair)['context'];d=diagnose(context)
-    llm=lc.LLMClient(base_url='https://fixture.invalid/v1',model=model,temperature=.1,timeout=60,
-        call_budget=LLMCallBudget(LLMCallLimits(**dict(driver.asdict(driver.LIMITS),
-            allowed_callers=('SingleCandidateRepair',))),tmp_path/'diagnosed-calls'))
-    coder=SingleCandidateCoder(llm,t,driver.sketch(),xs,repair=repair,diagnosis=d if diagnosed else None)
-    return coder,t,xs,d
 
 
-def test_no_failed_tail_means_unknown_even_when_a_motif_is_present(parent):
-    root,t,xs,args=parent
-    from benchmarks import _numerical_repair as nr
-    repair,_=nr.load_parent(root,t)
-    repair['source']=SOURCE;repair['parent']['source_hash']=code_hash(SOURCE)
-    first,second=repair['feedback']['primary']
-    first.update(passed=False,matched_ratio=0.,bad_elements=first['compared_elements'],max_error=.04,max_rel_error=.03)
-    second.update(passed=True,matched_ratio=1.,bad_elements=0)
-    repair['feedback_hash']=digest(repair['feedback'])
-    ctx=driver.generation_declaration(t,repair)['context'];d=diagnose(ctx)
-    assert d['state']=='unknown' and d['reason']=='no_failed_tail_case'
-    with pytest.raises(ValueError,match='no supported repair diagnosis'):driver.generation_declaration(t,repair,d)
 
 
-def test_real_response_mock_replay_burns_one_call_before_any_verifier(parent,tmp_path,monkeypatch):
-    coder,t,xs,d=setup_coder(parent,tmp_path,model='Qwen3.8-27B')
-    send=Mock(return_value=RAW);monkeypatch.setattr(lc,'bounded_dispatch',send)
-    c=conductor(tmp_path,coder,ProtocolSSH())
-    c.verifier.verify=lambda *a,**k:pytest.fail('noop reached Verifier')
-    with pytest.raises(LLMCallRefused):
-        with contextlib.redirect_stdout(io.StringIO()):c.execute(t,xs,target_gflops=0.)
-    assert send.call_count==1 and coder.last_generation['code']==SOURCE
-    assert coder.last_generation['failure']==dict(stage='precheck',reason='repair_unchanged_source')
-    assert coder.last_generation['repair_diagnosis_hash']==d['hash']
-    assert coder.llm.call_budget.summary()['aborted']=='candidate_generation_failed'
-    with pytest.raises(LLMCallRefused):coder.run(driver.sketch(),t,test_inputs=xs)
-    assert send.call_count==1 and not list(c.store.output_dir.rglob('result.json'))
 
 
-@pytest.mark.parametrize('diagnosed',[False,True])
-def test_comment_only_response_stops_both_repair_modes(parent,tmp_path,monkeypatch,diagnosed):
-    coder,t,xs,d=setup_coder(parent,tmp_path,diagnosed=diagnosed)
-    code=SOURCE+'\n# alleged fix\n';send=Mock(return_value=response(code))
-    monkeypatch.setattr(lc,'bounded_dispatch',send)
-    with pytest.raises(LLMCallRefused):coder.run(driver.sketch(),t,test_inputs=xs)
-    assert coder.last_generation['code']==code and coder.last_generation['repair_change']['change']=='same_ast'
-    assert coder.last_generation['failure']['reason']=='repair_no_structural_change'
-    assert send.call_count==1
 
 
-def test_preview_context_is_explicit_v2_and_actual_request_contains_validated_diagnosis(parent,tmp_path,monkeypatch):
-    coder,t,xs,d=setup_coder(parent,tmp_path)
-    code=SOURCE+'\nunused_revision = 1\n';send=Mock(return_value=response(code))
-    monkeypatch.setattr(lc,'bounded_dispatch',send)
-    assert coder.run(driver.sketch(),t,test_inputs=xs)==code
-    decl=coder.declaration();assert decl['schema']=='single-candidate-repair-v2' and decl['repairs']==1
-    assert decl==driver.generation_declaration(t,coder._repair,d)
-    request=json.loads(send.call_args.args[0]['body_text'])
-    assert json.loads(request['messages'][1]['content'])['repair_diagnosis']==d
-    assert 'source/feedback-bound hypothesis' in request['messages'][0]['content']
-    assert coder.check_candidate(code)['precheck_only']
-    lineage=copy.deepcopy(coder.last_generation);lineage['repair_diagnosis_hash']='f'*64
-    with pytest.raises(ValueError):audit_generation(decl,coder.llm.call_budget.summary(),lineage,code)
 
 
-def test_structural_change_still_needs_fresh_l1_l2_and_cannot_inherit_a_pass(parent,tmp_path,monkeypatch):
-    coder,t,xs,d=setup_coder(parent,tmp_path);send=Mock(return_value=response(SOURCE+'\nunused_revision = 1\n'))
-    monkeypatch.setattr(lc,'bounded_dispatch',send);c=conductor(tmp_path,coder,ProtocolSSH());calls=[]
-    c.verifier._verify_compile=lambda *a,**k:calls.append('L1') or VerificationResult(Level.L1_COMPILE,True,metrics={'static_guards':True})
-    c.verifier._verify_function=lambda *a,**k:calls.append('L2') or VerificationResult(Level.L2_FUNCTION,False,'new fake numerical failure')
-    c.verifier._verify_performance=lambda *a,**k:pytest.fail('failed L2 reached L3')
-    with contextlib.redirect_stdout(io.StringIO()):artifact=c.execute(t,xs,target_gflops=0.)
-    assert calls==['L1','L2'] and not artifact.all_passed and send.call_count==1
-    assert not (tmp_path/'corpus.jsonl').exists()
 
 
-@pytest.mark.parametrize('what',['source','feedback','diagnosis'])
-def test_diagnosis_drift_before_request_spends_zero_calls(parent,tmp_path,monkeypatch,what):
-    coder,t,xs,d=setup_coder(parent,tmp_path)
-    if what=='source':coder._repair['source']+='\n'
-    elif what=='feedback':coder._repair['feedback']['primary'][1]['max_error']=1.
-    else:coder._diagnosis['findings'][0]['source_sites'][0]['line']+=1
-    monkeypatch.setattr(lc,'bounded_dispatch',lambda *a:pytest.fail('drift sent HTTP'))
-    with pytest.raises(ValueError):coder.run(driver.sketch(),t,test_inputs=xs)
-    assert coder.llm.call_budget.summary()['reserved_calls']==0
 
 
-def test_offline_cli_freezes_preview_without_network_arrays_or_credit(parent,tmp_path,monkeypatch):
+# 2026-12-08：旧内层循环退役 —— `parent` 那个夹具（来自
+# `tests/unit/test_bounded_numerical_repair.py`）随被测的那条修复链一起删了。
+# 这条用例用的是**离线预览**这条路（`--case` + `--response`，不执行不耗额度），
+# 它本来就没读过 `parent`，所以只是把签名里那个已经不存在的夹具去掉。
+def test_offline_cli_freezes_preview_without_network_arrays_or_credit(tmp_path,monkeypatch):
     from benchmarks import _numerical_repair as nr
     forbidden=lambda *a,**k:pytest.fail('offline preview touched execution/credit')
     for name in ('claim','require_available'):monkeypatch.setattr(nr,name,forbidden)

@@ -33,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
-from operator_agent import Conductor, KernelDatabase, MockGPU
+from operator_agent import KernelDatabase, MockGPU
 from operator_agent.core.confirm import UnableToEstablish
 from operator_agent.core.report import (REPORT_NAME, build_report, collect_unable,
                                    write_report)
@@ -287,86 +287,6 @@ class TestTheStaticAuditGapIsInTheDeliverable(unittest.TestCase):
         self.assertEqual([], self._gap_items(a))
 
 
-class TestThroughARealRun(unittest.TestCase):
-    """模块写好了 ≠ 接上了。这一组断言的是**产物目录里真有那份文件**。
-
-    变异: 删掉 `conductor._execute_inner` 结尾那次 `write_report(...)`,
-    下面两条都红 (A 组仍然全绿 —— 这正是要分开两组的原因)。
-    """
-
-    CODE = "import numpy as np\n\ndef kernel(A, B):\n    return A @ B\n"
-    SKETCH = {"algorithm": "matmul",
-              "tiling": {"block_m": 16, "block_n": 16, "block_k": 16},
-              "memory_plan": {}, "pipeline": [], "optimization_hints": []}
-
-    class _Llm:
-        def chat(self, messages, **kw):
-            return TestThroughARealRun.CODE
-
-        def chat_json(self, messages, **kw):
-            return dict(TestThroughARealRun.SKETCH)
-
-    def _run(self):
-        tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(tmp.cleanup)
-        c = Conductor(backend=MockGPU(), kernel_db=KernelDatabase(jsonl_path=None),
-                      llm=self._Llm(), max_optimize_rounds=1)
-        c.store.output_dir = Path(tmp.name)
-        rng = np.random.default_rng(0)
-        inputs = {"A": rng.standard_normal((32, 32)).astype(np.float32),
-                  "B": rng.standard_normal((32, 32)).astype(np.float32)}
-        with contextlib.redirect_stdout(io.StringIO()) as buf:
-            art = c.execute(_task(), inputs, None, target_gflops=0.0)
-        return art, buf.getvalue()
-
-    def test_the_run_writes_a_report_next_to_the_json(self):
-        art, out = self._run()
-        self.assertIsNotNone(getattr(art, "saved_dir", None), "前提: 产物落盘了")
-        path = Path(art.saved_dir) / REPORT_NAME
-        self.assertTrue(path.exists(),
-                        f"产物目录里没有 {REPORT_NAME} —— 报告模块没接上")
-        self.assertIn("报告已写出", out)
-        txt = path.read_text(encoding="utf-8")
-        for section in ("best-known-good", "证据链", "我无法确立的事"):
-            self.assertIn(section, txt)
-
-    def test_the_written_report_speaks_about_this_run(self):
-        """产物不能是一份通用模板: 它必须带着这次运行的读数与指纹"""
-        art, _ = self._run()
-        txt = (Path(art.saved_dir) / REPORT_NAME).read_text(encoding="utf-8")
-        self.assertIn(str(art.kernel_id), txt)
-        self.assertIn("matmul", txt.lower(), "算子名要出现")
-        # 诚实性检查: 报告说的重测状态必须与 artifact 上的一致 (这一句最容易写成
-        # 「永远说有」或「永远说没有」)
-        if getattr(art, "remeasure", None) is None:
-            self.assertIn("**没有**做重测", txt)
-        else:
-            self.assertIn("有: ", txt)
-
-    def test_the_static_audit_gap_reaches_the_written_report(self):
-        """§21.4 源码级「幻觉 API」判不了 ⇒ 必须出现在这份**真跑出来**的报告里
-
-        这一条走的是真的 `Conductor.execute`（不是手搓 artifact）: 覆盖表在血缘里,
-        而把血缘读成一句话的只有 `report.collect_unable`（CHECKLOG I90）。
-        """
-        art, _ = self._run()
-        txt = (Path(art.saved_dir) / REPORT_NAME).read_text(encoding="utf-8")
-        self.assertIn("没有量具", txt)
-        self.assertIn("capability", txt)
-
-    def test_the_implementation_verdict_reaches_the_written_report(self):
-        """§17.1 的实现裁决是交付物第 1 件 ⇒ 真跑一遍以后必须在报告里（带理由）
-
-        这一条钉「生产路径写进去了」+「报告读了它」, 而不是裁决的取值本身。取值是
-        `inconclusive` 的理由在 I92 之后变得**具体**了: 这个任务**没有声明**必判 case 与
-        回退上限（`tests/unit/test_case_evidence.py` 的 E 组钉的是声明了之后的那一支）。
-        """
-        art, _ = self._run()
-        txt = (Path(art.saved_dir) / REPORT_NAME).read_text(encoding="utf-8")
-        self.assertIn("实现裁决 (§17.1)", txt)
-        self.assertIn("inconclusive", txt)
-        self.assertIn("没有声明 required_cases", txt, "理由要说清是「没声明」而不是「判不了」")
-        self.assertIn("门 3", txt, "理由要一起印出来, 否则读不出「为什么判不了」")
 
 
 if __name__ == "__main__":

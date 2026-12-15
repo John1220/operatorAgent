@@ -12,6 +12,10 @@
 static_guards_lang)、L3 的 87 个键里**没有一个**关于线程数/寄存器/溢出 —— 也就是说
 `num_warps`/`n_regs`/`n_spills` 今天根本没人发布, §10.3 条件 2 的第二把量具
 (`escalation.occupancy_bound_evidence`) 因此在真机上不可能产出证据。
+2026-12-09: 那把量具 (`decide/escalation.py`) 随旧内层循环退役了 —— 但这个**探针**
+与它查出来的那条**发布链** (`remote_scripts/run_kernel.py::_triton_compile_metadata`)
+都留着: 「真源到底露在哪」这个问题今天仍然是活的 (编译产物那一侧的元数据照旧发布),
+量具退役不等于这个事实退役。
 在动 runner 之前, 先用这个探针确认**真源到底露在哪** —— 不拿「应该有」当「确实有」。
 
 2026-10-03 实测 (H20, triton 3.8.0, torch 2.14.0+cu130):

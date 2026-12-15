@@ -1,0 +1,90 @@
+[
+  {
+    "session": "trial1",
+    "arm": null,
+    "model": "GLM-5.3-Flash",
+    "wall_s": 289.74,
+    "model_steps": 12,
+    "tool_calls": 12,
+    "failed_calls": 0,
+    "optimize_contexts": 4,
+    "checked_pairs": 1,
+    "captures": [
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 28.31336998939514
+      },
+      {
+        "kind": "ncu",
+        "status": "completed",
+        "wall_s": 27.606532096862793
+      }
+    ],
+    "seed": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.031136,
+      "speedup": 1.0035,
+      "validity": "valid"
+    },
+    "final": {
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_ms": 1.031072,
+      "speedup": 1.0035,
+      "validity": "valid"
+    },
+    "final_levels": {
+      "L1": true,
+      "L2": true,
+      "L3": true
+    },
+    "seed_retained": true,
+    "trials": [
+      {
+        "parent": 1,
+        "child": 2,
+        "counter_check": "supported",
+        "prediction": {
+          "direction": "decrease",
+          "metric": "dram_read_bytes"
+        },
+        "child_ms": 1.031072,
+        "parent_delta_pct": 0.006207,
+        "outcome": "same",
+        "counters": {
+          "dram_read_bytes": {
+            "before": 335660544.0,
+            "after": 174079488.0,
+            "change": -161581056.0,
+            "relative_pct": -48.138233
+          }
+        }
+      },
+      {
+        "parent": 2,
+        "child": 3,
+        "counter_check": "not_observed",
+        "prediction": {
+          "direction": "increase",
+          "metric": "tensor_active_pct"
+        },
+        "child_ms": 1.05824,
+        "parent_delta_pct": -2.634928
+      }
+    ],
+    "revisions": [
+      {
+        "experiment_id": "2d67c01df8a54770a160bb308ef2a581",
+        "metric": "dram_read_bytes",
+        "l3": "same",
+        "next_experiment": "2990a14823a4420cad5bbe8d63c5e7b1",
+        "next_round": 3,
+        "cited": true,
+        "next_metric": "tensor_active_pct"
+      }
+    ],
+    "opportunities": 0,
+    "followed": 0,
+    "records": []
+  }
+]

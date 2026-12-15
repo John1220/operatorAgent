@@ -1,6 +1,6 @@
 # 冻结参考身份与精度语义：LayerNorm fp16 CUDA v2
 
-日期：2026-10-08。接续 [独立标定](fp16-layernorm-calibration.md)。
+日期：2026-10-08。接续 [独立标定](archive/fp16-layernorm-calibration.md)。
 这是窄范围 profile 的准入闭环，不代表全域正确性、全部设备支持或性能收益。
 
 后续实现：[持久化冻结契约与恢复校验](durable-run-contract-and-resume.md)。

@@ -8,7 +8,8 @@ version = "0.7.2"
 description = "无人值守 GPU 算子开发 agent：设计/生成/验证/修复 Triton 核，并给出可审计的判定"
 readme = "README.md"
 requires-python = ">=3.9"
-# 控制面零第三方依赖：numpy 是唯一硬依赖；torch/triton 只在真机执行侧需要。
+# 控制面零第三方依赖：numpy 是唯一硬依赖。torch 由 [framework] 这个可选依赖带入
+# （见下），triton 只在真机执行侧需要。
 dependencies = ["numpy>=1.21"]
 license = { text = "Apache-2.0" }
 classifiers = [
@@ -16,6 +17,13 @@ classifiers = [
   "Operating System :: OS Independent",
   "License :: OSI Approved :: Apache Software License",
 ]
+
+# 框架验收层（`operator_agent/framework/`）要真的跑一遍模型前向，所以它要 torch；
+# 控制面（prepare / verify 的判定、账本、账本绑定）仍然是零第三方依赖的。
+# 缺 torch 时 `operator_framework_accept` 回 `framework_runtime_unavailable` 并说明装什么，
+# 不会把「没装依赖」伪装成「测量失败」。
+[project.optional-dependencies]
+framework = ["torch>=2.0"]
 
 [project.scripts]
 operator-agent = "operator_agent.app.cli:main"
@@ -31,8 +39,11 @@ include = ["operator_agent*", "remote_scripts*"]
 operator_agent = ["prompts/*.md", "skills/*.md"]
 
 [tool.pytest.ini_options]
-# 裸跑 `pytest` 也只收集 tests/，不再扫到根目录的真机 driver 与 vendored triton。
-testpaths = ["tests"]
+# 裸跑 `pytest` 只收集**当前门**：单元 / 验收 / 仓库守卫。
+# `tests/legacy/` 是已完成批次（v08、phase1、P1 里程碑）的守卫，保留可复跑但默认不进日常门：
+# 它们钉的是冻结批次的实验驱动行为，日常改动不该被它们的墙钟和抖动绑架。
+# 要跑它们：`python -m pytest tests/legacy -q`（见 tests/legacy/README.md）。
+testpaths = ["tests/unit", "tests/acceptance", "tests/hygiene"]
 markers = [
   "slow: 验收/子进程重的用例（tests/acceptance 整组、LeetCUDA 评分器子进程自测），日常用 -m 'not slow' 跳过",
   "serial: 进程、截止与取消时序敏感的用例，并行运行时须单独串行执行",

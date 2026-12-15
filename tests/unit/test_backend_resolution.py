@@ -1,7 +1,7 @@
 """缺口 5 第 2 片的守卫: `mode="ssh"` 是承诺, 降级必须是数据 (doc 49 §五 第 2 片)
 
 修的是三处:
-  S3 `_init_backend` 的梯子 —— `mode="ssh"` 连不上时试 HTTP、再无条件落到 LocalExecutor,
+  S3 `_init_backend` 的梯子 —— `mode="ssh"` 连不上时试别的传输、再无条件落到 LocalExecutor,
      唯一信号是一行 print (不抛、不存标志、没有 strict 模式);
   S4 `LocalExecutor.check_connection()` 恒 True —— 与 S3 合起来, 梯子**永远以成功结束**;
   S6 `_lock_key()` 按**请求的** mode 取键 —— `mode="auto"` 降级到本地后键是 `auto:<host>`,
@@ -64,10 +64,6 @@ def _dead_ssh(reason="Connection refused (fake)"):
     return lambda **kw: _Dead("SSHExecutor@fake(nvidia)", reason)
 
 
-def _dead_http(reason="未配置 base_url"):
-    return lambda **kw: _Dead("HTTPExecutor@fake", reason)
-
-
 def _live_ssh(inner=None):
     # 声明 SAME_DEVICE_BASELINE 就**必须**给出 benchmark_with_baselines —— 假件在构造期
     # 双向检查这件事, 所以这里不能只声明不实现 (第一次写这条用例时就被它拦下了)。
@@ -84,8 +80,7 @@ def _live_ssh(inner=None):
 class TestSshIsAPromiseNotAPreference(unittest.TestCase):
 
     def test_unreachable_ssh_raises_instead_of_degrading_to_cpu(self):
-        with mock.patch.object(rx, "SSHExecutor", _dead_ssh()), \
-                mock.patch.object(rx, "HTTPExecutor", _dead_http()):
+        with mock.patch.object(rx, "SSHExecutor", _dead_ssh()):
             ex = RemoteExecutor(mode="ssh")
             with self.assertRaises(BackendUnavailable) as ctx:
                 ex.backend
@@ -94,8 +89,7 @@ class TestSshIsAPromiseNotAPreference(unittest.TestCase):
 
     def test_the_exception_carries_every_probe_reason(self):
         """旧的 check_connection() 把异常吞成 False ⇒ 「为什么连不上」永远查不到"""
-        with mock.patch.object(rx, "SSHExecutor", _dead_ssh("Authentication failed (fake)")), \
-                mock.patch.object(rx, "HTTPExecutor", _dead_http()):
+        with mock.patch.object(rx, "SSHExecutor", _dead_ssh("Authentication failed (fake)")):
             ex = RemoteExecutor(mode="ssh")
             with self.assertRaises(BackendUnavailable) as ctx:
                 ex.backend
@@ -104,20 +98,9 @@ class TestSshIsAPromiseNotAPreference(unittest.TestCase):
         self.assertIn("Authentication failed", str(ctx.exception),
                       "异常文本里必须能读出原因, 否则又回到只有一行 print")
 
-    def test_ssh_mode_does_not_try_http(self):
-        """承诺是「SSH」, 不是「随便给我一个能跑的」"""
-        calls = []
-        with mock.patch.object(rx, "SSHExecutor", _dead_ssh()), \
-                mock.patch.object(rx, "HTTPExecutor",
-                                  lambda **kw: calls.append(1) or _Dead("HTTPExecutor@fake", "")):
-            with self.assertRaises(BackendUnavailable):
-                RemoteExecutor(mode="ssh").backend
-        self.assertEqual([], calls, "mode=ssh 却去探了 HTTP —— 那正是被拆掉的那级梯子")
-
     def test_a_reachable_ssh_still_resolves(self):
         """反向对照: 不能写成「什么都抛」—— 那比不抛更糟"""
-        with mock.patch.object(rx, "SSHExecutor", _live_ssh()), \
-                mock.patch.object(rx, "HTTPExecutor", _dead_http()):
+        with mock.patch.object(rx, "SSHExecutor", _live_ssh()):
             ex = RemoteExecutor(mode="ssh")
             self.assertIn(Cap.REAL_DEVICE, ex.capabilities)
             self.assertFalse(ex.resolution.degraded)
@@ -125,8 +108,7 @@ class TestSshIsAPromiseNotAPreference(unittest.TestCase):
 
     def test_failure_is_not_cached_as_a_usable_object(self):
         """抛过之后再访问仍然抛 —— 失败状态不该被缓存成一个能用的后端"""
-        with mock.patch.object(rx, "SSHExecutor", _dead_ssh()), \
-                mock.patch.object(rx, "HTTPExecutor", _dead_http()):
+        with mock.patch.object(rx, "SSHExecutor", _dead_ssh()):
             ex = RemoteExecutor(mode="ssh")
             for _ in range(2):
                 with self.assertRaises(BackendUnavailable):
@@ -139,8 +121,7 @@ class TestAutoDegradesVisibly(unittest.TestCase):
 
     def _degraded(self):
         patcher_ssh = mock.patch.object(rx, "SSHExecutor", _dead_ssh())
-        patcher_http = mock.patch.object(rx, "HTTPExecutor", _dead_http())
-        with patcher_ssh, patcher_http:
+        with patcher_ssh:
             ex = RemoteExecutor(mode="auto")
             ex.resolution            # 触发解析
         return ex
@@ -154,7 +135,7 @@ class TestAutoDegradesVisibly(unittest.TestCase):
         self.assertTrue(res.degraded)
         self.assertEqual("auto", res.requested)
         self.assertEqual("LocalExecutor (CPU)", res.resolved)
-        self.assertEqual(2, len(res.attempts), "两级探测都要留痕")
+        self.assertEqual(1, len(res.attempts), "探测失败要留痕")
 
     def test_degradation_shows_up_in_capabilities(self):
         """这就是 A3 那个显示名子串检查的替代品"""
@@ -195,15 +176,9 @@ class TestNoAlwaysSucceedingRung(unittest.TestCase):
             self.assertFalse(hasattr(LocalExecutor(), name),
                              f"LocalExecutor 又有 {name} 了 —— 梯子会重新获得一级恒成功")
 
-    def test_both_transports_probe_with_a_reason(self):
-        for cls, kwargs in ((rx.SSHExecutor, dict(host="h", user="u")),
-                            (rx.HTTPExecutor, dict(base_url=""))):
-            inst = cls(**kwargs)
-            self.assertTrue(hasattr(inst, "probe_connection"), f"{cls.__name__} 缺 probe_connection")
-        # HTTP 的空 base_url 必须**离线**就给出原因, 不去连任何地址
-        ok, reason = rx.HTTPExecutor(base_url="").probe_connection()
-        self.assertFalse(ok)
-        self.assertTrue(reason, "探测失败却没给原因")
+    def test_the_transport_probes_with_a_reason(self):
+        inst = rx.SSHExecutor(host="h", user="u")
+        self.assertTrue(hasattr(inst, "probe_connection"), "SSHExecutor 缺 probe_connection")
 
 
 class TestProbesReportWhyTheyFailed(unittest.TestCase):
@@ -226,30 +201,6 @@ class TestProbesReportWhyTheyFailed(unittest.TestCase):
                       "认证还是超时 (同文件其余每条错误都带 type(e).__name__, 只有这条没有)")
         self.assertIn("Connection refused", reason)
 
-    def test_http_probe_carries_the_exception_type_and_message(self):
-        # 用一个非法 scheme, 不发起任何网络请求
-        ok, reason = rx.HTTPExecutor(base_url="not-a-url").probe_connection()
-        self.assertFalse(ok)
-        self.assertTrue(reason)
-        self.assertNotEqual("", reason)
-
-    def test_http_probe_reports_a_non_200_health_check(self):
-        """/health 回了但不是 200: 也要有原因, 不能只返 False"""
-        class _Resp:
-            status = 503
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *exc):
-                return False
-
-        ex = rx.HTTPExecutor(base_url="http://fake.invalid")
-        with mock.patch.object(rx.urllib.request, "urlopen", return_value=_Resp()):
-            ok, reason = ex.probe_connection()
-        self.assertFalse(ok)
-        self.assertIn("503", reason)
-
 
 # ─── S6: 锁按解析后的后端取键 ────────────────────────────────
 
@@ -261,8 +212,7 @@ class TestLockKeyFollowsTheResolvedBackend(unittest.TestCase):
         旧写法: `mode="auto"` 降级后键是 `auto:<host>`, `mode="local"` 的键是 `local`,
         而 `if self._mode == "local"` 对前者永远不触发 ⇒ 它们可以并发争同一份 CPU。
         """
-        with mock.patch.object(rx, "SSHExecutor", _dead_ssh()), \
-                mock.patch.object(rx, "HTTPExecutor", _dead_http()):
+        with mock.patch.object(rx, "SSHExecutor", _dead_ssh()):
             degraded = RemoteExecutor(mode="auto")
             degraded.resolution
         explicit = RemoteExecutor(mode="local")
@@ -284,51 +234,15 @@ class TestLockKeyFollowsTheResolvedBackend(unittest.TestCase):
 
 # ─── A3: 驱动不许再凭空造一台假 H20 ──────────────────────────
 
-class TestDriversDoNotFabricateADevice(unittest.TestCase):
-    """三个驱动各抄了一遍显示名子串检查 + 假 H20 兜底, 现在都必须删干净
-
-    这条守卫读**源码**而不是跑驱动: 驱动要 LLM 端点与真机, 用例里跑不了。
-    """
-
-    def _sources(self):
-        return {name: (REPO / name).read_text(encoding="utf-8") for name in DRIVERS}
-
-    def test_no_mock_h20_anywhere(self):
-        hits = [f"{name}:{i + 1}"
-                for name, src in self._sources().items()
-                for i, line in enumerate(src.splitlines())
-                if "MockH20" in line and not line.lstrip().startswith("#")]
-        self.assertEqual([], hits, f"驱动仍在造 SM 数是真的假 H20: {hits}")
-
-    def test_no_display_name_substring_dispatch(self):
-        hits = [f"{name}:{i + 1}"
-                for name, src in self._sources().items()
-                for i, line in enumerate(src.splitlines())
-                if '"LocalExecutor" in' in line and not line.lstrip().startswith("#")]
-        self.assertEqual([], hits, f"驱动仍在用显示名子串判断连没连上: {hits}")
-
-    def test_every_driver_declares_what_it_needs(self):
-        """反向对照: 删掉兜底之后必须**留下**一个会响的检查, 而不是什么都不查"""
-        for name, src in self._sources().items():
-            tree = ast.parse(src)
-            calls = [n for n in ast.walk(tree)
-                     if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute)
-                     and n.func.attr == "require"]
-            self.assertTrue(calls, f"{name} 没有声明它需要哪些能力")
-            attrs = {a.attr for c in calls for a in ast.walk(c)
-                     if isinstance(a, ast.Attribute)}
-            self.assertIn("REAL_DEVICE", attrs, f"{name} 没要求 REAL_DEVICE")
-
-    def test_mock_gpu_is_no_longer_imported_by_the_drivers(self):
-        """留着不用的 import 会让下一个人以为兜底还在"""
-        for name, src in self._sources().items():
-            tree = ast.parse(src)
-            imported = {a.name for n in ast.walk(tree) if isinstance(n, ast.ImportFrom)
-                        for a in n.names}
-            if "MockGPU" in imported:
-                used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
-                self.assertIn("MockGPU", used, f"{name} import 了 MockGPU 却不再使用")
-
+# 2026-12-08：`TestDriversDoNotFabricateADevice` 整族删除 —— 它守的是仓库根目录
+# 那三个真机脚本（`test_nvidia_matmul.py` / `_layernorm.py` / `_attention.py`）。
+# 那些脚本的整条流程是「自然语言 → 意图解析 → Conductor 调度」，而 Conductor 随旧
+# 内层循环退役物理删除 —— 于是脚本本身也一并退役（它们不在日常门里，也不再有可运行
+# 路径）。守卫与被测文件一起删，不留一条红着的。
+#
+# 「不许凭空造一台假 H20」这条纪律本身还在 —— 它现在由
+# `tests/unit/test_backend_resolution.py` 里其余那几族（`mode="ssh"` 是承诺、
+# 降级必须是数据、锁键跟着解析后的后端）守着。
 
 class TestActualDeviceIsReportable(unittest.TestCase):
     """#52: 「这一轮实际跑在哪张卡上」是执行侧的事实, 必须**问得到**

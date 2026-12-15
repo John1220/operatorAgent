@@ -54,28 +54,28 @@ class TestTheSurfaceRefusesToGrowSwitches(unittest.TestCase):
 
     def test_a_forbidden_key_is_refused_with_the_reason(self):
         with self.assertRaises(ht.ToolError) as ctx:
-            ht.prepare(declaration(max_error=1.0), tempfile.mkdtemp())
+            ht.prepare(declaration(max_error=1.0), tempfile.mkdtemp(), host_budget=dict(max_verifications=60, wall_clock_s=60))
         self.assertEqual(ctx.exception.code, "forbidden_parameter")
         self.assertIn("max_error", ctx.exception.detail)
 
     def test_an_unknown_key_is_refused(self):
         with self.assertRaises(ht.ToolError) as ctx:
-            ht.prepare(declaration(whatever=1), tempfile.mkdtemp())
+            ht.prepare(declaration(whatever=1), tempfile.mkdtemp(), host_budget=dict(max_verifications=60, wall_clock_s=60))
         self.assertEqual(ctx.exception.code, "unknown_parameter")
 
     def test_shapes_are_required(self):
         with self.assertRaises(ht.ToolError) as ctx:
-            ht.prepare({"request": "把 fp32 矩阵乘法写成算子"}, tempfile.mkdtemp())
+            ht.prepare({"request": "把 fp32 矩阵乘法写成算子"}, tempfile.mkdtemp(), host_budget=dict(max_verifications=60, wall_clock_s=60))
         self.assertEqual(ctx.exception.code, "shapes_required")
 
     def test_an_unknown_capability_is_refused(self):
         with self.assertRaises(ht.ToolError) as ctx:
-            ht.prepare(declaration(required_caps=["telepathy"]), tempfile.mkdtemp())
+            ht.prepare(declaration(required_caps=["telepathy"]), tempfile.mkdtemp(), host_budget=dict(max_verifications=60, wall_clock_s=60))
         self.assertEqual(ctx.exception.code, "unknown_cap")
 
     def test_an_unknown_backend_is_refused(self):
         run = Path(tempfile.mkdtemp()) / "r"
-        ht.prepare(declaration(), run)
+        ht.prepare(declaration(), run, host_budget=dict(max_verifications=60, wall_clock_s=60))
         with self.assertRaises(ht.ToolError) as ctx:
             ht.verify(run, CORRECT, backend="auto")
         self.assertEqual(ctx.exception.code, "backend_not_wired")
@@ -83,7 +83,7 @@ class TestTheSurfaceRefusesToGrowSwitches(unittest.TestCase):
     def test_ssh_without_a_host_is_refused_instead_of_degrading_to_cpu(self):
         """`mode="auto"` 会一路降到 LocalExecutor —— 那正是「以为在真机上」的形状。"""
         run = Path(tempfile.mkdtemp()) / "r"
-        ht.prepare(declaration(), run)
+        ht.prepare(declaration(), run, host_budget=dict(max_verifications=60, wall_clock_s=60))
         with self.assertRaises(ht.ToolError) as ctx:
             ht.verify(run, CORRECT, backend="ssh")
         self.assertEqual(ctx.exception.code, "host_required")
@@ -96,7 +96,7 @@ class TestPrepareFreezesARound(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="hitl-tools-"))
         cls.round_dir = cls.tmp / "run"
-        cls.payload = ht.prepare(declaration(), cls.round_dir)
+        cls.payload = ht.prepare(declaration(), cls.round_dir, host_budget=dict(max_verifications=60, wall_clock_s=60))
 
     def test_it_writes_the_round_identity_into_the_run_dir(self):
         for name in ("declaration.json", "contract.json", "run.json"):
@@ -109,7 +109,7 @@ class TestPrepareFreezesARound(unittest.TestCase):
         self.assertEqual(self.payload["inputs"]["A"]["shape"], [64, 64])
         self.assertEqual(self.payload["inputs"]["A"]["dtype"], "float32")
         # 同一份声明再冻结一次：哈希必须一样（判据可复算，不依赖进程状态/时间）
-        again = ht.prepare(declaration(), self.tmp / "run2")
+        again = ht.prepare(declaration(), self.tmp / "run2", host_budget=dict(max_verifications=60, wall_clock_s=60))
         self.assertEqual(again["contract_hash"], self.payload["contract_hash"])
 
     def test_a_profile_is_declared_for_a_supported_operator(self):
@@ -120,7 +120,7 @@ class TestPrepareFreezesARound(unittest.TestCase):
     def test_an_operator_without_a_layout_is_refused(self):
         with self.assertRaises(ht.ToolError) as ctx:
             ht.prepare(declaration(request="把 4x8x2048x64 的 fp32 attention 写成算子",
-                                  shapes=[[4, 8, 2048, 64]]), self.tmp / "attn")
+                                  shapes=[[4, 8, 2048, 64]]), self.tmp / "attn", host_budget=dict(max_verifications=60, wall_clock_s=60))
         self.assertEqual(ctx.exception.code, "contract_refused")
 
 
@@ -130,9 +130,9 @@ class TestVerifyReturnsOrthogonalFacts(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="hitl-verify-"))
         cls.round_dir = cls.tmp / "run"
-        ht.prepare(declaration(), cls.round_dir)
+        ht.prepare(declaration(), cls.round_dir, host_budget=dict(max_verifications=60, wall_clock_s=60))
         cls.strict = cls.tmp / "strict"
-        ht.prepare(declaration(required_caps=["real_device"]), cls.strict)
+        ht.prepare(declaration(required_caps=["real_device"]), cls.strict, host_budget=dict(max_verifications=60, wall_clock_s=60))
 
     def test_a_correct_kernel_passes_and_carries_no_conflict(self):
         out = ht.verify(self.round_dir, CORRECT)
@@ -181,7 +181,7 @@ class TestVerifyReturnsOrthogonalFacts(unittest.TestCase):
         这条守住「不要读成候选错了」：L1 通过、L2 的失败理由必须指向**能力缺口**。
         """
         run = Path(tempfile.mkdtemp(prefix="hitl-local-")) / "run"
-        ht.prepare(declaration(), run)
+        ht.prepare(declaration(), run, host_budget=dict(max_verifications=60, wall_clock_s=60))
         l1 = ht.verify(run, CORRECT, backend="local", stop_after="L1")
         self.assertEqual(l1["levels"], {"L1": True})
         self.assertIn("Local", l1["backend_resolution"]["resolved"])
@@ -193,7 +193,7 @@ class TestVerifyReturnsOrthogonalFacts(unittest.TestCase):
 
     def test_ssh_without_host_never_silently_falls_back_to_cpu(self):
         run = Path(tempfile.mkdtemp(prefix="hitl-ssh-")) / "run"
-        ht.prepare(declaration(), run)
+        ht.prepare(declaration(), run, host_budget=dict(max_verifications=60, wall_clock_s=60))
         with self.assertRaises(ht.ToolError) as ctx:
             ht.verify(run, CORRECT, backend="ssh")
         self.assertEqual(ctx.exception.code, "host_required")
@@ -261,16 +261,17 @@ class TestTheRoundIsTamperEvident(unittest.TestCase):
 
     def test_editing_the_declaration_after_prepare_is_caught(self):
         run = Path(tempfile.mkdtemp(prefix="hitl-drift-")) / "run"
-        ht.prepare(declaration(), run)
+        ht.prepare(declaration(), run, host_budget=dict(max_verifications=60, wall_clock_s=60))
         path = run / "declaration.json"
         edited = json.loads(path.read_text(encoding="utf-8"))
         edited["shapes"] = [[32, 32, 32]]                  # 判据被改过
         path.write_text(json.dumps(edited), encoding="utf-8")
 
-        out = ht.verify(run, CORRECT)
-        self.assertFalse(out["ok"])
-        self.assertEqual(out["error"], "contract_drift")
-        self.assertNotEqual(out["recorded_hash"], out["current_hash"])
+        # 2026-12-08：host 任务下判据漂移是**硬拒绝**（抛），不是返回体里的 ok=False ——
+        # 有界任务的判据被换掉时没有「继续判」这个选项。
+        with self.assertRaises(ht.ToolError) as ctx:
+            ht.verify(run, CORRECT)
+        self.assertEqual(ctx.exception.code, "contract_drift")
 
     def test_verify_without_prepare_is_refused(self):
         with self.assertRaises(ht.ToolError) as ctx:
@@ -279,7 +280,7 @@ class TestTheRoundIsTamperEvident(unittest.TestCase):
 
     def test_empty_source_is_refused(self):
         run = Path(tempfile.mkdtemp(prefix="hitl-empty-")) / "run"
-        ht.prepare(declaration(), run)
+        ht.prepare(declaration(), run, host_budget=dict(max_verifications=60, wall_clock_s=60))
         with self.assertRaises(ht.ToolError) as ctx:
             ht.verify(run, "   ")
         self.assertEqual(ctx.exception.code, "code_required")
@@ -340,14 +341,36 @@ class TestTheCliKeepsStdoutParseable(unittest.TestCase):
         from unittest import mock
         from operator_agent.app import hitl_tools as real, tool_calls
         from operator_agent.execute import exec_guard
+        from operator_agent.execute import worker_supervision as supervision
         # S2 executes tools in a child: inject the noisy backend in that child,
         # so this still checks the actual CLI/worker/log boundary.
         script = '''
 import sys
 from operator_agent.app import hitl_tools as ht, tool_calls
+import contextlib
+import io
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from operator_agent.core.contract import freeze_from_task
+import sys
+from unittest import mock
+from operator_agent.app import tool_calls
+from operator_agent.execute import exec_guard
+from operator_agent.core.report import build_report
+from operator_agent.core.schemas import KernelArtifact
+from operator_agent.app.mcp_server import _tool_definitions
+from unittest import mock
+from types import SimpleNamespace
+from operator_agent.execute import llm_client
+from unittest import mock
+from unittest import mock
+import os
 class Noisy:
     name = "NoisyBackend"
     capabilities = frozenset()
+    selected_gpu_uuid = None
 def make(name, **options):
     print("  [RemoteExecutor] SSH 连接成功: 假后端")
     return Noisy(), dict(requested=name, resolved="NoisyBackend", degraded=False, attempts=[])
@@ -355,12 +378,12 @@ ht._make_backend = make
 tool_calls.main([sys.argv[1]])
 '''
         def start(directory):
-            return exec_guard.start_task_worker([sys.executable, '-c', script, str(directory)],
+            return supervision.start_task_worker([sys.executable, '-c', script, str(directory)],
                 cwd=str(Path(__file__).resolve().parents[2]), log_path=directory/'execution.log')
 
         tmp = Path(tempfile.mkdtemp(prefix="hitl-noisy-"))
         run = tmp / "run"
-        real.prepare(declaration(), run)
+        real.prepare(declaration(), run, host_budget=dict(max_verifications=60, wall_clock_s=60))
         cand = tmp / "c.py"
         cand.write_text(CORRECT, encoding="utf-8")
         with mock.patch.object(tool_calls, '_start_call_worker', start):
@@ -387,75 +410,6 @@ tool_calls.main([sys.argv[1]])
         self.assertIn("backends", json.loads(out))
 
 
-class TestBenchIsExplorationGrade(unittest.TestCase):
-    """`bench` 读数只能用来选方向，不能当依据 —— 这条在**结构上**守住。
-
-    设计稿：docs/design/hitl-bench-sweep.md。为什么不是「有但为 false」：一旦回包里
-    出现 `eligibility`，调用方就会拿它替代 `verify`（那正是它存在的动机），
-    所以这里钉的是「键根本不存在」。
-    """
-
-    @classmethod
-    def setUpClass(cls):
-        cls.tmp = Path(tempfile.mkdtemp(prefix="hitl-bench-"))
-        cls.round_dir = cls.tmp / "run"
-        ht.prepare(declaration(), cls.round_dir)
-
-    def test_it_reports_numbers_per_arm_and_no_verdict_fields(self):
-        out = ht.bench(self.round_dir, [
-            {"name": "base", "code": CORRECT},
-            {"name": "slow", "code": WRONG},
-        ])
-        self.assertTrue(out["ok"])
-        self.assertEqual(out["grade"], "exploration")
-        self.assertEqual(len(out["arms"]), 2)
-        self.assertEqual(out["measured"], 2)
-        self.assertFalse(out["partial"])
-        # 裁决字段**一个都不许有**（顶层；逐臂的 validity 是测量的性质，允许）。
-        for banned in ("levels", "route", "eligibility", "passed", "verdicts", "validity"):
-            self.assertNotIn(banned, out, f"bench 回包里出现了裁决字段 {banned}")
-        arm = out["arms"][0]
-        self.assertEqual(arm["name"], "base")
-        for key in ("median_ms", "speedup", "gflops", "validity"):
-            self.assertIn(key, arm)
-        self.assertIn(out["best"], [a["name"] for a in out["arms"]])
-
-    def test_it_writes_bench_files_and_never_a_verify_round(self):
-        out = ht.bench(self.round_dir, [{"name": "only", "code": CORRECT}])
-        self.assertTrue((self.round_dir / f"bench-{out['batch']}.json").is_file())
-        self.assertTrue((self.round_dir / f"bench-{out['batch']}.log").is_file())
-        # 这是「不入库/不晋级」的落盘半边：verify 的轮次文件一个都不该多出来。
-        self.assertEqual(list(self.round_dir.glob("verify-*.json")), [])
-
-    def test_a_broken_candidate_gets_no_best_and_no_fake_numbers(self):
-        """L1 都过不了的候选：拿不到 speedup，也就不该被选成 best（不猜）。"""
-        broken = "def kernel(A, B):\n    this is not python\n"
-        out = ht.bench(self.round_dir, [{"name": "broken", "code": broken},
-                                        {"name": "ok", "code": CORRECT}])
-        self.assertTrue(out["ok"])
-        broken_arm = next(a for a in out["arms"] if a["name"] == "broken")
-        self.assertIsNone(broken_arm["speedup"])
-        self.assertTrue(broken_arm["error"], "炸掉的臂必须带原因，不许猜")
-        # 一个臂炸了不毁整批：另一个臂照样有数，且 best 不会指向炸掉的那个。
-        self.assertNotEqual(out["best"], "broken")
-        self.assertEqual(out["measured"], 2)
-
-    def test_the_batch_cap_is_explicit(self):
-        with self.assertRaises(ht.ToolError) as ctx:
-            ht.bench(self.round_dir, [{"name": f"a{i}", "code": CORRECT} for i in range(3)],
-                     max_candidates=2)
-        self.assertEqual(ctx.exception.code, "too_many_candidates")
-
-    def test_a_drifted_contract_is_refused(self):
-        run = Path(tempfile.mkdtemp(prefix="hitl-bench-drift-")) / "run"
-        ht.prepare(declaration(), run)
-        contract_path = run / "contract.json"
-        frozen = json.loads(contract_path.read_text(encoding="utf-8"))
-        frozen["hash"] = "0" * 64
-        contract_path.write_text(json.dumps(frozen), encoding="utf-8")
-        out = ht.bench(run, [{"name": "a", "code": CORRECT}])
-        self.assertFalse(out["ok"])
-        self.assertEqual(out["error"], "contract_drift")
 
 
 class TestCandidateOriginIsAttributionNotJudgement(unittest.TestCase):
@@ -472,7 +426,7 @@ class TestCandidateOriginIsAttributionNotJudgement(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = Path(tempfile.mkdtemp(prefix="hitl-origin-"))
         cls.round_dir = cls.tmp / "run"
-        ht.prepare(declaration(), cls.round_dir)
+        ht.prepare(declaration(), cls.round_dir, host_budget=dict(max_verifications=60, wall_clock_s=60))
 
     #: 判定字段：来源变了这些必须一格都不动。
     JUDGEMENT_KEYS = ("levels", "passed", "verdicts", "route", "eligibility",
@@ -520,7 +474,7 @@ class TestCandidateOriginIsAttributionNotJudgement(unittest.TestCase):
         """来源不是声明的一部分：混进 prepare 必须按 `unknown_parameter` 拒。"""
         with self.assertRaises(ht.ToolError) as ctx:
             ht.prepare(declaration(candidate_origin="outer"),
-                       self.tmp / "poisoned")
+                       self.tmp / "poisoned", host_budget=dict(max_verifications=60, wall_clock_s=60))
         self.assertEqual(ctx.exception.code, "unknown_parameter")
         self.assertNotIn("candidate_origin", ht.ALLOWED_KEYS)
         self.assertNotIn("candidate_origin", ht.FORBIDDEN_KEYS)
@@ -555,106 +509,17 @@ class TestCandidateOriginIsAttributionNotJudgement(unittest.TestCase):
         """schema 与实现各写一份词表 = 「工具说收 A、实现只认 B」。"""
         from operator_agent.app.mcp_server import _tool_definitions
         tools = {t["name"]: t for t in _tool_definitions()}
-        for name in ("operator_verify", "operator_repair"):
+        # 2026-12-08：`operator_repair` 随旧内层循环退役，工具面里不再有它 ——
+        # 词表本身**不收窄**（历史回执按这套词表读过），只是产出它的那条路没了。
+        for name in ("operator_verify",):
             enum = tools[name]["inputSchema"]["properties"]["candidate_origin"]["enum"]
             self.assertEqual(enum, list(ht.CANDIDATE_ORIGINS), name)
         self.assertNotIn("candidate_origin",
                          tools["operator_prepare"]["inputSchema"]["properties"])
 
 
-class TestRepairAttributesTheFinalCodeNotTheInput(unittest.TestCase):
-    """`repair` 的 `final_candidate_origin` 是**派生**的，不接受声明。
-
-    内层 Fixer 真改过源码（`repair_loop` 的 `action="fixed"`）⇒ 最终那份就是内层写的，
-    哪怕调用方声称传进来的是 `outer`。这一格存在的意义就是让「裸写的核」与
-    「内层改过的核」事后可分。
-    """
-
-    def setUp(self):
-        self.tmp = Path(tempfile.mkdtemp(prefix="hitl-repair-origin-"))
-        self.run = self.tmp / "run"
-        ht.prepare(declaration(), self.run)
-
-    def _repair(self, rounds, origin=None):
-        from unittest import mock
-        from types import SimpleNamespace
-
-        from operator_agent.generate import fixer as fixer_module, repair_loop
-        from operator_agent.execute import llm_client
-
-        def fake_loop(code, *args, **kwargs):
-            return {"passed": False, "rounds": rounds, "code": code, "log": "",
-                    "initial_full_l2_passed": False, "final_full_l2_passed": False}
-        backend = SimpleNamespace(generation_instructions="")
-
-        # `_llm_problem` 与 `LLMClient` 都要挡：前者是配置门，后者一构造就去读
-        # `LLM_BASE_URL`（没有就抛），而这条用例测的是**来源怎么派生**，不是凭据。
-        with mock.patch.object(ht, "_llm_problem", lambda: None), \
-             mock.patch.object(llm_client, "LLMClient", lambda **k: object()), \
-             mock.patch.object(ht, "_make_backend", lambda *a, **k: (backend, {})), \
-             mock.patch.object(ht, "Verifier", lambda backend: object()), \
-             mock.patch.object(fixer_module, "FixerAgent", lambda **k: object()), \
-             mock.patch.object(repair_loop, "repair", fake_loop):
-            return ht.repair(self.run, CORRECT, backend="mock",
-                             candidate_origin=origin)
-
-    def test_a_round_that_really_fixed_makes_the_final_code_inner(self):
-        out = self._repair([{"round": 1, "action": "fixed", "source_hash": "a"}],
-                           origin="outer")
-        self.assertEqual(out["candidate_origin"], "outer")
-        self.assertEqual(out["final_candidate_origin"], "inner_fixer")
-
-    def test_no_fix_means_the_caller_still_owns_the_code(self):
-        for rounds in ([{"round": 1, "action": "done"}],
-                       [{"round": 1, "action": "stop", "why": "hold"}],
-                       [{"round": 1, "action": "repair_unchanged_source"}],
-                       []):
-            out = self._repair(rounds, origin="outer")
-            self.assertEqual(out["final_candidate_origin"], "outer", rounds)
-
-    def test_an_undeclared_input_stays_undeclared_when_nothing_was_fixed(self):
-        out = self._repair([{"round": 1, "action": "budget_exhausted"}])
-        self.assertEqual(out["candidate_origin"], ht.UNDECLARED_ORIGIN)
-        self.assertEqual(out["final_candidate_origin"], ht.UNDECLARED_ORIGIN)
-
-    def test_an_unknown_origin_is_refused_with_the_vocabulary(self):
-        # `repair` 先查内层 LLM 配置再查参数，所以这里把 LLM 那一关放行，
-        # 单独钉「词表外的值被拒」—— 否则这条用例测的是 llm_not_configured。
-        from unittest import mock
-        with mock.patch.object(ht, "_llm_problem", lambda: None):
-            with self.assertRaises(ht.ToolError) as ctx:
-                ht.repair(self.run, CORRECT, candidate_origin="inner")
-        self.assertEqual(ctx.exception.code, "unknown_candidate_origin")
-        for value in ht.CANDIDATE_ORIGINS:
-            self.assertIn(value, ctx.exception.detail)
 
 
-class TestTheRepairCliPathIsAlive(unittest.TestCase):
-    """`python -m operator_agent repair` 必须能走到 `repair()`。
-
-    WHY 有这条：repair 子命令曾经没有 `--code-stdin`，而 `_read_code` 对三个来源都做
-    `bool(...)` ⇒ 这条**文档里写着的**路径（`dsh-plugin-implementation.md` §0.5.1 工作流 D）
-    一次都跑不起来，直接 `AttributeError`。少一个选项不是「功能少一点」，是整条路死掉。
-    """
-
-    def test_repair_reaches_the_tool_instead_of_dying_in_argument_reading(self):
-        from unittest import mock
-
-        run = Path(tempfile.mkdtemp(prefix="hitl-repair-cli-")) / "run"
-        ht.prepare(declaration(), run)
-        source = Path(run).parent / "cand.py"
-        source.write_text(CORRECT, encoding="utf-8")
-
-        stdout = io.StringIO()
-        # 不配内层 LLM：这条用例要证明的是「走到了 repair」，不是「修好了」。
-        import os
-        with mock.patch.dict(os.environ, dict(LLM_BASE_URL='', LLM_API_KEY='', LLM_API_KEY_FILE='')), \
-             contextlib.redirect_stdout(stdout):
-            code = cli_main(["repair", "--run-dir", str(run),
-                             "--code-file", str(source),
-                             "--candidate-origin", "outer"])
-        self.assertEqual(code, 2)
-        self.assertEqual(json.loads(stdout.getvalue())["error"], "llm_not_configured")
 
 
 if __name__ == "__main__":

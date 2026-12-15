@@ -31,13 +31,9 @@ from operator_agent.core.hardware_caps import (
     _KNOWN_HARDWARE,
     detect_hardware_caps,
     get_caps_for_target,
+    same_hardware,
     sm_count_from,
     unknown_caps,
-)
-from operator_agent.generate.optimization_planner import (
-    CapsRequirementUnparsable,
-    OptimizationPlanner,
-    Recipe,
 )
 
 _HAS_FIELDS = tuple(f.name for f in dataclasses.fields(HardwareCaps)
@@ -251,6 +247,47 @@ class TestUnrecognizedTargetIsNotFabricated(TableGuardedCase):
                                  f"{detected.device_name!r}")
 
 
+class TestSameHardwareAnswersOneQuestion(unittest.TestCase):
+    """「这两个名字是不是同一台卡」—— 认卡这件事只有一个实现。
+
+    为什么要有这个函数: 负样本的**跨栈适用性**是按硬件绑定的, 而硬件名是声明里
+    自由写的字符串 ("NVIDIA H20" / "nvidia_h20" / "ascend910b")。绑定的教训若因为
+    拼法不同而在**自己那台卡上消失**, 机制就是静默失效的 —— 那正是本仓反复记的
+    那类病 (判据在, 量具缺)。
+    """
+
+    def test_the_same_card_written_two_ways_is_the_same_card(self):
+        for a, b in (("nvidia h20", "NVIDIA_H20"), ("NVIDIA H20", "nvidia h20"),
+                     ("h20", "H20"), ("ascend910b", "Ascend 910B"),
+                     ("nvidia a100-sxm4-40gb", "a100")):
+            self.assertTrue(same_hardware(a, b), f"{a!r} vs {b!r}")
+
+    def test_a_different_model_is_not_the_same_card(self):
+        for a, b in (("h20", "h200"), ("nvidia h20", "nvidia h200"),
+                     ("a100", "h100"), ("h100", "a100")):
+            self.assertFalse(same_hardware(a, b), f"{a!r} vs {b!r}")
+
+    def test_a_letter_suffix_is_the_same_family(self):
+        """型号尾部接**字母**按同族处理 (与本表一贯的粗粒度一致: MI250X → MI250,
+        V100S → V100, Ascend 910B → Ascend 910); 尾部接**数字**才是另一个型号
+        (H20 与 H200 是两台卡 —— 那正是 `_match_known_key` 写下那条边界的原因)。"""
+        self.assertTrue(same_hardware("ascend910b", "ascend910"))
+        self.assertTrue(same_hardware("mi250x", "mi250"))
+        self.assertFalse(same_hardware("h20", "h200"))
+
+    def test_an_unknown_card_is_compared_literally(self):
+        """表里没有的型号按字面比: 同一种写法认得出同一家, 不同写法认不出。
+
+        宁可保守 (认不出 ⇒ 不绑定) —— 跨栈适用性那边是「宁可少给」的方向。
+        """
+        self.assertTrue(same_hardware("kunlunxin_r3", "Kunlunxin R3"))
+        self.assertFalse(same_hardware("kunlunxin_r3", "kunlunxin_x3"))
+
+    def test_an_empty_name_is_not_a_card(self):
+        for a, b in (("", "h20"), ("h20", ""), ("", "")):
+            self.assertFalse(same_hardware(a, b), f"{a!r} vs {b!r}")
+
+
 class TestUnknownCapsIsExplicitlyUnknown(TableGuardedCase):
     """「认不出」要有自己的值, 而且这个值不许看起来像任何一台真机。"""
 
@@ -283,120 +320,10 @@ class TestUnknownCapsIsExplicitlyUnknown(TableGuardedCase):
         self.assertEqual(set(), b.supported_dsls)
 
 
-class TestPlannerNeverReadsUnknownAsA100(TableGuardedCase):
-    """S8 的调用方: planner 拿不到硬件信息时不许凭空得到一台 A100。"""
-
-    def test_plan_without_hardware_info_gets_explicitly_unknown_caps(self):
-        caps = OptimizationPlanner().plan(
-            kernel_type="matmul", dsl="triton", hardware={}).hw_caps
-        self.assertEqual("unknown", caps.vendor)
-        for f in _HAS_FIELDS:
-            self.assertFalse(getattr(caps, f), f"没探测过任何硬件, 却宣称 {f}")
-        for f in _NUM_FIELDS:
-            self.assertEqual(0, getattr(caps, f), f"{f} 凭空有了值")
-
-    def test_capability_recipes_are_not_selected_without_a_probe(self):
-        plan = OptimizationPlanner().plan(kernel_type="matmul", dsl="triton", hardware={})
-        rejected = dict((r.id, why) for r, why in plan.rejected_recipes)
-        for rid in ("R-MATMUL-03", "R-MATMUL-13", "R-UNIV-04"):
-            self.assertNotIn(rid, plan.recipe_ids, "没探测过硬件却选出了这条配方")
-            self.assertIn("missing hardware capability", rejected[rid])
-
-    def test_plan_with_probed_hardware_still_gets_the_real_entry(self):
-        plan = OptimizationPlanner().plan(
-            kernel_type="matmul", dsl="triton",
-            hardware={"name": "NVIDIA H20", "multiprocessor_count": 78,
-                      "compute_capability": "9.0", "device": "cuda"})
-        self.assertEqual("H20", plan.hw_caps.device_name)
-        self.assertEqual(4000.0, plan.hw_caps.global_mem_bandwidth_gbs)
-        self.assertIn("R-MATMUL-13", plan.recipe_ids)
 
 
-class TestUnparsableRequirementIsNotAPass(TableGuardedCase):
-    """S10: 判不了 ≠ 满足。"""
-
-    def test_unparsable_requirement_raises(self):
-        caps = _KNOWN_HARDWARE["h20"]
-        for req in UNPARSABLE_REQS:
-            with self.assertRaises(CapsRequirementUnparsable, msg=req):
-                OptimizationPlanner._check_caps_requirement(req, caps)
-
-    def test_unparsable_requirement_is_refused_by_the_aggregate_check(self):
-        caps = _KNOWN_HARDWARE["h20"]
-        for req in UNPARSABLE_REQS:
-            ok, reason = OptimizationPlanner()._check_all_caps([req], caps)
-            self.assertFalse(ok, req)
-            self.assertIn("无法判定", reason, f"{req!r} 被拒了但没说清是配方写错")
-
-    def test_caps_failure_note_covers_the_unparsable_case(self):
-        caps = _KNOWN_HARDWARE["h20"]
-        for req in UNPARSABLE_REQS:
-            self.assertIn("无法判定",
-                          OptimizationPlanner._caps_failure_note(req, caps), req)
-
-    def test_legal_requirement_verdicts_are_unchanged(self):
-        """合法要求串的行为必须一字不改 (含五个比较运算符与两种「配方写错」)。"""
-        h20, a100 = _KNOWN_HARDWARE["h20"], _KNOWN_HARDWARE["a100"]
-        cases = [
-            ("has_tma", h20, True), ("has_tma", a100, False),
-            ("has_tma=True", h20, True), ("has_tma=True", a100, False),
-            ("has_tma=False", a100, True), ("has_tma=FALSE", a100, True),
-            ("l2_cache_size_kb > 0", h20, True),
-            ("l2_cache_size_kb >= 61440", h20, True),
-            ("l2_cache_size_kb >= 61441", h20, False),
-            ("sm_count <= 78", h20, True),
-            ("sm_count < 78", h20, False),
-            ("vector_width_bytes == 16", h20, True),
-            ("shared_mem_per_sm_kb >= 64", a100, True),
-            ("compute_capability >= 90", h20, False),   # 字符串字段: 判不满足, 不抛
-            ("no_such_field >= 1", h20, False),         # 不存在的字段: 判不满足, 不抛
-        ]
-        for req, caps, expected in cases:
-            self.assertEqual(expected,
-                             OptimizationPlanner._check_caps_requirement(req, caps),
-                             f"{req!r} 的判定变了")
-
-    def test_note_still_separates_recipe_typo_from_weak_hardware(self):
-        note = OptimizationPlanner._caps_failure_note("compute_capability >= 90",
-                                                     _KNOWN_HARDWARE["h20"])
-        self.assertIn("非数值", note)
-        self.assertIn("无 no_such_field 字段",
-                      OptimizationPlanner._caps_failure_note("no_such_field >= 1",
-                                                             _KNOWN_HARDWARE["h20"]))
-        # 硬件真的不够时不该扣「配方写错」的帽子
-        self.assertEqual("", OptimizationPlanner._caps_failure_note(
-            "has_tma=True", _KNOWN_HARDWARE["a100"]))
 
 
-class TestTypoedRecipeCannotBeSelected(TableGuardedCase):
-    """端到端: 写错 requires_caps 的配方要进拒绝名单并留痕, 不许静默入选。"""
-
-    @staticmethod
-    def _plan_with(req: str):
-        recipe = Recipe(id="T-TYPO-01", name="拼错能力要求的配方", applies_to=["matmul"],
-                        applies_when="always", priority=1, requires_caps=[req],
-                        generic_template="# 占位模板: 没有模板的配方会被另一道门拒掉")
-        recipe._conditions = OptimizationPlanner._parse_conditions("always")
-        planner = OptimizationPlanner()
-        planner._all_recipes.append(recipe)
-        plan = planner.plan(kernel_type="matmul", dsl="triton",
-                            hw_caps=_KNOWN_HARDWARE["h20"])
-        return plan, dict((r.id, why) for r, why in plan.rejected_recipes)
-
-    def test_typoed_recipe_is_rejected_not_selected(self):
-        plan, rejected = self._plan_with("has_tma=1")
-        self.assertNotIn("T-TYPO-01", plan.recipe_ids, "判不了的条件被当成了通过")
-        self.assertIn("T-TYPO-01", rejected)
-        self.assertIn("无法判定", rejected["T-TYPO-01"])
-
-    def test_correctly_spelled_recipe_is_still_selected(self):
-        plan, _ = self._plan_with("has_tma=True")
-        self.assertIn("T-TYPO-01", plan.recipe_ids)
-
-    def test_plan_survives_every_unparsable_shape(self):
-        """判不了不许把整轮 plan() 打断 —— 那是 compute_capability 那次事故的教训。"""
-        for req in UNPARSABLE_REQS:
-            self._plan_with(req)
 
 
 class TestProbedSmCountSurvivesTheFieldName(TableGuardedCase):
@@ -489,111 +416,6 @@ class TestProbedSmCountSurvivesTheFieldName(TableGuardedCase):
         self.assertIn("multiprocessor_count", set(SM_COUNT_KEYS) & keys)
 
 
-class TestInferencePathClaimsOnlyWhatItDerives(TableGuardedCase):
-    """§八 第 3 条: 推断路径原来是「裸默认」, 于是「认不出」被读成「支持」。
-
-    旧写法 `caps = HardwareCaps(...)` 只填了 vendor/name/cc/sm_count 四个字段, 其余
-    全部继承 dataclass 默认。默认里 `has_block_reduce`/`has_warp_shuffle`/
-    `has_warp_primitives`/`has_shared_memory`/`has_atomic_fadd`/`has_fast_math` 是 True,
-    `supported_dsls` 是 `{"cuda_c","python"}` —— 一张三者皆空的卡因此拿到「这是一台支持
-    CUDA C、有共享内存和 warp shuffle 的类 NVIDIA 设备」。而同一个模块的 `unknown_caps()`
-    对这六个字段给 False、DSL 给空集: **两个「不知道」的口径相反**, 且推断路径是乐观的那个。
-    """
-
-    def test_unrecognized_card_agrees_with_unknown_caps(self):
-        """差分守卫: 「查表没命中」和「显式声明不知道」必须给出同一份承诺。
-
-        期望值不是手抄的 —— 右边那列直接取自 `unknown_caps()`, 所以以后给它加字段
-        这条会跟着动, 而不是把测试冻在今天的口径上。
-        """
-        base = unknown_caps()
-        samples = ({}, {"name": "Mystery Accelerator X"},
-                   {"name": "MLU370-X8", "vendor": "cambricon", "device": "mlu"},
-                   {"name": "Biren128", "vendor": "iluvatar", "device": "biren"},
-                   {"name": "GPU", "compute_capability": "9.0"})
-        for hw in samples:
-            caps = detect_hardware_caps(dict(hw))
-            self.assertNotIn(caps.vendor, ("nvidia", "cpu"),
-                             f"{hw!r} 落进了一个推断分支, 这条用例在测别的东西")
-            for f in _DEFAULTED_TRUE_FIELDS:
-                self.assertEqual(getattr(base, f), getattr(caps, f),
-                                 f"{hw!r}: {f} 在两个「不知道」之间口径不同 "
-                                 f"(unknown_caps={getattr(base, f)!r}, "
-                                 f"detect={getattr(caps, f)!r})")
-            self.assertEqual(set(), caps.supported_dsls,
-                             f"{hw!r}: 认不出的卡却宣称支持 {sorted(caps.supported_dsls)}")
-
-    def test_the_cpu_branch_stops_claiming_gpu_primitives(self):
-        """旧写法在这个分支里只否认了 warp shuffle, 其余五个是默认值替它答应的"""
-        caps = detect_hardware_caps({"name": "CPU fallback", "device": "cpu"})
-        for f in _DEFAULTED_TRUE_FIELDS:
-            self.assertFalse(getattr(caps, f), f"CPU 上不该宣称 {f}")
-        self.assertEqual({"python"}, caps.supported_dsls)
-
-    def test_the_nvidia_branch_claims_them_because_it_knows_it_is_cuda(self):
-        """反向对照: 修复不是「一律 False」。
-
-        把推断路径整体改成什么都不承诺同样是一条缺陷 (真 CUDA 卡会拿不到共享内存类配方)。
-        所以这里要的正是「在 nvidia 分支上六个全 True」, 它证明上面两条红是口径变了,
-        而不是我把整个函数改死了。
-        """
-        caps = detect_hardware_caps({"name": "NVIDIA Whatever-Next", "device": "cuda",
-                                     "compute_capability": "8.6"})
-        for f in _DEFAULTED_TRUE_FIELDS:
-            self.assertTrue(getattr(caps, f), f"已知是 CUDA 设备, {f} 是可推出的事实")
-        self.assertTrue({"triton", "cuda_c", "python"} <= caps.supported_dsls)
-
-    def test_the_dsl_claim_is_not_derived_from_an_unknown_vendor(self):
-        """`supported_dsls` 里最贵的一条是 "cuda_c": 它等于「可以给这台卡发 CUDA 源码」"""
-        self.assertEqual(set(), detect_hardware_caps({"name": "MLU370"}).supported_dsls)
-        self.assertNotIn("cuda_c",
-                        detect_hardware_caps({"vendor": "ascend", "device": "npu"}).supported_dsls)
-
-    def test_recipes_that_need_those_primitives_are_not_selected_for_an_unknown_card(self):
-        """消费方视角的代价核对: 少承诺的正是这四条配方, 而不是整库。
-
-        这四条是**按当前配方库**算出来的 (R-REDUCE-01 要求 has_warp_shuffle)。配方库
-        改了这条会变红, 那时应当连同期望一起更新 —— 而不是让它静默失效。
-        """
-        planner = OptimizationPlanner()
-        gated = ("R-SOFTMAX-02", "R-LN-03", "R-LN-04", "R-REDUCE-01")
-        for kt, rid in (("softmax", "R-SOFTMAX-02"), ("layernorm", "R-LN-03"),
-                        ("layernorm", "R-LN-04"), ("softmax", "R-REDUCE-01")):
-            plan = planner.plan(kernel_type=kt, dsl="triton", hardware={"name": "Mystery X"})
-            self.assertNotIn(rid, plan.recipe_ids, f"{rid} 被发给了一台什么都不知道的卡")
-            self.assertIn("missing hardware capability",
-                          dict((r.id, why) for r, why in plan.rejected_recipes)[rid])
-        # 反向: 同一批配方在 CUDA 设备上照旧入选
-        plan = planner.plan(kernel_type="softmax", dsl="triton",
-                            hardware={"name": "NVIDIA L4", "device": "cuda",
-                                      "compute_capability": "8.6"})
-        for rid in gated:
-            self.assertIn(rid, plan.recipe_ids, f"修复把 {rid} 一起改没了")
-
-    def test_every_table_entry_survives_the_change_untouched(self):
-        """H20 那条生产路径必须**可证明**没变: 逐条全字段对照表本身。
-
-        期望值取模块里的条目 (deepcopy), 不是测试里抄的规格 —— 抄的那份从抄下就开始漂。
-        """
-        for key in _KNOWN_HARDWARE:
-            caps = detect_hardware_caps({"name": key, "device": "cuda"})
-            self.assertEqual(_KNOWN_HARDWARE[key].to_dict(), caps.to_dict(),
-                             f"查表命中的 {key!r} 被推断路径的改动影响了")
-
-    def test_the_inference_path_starts_from_unknown_caps(self):
-        """源码守卫: 推断路径不许再直接构造 `HardwareCaps(...)` (裸默认就是缺陷本体)"""
-        source = Path("operator_agent/core/hardware_caps.py").read_text(encoding="utf-8")
-        self.assertEqual([], _direct_calls(source, "detect_hardware_caps", "HardwareCaps"),
-                         "又回到裸默认: 「认不出」会重新被读成「支持 CUDA C」")
-        self.assertEqual(1, len(_direct_calls(source, "detect_hardware_caps", "unknown_caps")),
-                         "推断路径不再从 unknown_caps() 起步, 上面那条口径一致性就没人守着")
-
-    def test_the_source_guard_is_not_vacuous(self):
-        """解析器看不见调用时两条断言会同时「绿」—— 先证明它看得见。"""
-        source = Path("operator_agent/core/hardware_caps.py").read_text(encoding="utf-8")
-        self.assertEqual(1, len(_direct_calls(source, "unknown_caps", "HardwareCaps")),
-                         "_direct_calls 根本没在解析函数体, 上面那条守卫在空转")
-        self.assertEqual([], _direct_calls(source, "no_such_function", "HardwareCaps"))
 
 
 if __name__ == "__main__":

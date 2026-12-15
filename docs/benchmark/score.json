@@ -1,0 +1,69 @@
+{
+  "kernelbench_revision": "423217d9fda91e0c2d67e4a43bf62f96f6d104f1",
+  "problem_sha256": "cbbfc9409662168ee7a5d3e7f7a59bf56e0faf9d763197e7f6a41fb5942dd63a",
+  "source_hash": "ab49d9f3e0dc866f1ff80d372fcf3da3ef6d379d7dc9a8a4e11ac9ba6f41870e",
+  "solution_sha256": "9b7119e79fc7f012f9f4158104f1b95842a9d31f0aeda5391e738c89db08fa6e",
+  "gpu": {
+    "name": "NVIDIA H20",
+    "uuid": "13c6c4b4-45ce-8963-1122-df2b3d72fb76"
+  },
+  "torch": "2.14.0+cu130",
+  "triton": "3.8.0",
+  "float32_matmul_precision": "highest",
+  "correctness_trials": 5,
+  "performance_trials": 100,
+  "timing_method": "cuda_event",
+  "kernelbench": {
+    "compiled": true,
+    "correctness": true,
+    "metadata": {
+      "hardware": "NVIDIA H20",
+      "device": "cuda:0",
+      "correctness_trials": "(5 / 5)"
+    },
+    "runtime": 3.81,
+    "runtime_stats": {
+      "mean": 3.81,
+      "std": 0.454,
+      "min": 3.68,
+      "max": 8.25,
+      "num_trials": 100,
+      "hardware": "NVIDIA H20",
+      "device": "cuda:0"
+    },
+    "ref_runtime": 3.8,
+    "ref_runtime_stats": {
+      "mean": 3.8,
+      "std": 2.54,
+      "min": 3.54,
+      "max": 29.1,
+      "num_trials": 100,
+      "hardware": "NVIDIA H20",
+      "device": "cuda:0"
+    }
+  },
+  "baselines": {
+    "eager": {
+      "mean": 3.56,
+      "std": 0.166,
+      "min": 3.53,
+      "max": 5.15,
+      "num_trials": 100,
+      "hardware": "NVIDIA H20",
+      "device": "cuda:0"
+    },
+    "torch_compile": {
+      "mean": 3.8,
+      "std": 2.66,
+      "min": 3.53,
+      "max": 30.2,
+      "num_trials": 100,
+      "hardware": "NVIDIA H20",
+      "device": "cuda:0"
+    }
+  },
+  "speedup": {
+    "eager": 0.9343832020997376,
+    "torch_compile": 0.9973753280839894
+  }
+}

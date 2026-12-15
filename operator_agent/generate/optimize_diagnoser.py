@@ -18,7 +18,7 @@ Two rules carried over from ``decide.measurement`` rather than re-derived here:
 from __future__ import annotations
 
 from ..decide.measurement import (LAUNCH_DOMINANCE_UNINFORMATIVE, LAUNCH_DOMINANCE_VALID,
-                                  REFERENCE_CEILING_PCT)
+                                  REFERENCE_CEILING_PCT, hap_anchor_of_roofline)
 
 SCHEMA = 'optimize-diagnosis-v1'
 MAX_EXPERIMENTS = 3
@@ -147,7 +147,7 @@ def _launch_limit(perf):
 
 
 
-def diagnose_optimization(feedback):
+def diagnose_optimization(feedback, *, attention_target=None):
     """Return one bounded diagnosis dict for the optimize phase.
 
     ``feedback`` is the context feedback envelope: ``levels`` plus the projected
@@ -226,6 +226,42 @@ def diagnose_optimization(feedback):
                             note='no reference lower bound on this reading: do not read the '
                                  'attainment as distance to the hardware peak')
 
+    # HAP anchor (per-case analytic hardware-anchored ceiling) sits **next to** the
+    # three bases above, it does not replace them: those answer "how far from the
+    # global peak / the reference implementation", HAP answers "how far from **this
+    # case**'s roofline ceiling". On a memory-bound shape the latter is clearly
+    # tighter (the global peak line is simply out of reach at that shape), and on a
+    # shape whose stock baseline is slow the two differ a lot -- reporting only one
+    # anchor gets "how much room is left" wrong.
+    #
+    # It is an **analytic** ceiling (spec peak x spec bandwidth at this case's AI),
+    # so the remainder still carries clock/thermal/occupancy, and it does **not**
+    # open the stop exit (only a measured reference lower bound may).
+    _hap = hap_anchor_of_roofline(roofline)
+    if headroom is not None and _hap is not None and _hap.get('attainment_pct') is not None:
+        _hap_pct = float(_hap['attainment_pct'])
+        headroom['per_case_hap'] = dict(
+            attainment_pct=round(_hap_pct, 4),
+            remaining_pct=round(max(0.0, 100.0 - _hap_pct), 4),
+            ceiling_gflops=_hap['ceiling_gflops'],
+            source=_hap['source'],
+            note='per-case analytic ceiling (min of spec peak and this case AI x spec '
+                 'bandwidth); spec-derived, so the remainder still carries clock/thermal/'
+                 'occupancy, and it does not open the stop exit')
+
+    # Only a bounded, explicitly requested host experiment may defer the
+    # reference stop. A measurement hold and formal L3 decisions are unchanged.
+    speedup = perf.get('speedup_vs_baseline')
+    deferred = None
+    if (stop is not None and type(attention_target) in (int, float)
+            and type(speedup) in (int, float) and 0 < speedup < attention_target
+            and levels.get('L2') is True and levels.get('L3') is False
+            and not feedback.get('hold_reasons') and feedback.get('evidence_implementation_stable') is True
+            and (feedback.get('eligibility') or {}).get('can_tune') is True
+            and basis['validity'] in ('valid', 'degraded') and basis['can_gate'] is True):
+        deferred = dict(reason='bounded_attention_experiment', target=attention_target,
+                        speedup=speedup, reference=stop['evidence'])
+        stop = None
     experiments = [] if stop is not None else _eligible_experiments(binding, roofline)
     out = _result('stop_at_ceiling' if stop is not None else 'diagnosed',
                   basis=basis, bottleneck=dict(binding=binding, evidence=evidence,
@@ -234,8 +270,187 @@ def diagnose_optimization(feedback):
                   launch_limit=_launch_limit(perf),
                   decision_band_pct=band_pct, headroom=headroom, stop=stop,
                   experiments=experiments)
+    if deferred:
+        out['deferred_stop'] = deferred
     if band_pct is None and stop is None:
         out['reason'] = ('No decision band is attached to this reading: a delta cannot be '
                          'called an improvement, only an observation. Confirm the measurement '
                          'tier before comparing rounds.')
     return out
+
+
+def hardware_diagnosis(launches, *, shared_mem_per_sm_kb=None):
+    """Suggest falsifiable experiments. Resource limits alone cannot establish causality."""
+    if len(launches) != 1:
+        return dict(status='multiple_launches', experiments=[])
+    row = launches[0]
+    grid, sms = row.get('grid_blocks'), row.get('sm_count')
+    limits = row.get('resource_limits_blocks_per_sm') or {}
+    known = all(limits.get(k) is not None for k in
+                ('registers', 'shared_memory', 'warps', 'blocks', 'barriers'))
+    bound = min(limits.values()) if known else None
+    limiting = [k for k, v in limits.items() if v == bound] if known else []
+    underfilled = grid < sms if grid and sms else None
+    experiments = []
+    if underfilled:
+        experiments.append(dict(reason='grid_smaller_than_device', change='reduce tile area',
+                                check='grid_blocks and warps_pct rise at fixed input'))
+    elif underfilled is False and {'registers', 'shared_memory'}.intersection(limiting):
+        experiments.append(dict(reason='resident_block_limit', change='reduce tile area or stages separately',
+                                check='resident block ceiling and warps_pct rise without excess local traffic'))
+    if row.get('dram_throughput_pct') is not None and row.get('long_scoreboard_pct') is not None:
+        experiments.append(dict(reason='test_memory_reuse', change='vary tile reuse independently',
+                                check='lower DRAM bytes and long_scoreboard_pct, then check independent L3'))
+    result = dict(status='observed', grid_underfilled=underfilled, limiting_resources=limiting,
+                  unavailable=list(row.get('invalid_metrics', {})), experiments=experiments)
+    blocks = row.get('occupancy_limit_blocks_per_sm')
+    used = row.get('shared_memory_bytes_per_block')
+    if (type(shared_mem_per_sm_kb) is int and shared_mem_per_sm_kb > 0
+            and type(blocks) is int and blocks > 0 and type(used) in (int, float)
+            and 0 < used <= shared_mem_per_sm_kb * 1024 // blocks and int(used) == used):
+        ceiling = shared_mem_per_sm_kb * 1024 // blocks
+        result['shared_memory_budget'] = dict(
+            target_blocks_per_sm=blocks, capacity_bytes_per_sm=shared_mem_per_sm_kb * 1024,
+            max_bytes_per_block=ceiling, additional_bytes_per_block=ceiling - int(used),
+            rule='Exceeding this per-block bound prevents the current block count. '
+                 'Staying below it does not guarantee residency. Check compiled resource usage.')
+    return result
+
+
+#: 开一次硬件采集至少要留这么多墙钟（秒）。低于它不值得浪费一次采集额度。
+CAPTURE_MIN_S = 60
+
+def _capture_options(budget, quota, profiles, parent_on_disk=False):
+    """Only offer missing captures. A reusable parent saves one NCU slot."""
+    options = []
+    if budget['remaining_s'] < CAPTURE_MIN_S:
+        return options
+    have = {item.get('kind', 'ncu') for item in profiles}
+    if quota['remaining'] and 'ncu' not in have:
+        needed = 1 if parent_on_disk else 2
+        options.append(dict(kind='ncu', scope='single kernel counters',
+                            captures_needed=needed,
+                            pair_available=quota['remaining'] >= needed))
+    if quota['nsys_remaining'] and 'nsys' not in have:
+        options.append(dict(kind='nsys', scope='copies, synchronization or multiple launches',
+                            captures_needed=1, pair_available=False))
+    return options
+
+
+def _link_action(link, budget, quota):
+    """Complete affordable pairs before final selection closes capture access."""
+    needed = link.get('captures_needed', 0)
+    reason = link.get('error')
+    if not reason and quota['remaining'] < needed:
+        reason = 'capture_budget_short'
+    if not reason and needed and budget['remaining_s'] < CAPTURE_MIN_S:
+        reason = 'capture_time_short'
+    if reason:
+        return dict(action='review', reason=reason, link=link,
+                    rule='Leave this prediction untested and continue with independent L3.')
+    steps = list(link.get('capture_steps') or [])
+    steps.append(dict(call='operator_context', phase='profile_compare',
+                      experiment_id=link['experiment_id'],
+                      verification_round=link['child_round'],
+                      parent_profile_id=link.get('parent_profile_id'),
+                      profile_id=link.get('child_profile_id'),
+                      note='Compare the parent and child counters against the registered '
+                           'metric_prediction. Keep independent L3 as the only source of a '
+                           'performance claim.'))
+    return dict(action='verify_counter_hypothesis', link=link, steps=steps,
+                rule='The registered counter prediction is still unchecked: L3 timing alone '
+                     'cannot confirm or refute it. Close this check before starting another '
+                     'change or the final selection.')
+
+
+def counter_revision(reviews, source_hash):
+    """Use the newest directly related checked pair. Never exclude a recipe on a tie."""
+    for record, report in reviews:
+        if source_hash not in (record['parent_source_hash'], record['child_source_hash']):
+            continue
+        counters, timing = report['counters'], report['l3']
+        status = counters['hypothesis']
+        if (not counters['comparable'] or status not in ('supported', 'contradicted')
+                or timing['outcome'] not in ('same', 'slower', 'faster')):
+            return None
+        if status == 'supported' and timing['outcome'] == 'faster':
+            return None
+        metric = counters['prediction']['metric']
+        delta = counters['delta'][metric]
+        if status == 'contradicted':
+            rule = ('Revise the predicted mechanism. The counter moved in the opposite direction. '
+                    'Keep any independently measured gain separate from its explanation.')
+        else:
+            rule = ('The predicted counter moved but independent L3 showed no gain. '
+                    'Deprioritize this specific explanation for this workload. '
+                    'Test a different bottleneck with one change. A tie does not rule it out.')
+        return dict(experiment_id=record['id'], parent_round=record['parent_verification_round'],
+                    child_round=record['child_verification_round'], metric=metric,
+                    direction=counters['prediction']['direction'], before=delta['before'],
+                    after=delta['after'], counter_check=status, l3=timing['outcome'],
+                    latency_reduction_pct=timing['latency_reduction_pct'], rule=rule)
+    return None
+
+
+def optimization_decision(diagnosis, budget, quota, profiles, link=None, parent_on_disk=False):
+    """Advise the outer model without spending budget or changing eligibility."""
+    status = diagnosis.get('status')
+    if budget.get('terminal') or budget.get('terminal_deferred') or budget.get('expired'):
+        return dict(action='stop', reason='closed')
+    if quota['in_flight'] or budget.get('unfinished'):
+        return dict(action='wait', reason='in_flight')
+    if status == 'correctness_first':
+        return dict(action='repair', reason=status)
+    if link is not None:
+        return _link_action(link, budget, quota)
+    if status == 'hold_for_measurement':
+        return dict(action='remeasure' if budget['remaining_exploration'] else 'review',
+                    reason=status)
+    if not budget['remaining_exploration'] or status == 'stop_at_ceiling':
+        return dict(action='final_selection', reason=status if status == 'stop_at_ceiling'
+                    else 'reserve_final')
+    if status != 'diagnosed':
+        return dict(action='review', reason=status)
+    options = _capture_options(budget, quota, profiles, parent_on_disk=parent_on_disk)
+    return dict(action='design_experiment', optional_capture=options,
+                rule='Only capture if it may change the decision. Register one change and '
+                     'metric_prediction before verification. Retain the best eligible source '
+                     'on regression. Use independent L3 for final selection.')
+
+
+def _parent_profile_ref(experiment):
+    """这次实验登记过的父代采集回执（按父代源码对齐）。"""
+    if 'parent_capture' in experiment:
+        return experiment['parent_capture']
+    parent_hash = experiment.get('parent_source_hash')
+    for ref in experiment.get('observed_result') or []:
+        if isinstance(ref, dict) and ref.get('kind') != 'nsys' and ref.get('source_hash') == parent_hash:
+            return ref
+    return None
+
+
+def experiment_feedback(experiment):
+    """The first child result has timing evidence but cannot yet prove a counter change."""
+    timing = experiment.get('l3_comparison') or {}
+    feedback = dict(experiment_id=experiment.get('id'),
+                    child_round=experiment.get('child_verification_round'),
+                    parent_comparable=timing.get('parent_comparable') is True)
+    if feedback['parent_comparable']:
+        feedback['parent_delta_pct'] = timing.get('parent_delta_pct')
+    prediction = experiment.get('metric_prediction')
+    if prediction:
+        parent = _parent_profile_ref(experiment) or {}
+        feedback.update(counter_check='not_observed',
+                        parent_profile_id=parent.get('profile_id'),
+                        metric_group=parent.get('metric_group') or 'extended',
+                        case_index=parent.get('case_index') or 0,
+                        metric=prediction.get('metric'),
+                        direction=prediction.get('direction'),
+                        parent_round=experiment.get('parent_verification_round'))
+        capture = ('Capture child counters with the parent metric group and case.'
+                   if parent else 'Capture parent and child counters with the same group and case.')
+        feedback['next_step'] = (
+            f'L3 alone cannot verify a counter prediction. {capture} '
+            'Use operator_profile, then operator_context(phase="profile_compare") with both '
+            'profile ids before final selection. If infeasible, report the prediction as untested.')
+    return feedback

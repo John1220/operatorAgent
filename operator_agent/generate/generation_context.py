@@ -188,7 +188,7 @@ def make_candidate_record(context, source, *, request=None, attempt=1,
 def without_candidate_source(record):
     """Retain a receipt without persisting a proposal through the action gate.
 
-    The producer still returns its original source. Conductor audit files must
+    The producer still returns its original source. Audit files must
     not become another place to write refused executable source (§21/§22).
     """
     validate_candidate_record(record)

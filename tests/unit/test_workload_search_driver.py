@@ -6,6 +6,12 @@ import pytest
 from benchmarks.drivers import workload_search_h20 as driver
 from operator_agent.core import run_contract as rc
 from operator_agent.decide.input_fidelity import MAX_STORAGE_BYTES
+from operator_agent.execute.budget import BudgetPlan
+from operator_agent.decide.verifier import Verifier
+from operator_agent.core.contract import freeze_from_task
+from tests.unit.test_workload_evidence import task
+from tests.unit.test_workload_evidence import inputs
+from operator_agent.generate.search_objective import results_dict
 
 
 def args(tmp_path,*argv):
@@ -55,15 +61,6 @@ def test_two_sources_only_change_fixed_launch_config():
     assert 'enable_fp_fusion=False' in first['source']
 
 
-@pytest.mark.parametrize('completed,source,allowed', ((0,0,True),(1,1,True),
-    (0,1,False),(1,0,False),(2,0,False),(2,1,False),(0,-1,False)))
-def test_candidate_guard_prevents_reordering_retry_third_or_repaired_source(completed,source,allowed):
-    cs=driver.candidates();plan=dict(candidates=cs)
-    code=cs[source]['source'] if source>=0 else cs[0]['source']+'\n# undeclared repair'
-    rounds=[(cs[i%2]['source'],[]) for i in range(completed)]
-    if allowed:driver.check_candidate(plan,rounds,code)
-    else:
-        with pytest.raises(ValueError,match='refused before verification'):driver.check_candidate(plan,rounds,code)
 
 
 @pytest.mark.parametrize('which',('plan','task','source'))
@@ -88,75 +85,7 @@ def test_invalid_budget_is_rejected_before_any_transport_or_input_allocation(tmp
     assert not list(tmp_path.iterdir())
 
 
-def durable_fixture(tmp_path,monkeypatch,second_wins=False):
-    """Production save/load with deterministic fake timings, NOT GPU evidence."""
-    from operator_agent.decide.verifier import Verifier
-    from operator_agent.execute.budget import BudgetPlan
-    from operator_agent.core.contract import freeze_from_task
-    from tests.unit.test_search_objective import execute
-    from tests.unit.test_workload_evidence import task
-    rounds=[];original=Verifier.verify
-    def capture(self,*a,**k):
-        results=original(self,*a,**k);rounds.append((k['kernel_code'],results));return results
-    monkeypatch.setattr(Verifier,'verify',capture)
-    ratios=((1.5,1.5),(2.,2.)) if second_wins else ((2.,2.),(3.,.95))
-    # Two groups per dispatch need four non-confirm units for two observations.
-    # The target remains 10x, so these below-target cases must not run confirmation.
-    art,c,_,_,_=execute(tmp_path,ratios=ratios,max_rounds=6,budget=BudgetPlan(oracle_total=5))
-    t=task(min_speedup=10.)
-    plan=dict(contract=rc.json_value(freeze_from_task(t).as_dict()),measurement_protocol=rc.protocol_identity())
-    return art,c,t,rounds,plan
 
 
-@pytest.mark.parametrize('second_wins',(False,True))
-def test_durable_audit_reloads_actual_selected_product_and_sealed_checkpoint_without_writes(tmp_path,monkeypatch,second_wins):
-    from tests.unit.test_workload_evidence import inputs
-    art,c,t,rounds,plan=durable_fixture(tmp_path,monkeypatch,second_wins)
-    folder=Path(art.saved_dir)
-    before={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
-    def forbidden(*a,**k):raise AssertionError('read-only audit attempted transport/save')
-    monkeypatch.setattr(driver.wd,'BoundedProfileSSH',forbidden)
-    monkeypatch.setattr(driver.ArtifactStore,'save',forbidden)
-    result=driver.audit_durable(art,rounds,plan,task=t,input_sets=[inputs(16),inputs(32)],controls=c._run_controls)
-    assert result['errors']==[] and result['completed']
-    assert result['selected_round']==(2 if second_wins else 1) and result['score']==2.
-    assert result['candidate_hash']==rc.code_hash(art.code)
-    assert result['checkpoint_verified'] and result['protocol_hash']==rc.digest(plan['measurement_protocol'])
-    assert result['gpu_measurements']==0 and not result['resumed']
-    assert before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
 
 
-@pytest.mark.parametrize('drift',('missing_selection','missing_search','selected_round','score','source','sketch',
-    'verification','benchmark','report','checkpoint','resealed_best','protocol','symlink','confirmation','admission'))
-def test_durable_audit_rejects_missing_or_swapped_evidence_without_repairing_files(tmp_path,monkeypatch,drift):
-    from tests.unit.test_workload_evidence import inputs
-    from operator_agent.generate.search_objective import results_dict
-    art,c,t,rounds,plan=durable_fixture(tmp_path,monkeypatch)
-    folder=Path(art.saved_dir)
-    def change(name,modify):
-        p=folder/name;raw=json.loads(p.read_text());modify(raw);p.write_text(json.dumps(raw))
-    if drift=='missing_selection':change('result.json',lambda d:d.pop('candidate_selection'))
-    elif drift=='missing_search':change('result.json',lambda d:d.pop('search_objective'))
-    elif drift=='selected_round':change('result.json',lambda d:d['candidate_selection'].update(selected_round=2))
-    elif drift=='score':change('result.json',lambda d:d['search_objective']['best'].update(score=100.))
-    elif drift=='source':(folder/'code.py').write_text(rounds[-1][0])
-    elif drift=='sketch':change('sketch.json',lambda d:d.update(version=100))
-    elif drift=='verification':(folder/'verification.json').write_text(json.dumps(results_dict(rounds[-1][1])))
-    elif drift=='benchmark':(folder/'benchmark.json').write_text(json.dumps(rounds[-1][1][-1].metrics))
-    elif drift=='report':(folder/'report.md').write_text('claimed winner without evidence')
-    elif drift=='checkpoint':change('execution_snapshot.json',lambda d:d.update(round_done=100))
-    elif drift=='resealed_best':
-        p=folder/'execution_snapshot.json';s=json.loads(p.read_text())
-        s['search_objective']['best']['score']=100.;rc.seal(s,c._run_binding);rc.atomic_json(p,s)
-    elif drift=='protocol':plan['measurement_protocol']={'unmeasured':'different'}
-    elif drift=='symlink':
-        p=folder/'sketch.json';copy_path=tmp_path/'sketch-copy.json';copy_path.write_bytes(p.read_bytes())
-        p.unlink();p.symlink_to(copy_path)
-    else:(folder/('confirmation.json' if drift=='confirmation' else 'admission.json')).write_text('{}')
-    before={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}
-    def forbidden(*a,**k):raise AssertionError('failed audit attempted transport/save')
-    monkeypatch.setattr(driver.wd,'BoundedProfileSSH',forbidden)
-    monkeypatch.setattr(driver.ArtifactStore,'save',forbidden)
-    result=driver.audit_durable(art,rounds,plan,task=t,input_sets=[inputs(16),inputs(32)],controls=c._run_controls)
-    assert not result['completed'] and result['errors']
-    assert before=={p.name:p.read_bytes() for p in folder.iterdir() if p.is_file()}

@@ -1,0 +1,20 @@
+import torch
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _norm(X, Y, step, cols, B: tl.constexpr):
+    row = tl.program_id(0)
+    j = tl.arange(0, B)
+    live = j < cols
+    z = tl.load(X + row * step + j, live, other=0.).to(tl.float32)
+    numer = tl.exp(z - tl.max(z, axis=0))
+    tl.store(Y + row * cols + j, numer / tl.sum(numer, axis=0), live)
+
+
+def kernel(X):
+    rows, cols = X.shape
+    y = torch.empty((rows, cols), dtype=X.dtype, device=X.device)
+    _norm[(rows,)](X, y, X.stride(0), cols, B=triton.next_power_of_2(cols))
+    return y

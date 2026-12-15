@@ -55,6 +55,24 @@ def _read(path):
         return None
 
 
+def _same_reservation(indexed, record):
+    """索引里的一笔与盘上的一笔是不是**同一次预约**。
+
+    只比预留时写下的、之后不再变的那两格（调用号 + 请求摘要）。结局（status /
+    completed_at / usage）在 worker 写完记录、还没刷新索引之间本就会落后一格 ——
+    把它算进身份会让「worker 死在两次写之间」被读成账本被改。
+    老产物没有 `request_sha256`：退回整行相等，宁可判 unknown 也不猜。
+    """
+    if not isinstance(indexed, dict) or not isinstance(record, dict):
+        return False
+    if indexed.get('call') != record.get('call'):
+        return False
+    left, right = indexed.get('request_sha256'), record.get('request_sha256')
+    if left is not None or right is not None:
+        return left == right
+    return indexed == record
+
+
 def snapshot(run, config, started_monotonic, *, verification=None, now=None):
     """Report durable reservations, including failures and unfinished calls."""
     run = Path(run)
@@ -65,12 +83,31 @@ def snapshot(run, config, started_monotonic, *, verification=None, now=None):
     refusal = _read(journal / 'refusal.json') or {}
     summary = _read(journal / 'summary.json') or {}
     limits, identity = _read(journal/'limits.json'), _read(journal/'identity.json')
-    known = (summary.get('policy') == 'production_task' and not summary.get('aborted')
+    # 记录（`call-00N.json`）是**可证的**：编号连续、每格原子写、自带请求摘要。
+    # `summary.json` 是派生索引，worker 每变一次就整份重写 —— 两次写之间没有跨文件原子性。
+    base_ok = (summary.get('policy') == 'production_task' and not summary.get('aborted')
         and limits is not None and identity is not None
         and summary.get('limits') == limits and summary.get('identity') == identity
-        and summary.get('attempts') == records and all(record is not None for record in records)
-        and type(summary.get('reserved_calls')) is int and summary['reserved_calls'] == len(records)
+        and all(record is not None for record in records)
         and [record.get('call') for record in records] == list(range(1, len(records)+1)))
+    attempts = summary.get('attempts')
+    counted = summary.get('reserved_calls')
+    counted = counted if type(counted) is int else None
+    # 「索引落后」与「记录缺了」方向相反，处置也必须相反：
+    #   · 索引**落后** = worker 死在 `finish()` 的「写记录 → 刷新索引」两次写之间。两种形状：
+    #     索引**少一笔**（记录多了），或索引里那一笔还停在 `reserved` 而记录已写成
+    #     failed/timeout（2026-12-06 实测的就是后者）。记录只增、编号单调、每格原子写，
+    #     所以这条路径**只能让计数不变或变大** ⇒ 信任记录是安全的。
+    #   · 索引**领先**（`attempts` 比 records 长）或身份对不上 = 有记录被删/被换 ⇒ 不许算账。
+    #     这是**防退款**的唯一判据：删掉 `call-002.json` 之后编号仍然连续，只有索引记得它。
+    #   · 判「同一笔」只认 `_same_reservation`（调用号 + 请求摘要）：结局字段可以落后。
+    index = 'unknown'
+    if (base_ok and isinstance(attempts, list) and counted is not None
+            and counted == len(attempts) and len(attempts) <= len(records)
+            and all(_same_reservation(indexed, record)
+                    for indexed, record in zip(attempts, records))):
+        index = 'equal' if attempts == records else 'behind'
+    known = index in ('equal', 'behind')
     reserved = len(records) if known else None
     reason = (refusal.get('reason') or summary.get('stop_reason')) if known else None
     if verification is None:
@@ -86,6 +123,9 @@ def snapshot(run, config, started_monotonic, *, verification=None, now=None):
                        for record in records) if known else None,
             in_flight=sum(record.get('status') == 'reserved' for record in records) if known else None,
             journal_state='known' if known else 'unknown_or_inconsistent',
+            # 「索引落后」不是一项独立结论，是**可读的成因**：读者要知道这份账是
+            # 「记录全、索引少一格」还是「两者一致」，否则下次还得从头查。
+            journal_index=index,
             journal_aborted=summary.get('aborted'),
             exhausted_reason=reason, unit='pre_dispatch_reservations_no_refund'),
         verification=verification, provider_billing_cap=False,

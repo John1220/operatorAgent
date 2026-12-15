@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
-from operator_agent import Conductor, KernelDatabase, MockGPU
+from operator_agent import KernelDatabase, MockGPU
 from operator_agent.decide.measurement import (
     CONTAMINATION_UTIL_PCT, DISPERSION_DEGRADED, DISPERSION_UNINFORMATIVE,
     INTRUDER_MAX_OVER_MEDIAN, LAUNCH_DOMINANCE_UNINFORMATIVE, LAUNCH_DOMINANCE_VALID,
@@ -43,6 +43,13 @@ from operator_agent.core.schemas import (
 from operator_agent.core.backend_caps import Cap
 from operator_agent.decide.verifier import Verifier, baseline_plan
 from tests.backend_fakes import fake_backend
+from remote_scripts import run_kernel
+from operator_agent.core.schemas import VerificationLevel, VerificationResult
+import importlib.util
+import ast
+import dataclasses
+from unittest import mock
+from backend_fakes import DeclaredFakeBackend
 
 # H20 launch 开销 (空 Triton 核, CUDA event 计时, 不冲刷 L2):
 #   docs/research/01 实测 median=20.24 min=18.69 µs
@@ -583,80 +590,8 @@ class LaunchDominatedGPU(MockGPU):
         return result
 
 
-class TestConductorIgnoresUninformativeMeasurement(unittest.TestCase):
-    """端到端: 不可信的测量不得被当成「性能未改善」
-
-    `min_speedup=5.0` 保证每轮 L3 都 FAILED, 于是每轮都会走到停滞判定; gflops
-    钉成常量保证每轮都「未改善」。两个用例唯一的差别是候选计时落在地板的哪一侧。
-    """
-
-    maxDiff = 600
-
-    def _run(self, candidate_ms, max_rounds=3):
-        backend = LaunchDominatedGPU(candidate_ms)
-        task = TaskSchema(
-            task_type=TaskType.OPERATOR_GENERATION,
-            source=SourceSpec(framework="pytorch", kernel_type="matmul", fused_ops=[],
-                              complexity=TaskComplexity.MEDIUM),
-            target=TargetSpec(hardware="mock_gpu", dsl="python", compute_units=78, warp_size=32),
-            constraints=ConstraintSpec(precision=Precision.FP32, min_speedup=5.0, max_error=1e-5),
-        )
-        inputs = _matmul_inputs()
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            Conductor(backend=backend, kernel_db=KernelDatabase(), llm=ScriptedLLM(),
-                      max_optimize_rounds=max_rounds).execute(task, inputs, target_gflops=0.0)
-        return buf.getvalue()
-
-    def test_uninformative_rounds_run_full_budget(self):
-        out = self._run(NET_MS_LAYERNORM_SMALL, max_rounds=3)
-        self.assertEqual(sum(1 for r in (1, 2, 3) if f"轮次 {r}/3" in out), 3)
-        self.assertNotIn("提前终止", out)
-
-    def test_uninformative_rounds_do_not_disable_recipes(self):
-        """断言后果而不是日志: 配方被禁用的可观测后果是后续轮次 Planner 无方可选"""
-        out = self._run(NET_MS_LAYERNORM_SMALL, max_rounds=3)
-        self.assertNotIn("性能未改善，禁用配方", out)
-        self.assertNotIn("本轮无新增优化配方", out)
-
-    def test_uninformative_rounds_are_announced(self):
-        out = self._run(NET_MS_LAYERNORM_SMALL, max_rounds=3)
-        self.assertIn("测量有效性=uninformative", out)
-        self.assertIn("3 轮的 L3 测量被判为不可信", out)
-
-    def test_valid_measurement_still_advances_the_stagnation_counter(self):
-        """反向保护: 不得把改造做成「干脆不做停滞判定」
-
-        候选净时间 979.9 µs (matmul 4096³ 那一档) → launch_dominance 2.0% → VALID,
-        于是停滞计数照常前进 —— 观察面是「达到阈值」这件事本身。
-
-        ⚠️ §10.4 的第二半 (CHECKLOG I64) 之后, 达到阈值**不再**等于停: 这条路径是代码型
-        (候选由 LLM/规则按需产生 ⇒ 覆盖无法确立), 所以运行改由轮次上限收口, 而
-        「真停滞仍能终止」那条保护在**可判**的模板型路径上
-        (`tests/unit/test_exhaustion.py::TestExhaustedRegionStillTerminates`)。
-        """
-        out = self._run(NET_MS_MATMUL_4096, max_rounds=3)
-        self.assertNotIn("测量有效性=", out)
-        self.assertIn("覆盖**无法确立**", out)
 
 
-class TestMeasurementDrivesLoopDirectly(unittest.TestCase):
-    """_measurement_drives_loop 的契约: 缺键时沿用改动前行为"""
-
-    def _l3(self, **metrics):
-        from operator_agent.core.schemas import VerificationLevel, VerificationResult
-        return VerificationResult(level=VerificationLevel.L3_PERFORMANCE, passed=False,
-                                  message="x", metrics=metrics)
-
-    def test_missing_keys_defaults_to_driving_the_loop(self):
-        """旧快照与不产 L3 的路径没有有效性键, 不做追溯性重判"""
-        self.assertTrue(Conductor._measurement_drives_loop(self._l3(gflops=1.0), 1))
-
-    def test_assessment_object_flags_are_consistent(self):
-        a = MeasurementAssessment(validity=Validity.DEGRADED)
-        self.assertTrue(a.can_gate)
-        self.assertFalse(a.can_disable_recipe)
-        self.assertFalse(a.can_count_stagnation)
 
 
 class TestDispersionGate(unittest.TestCase):

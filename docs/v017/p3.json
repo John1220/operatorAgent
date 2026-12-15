@@ -1,0 +1,474 @@
+{
+  "plan": {
+    "schema": "paired-workflow-v1",
+    "model": "DeepSeek-V4.1-Flash-1017-Event",
+    "provider": "scnet",
+    "effort": "low",
+    "hardware": "H20",
+    "python": "3.12",
+    "text_only": true,
+    "tasks": [
+      {
+        "name": "fused_ln_compile_20261118",
+        "archived_contract": "093339587d8c462c8af2328095b00fd471575ed26e2630c2ef81a6925ebdc44a",
+        "source": "55110ad2c532a9d87b40e7af0f0a79a73761458ab93e0f019ba6e7da4098d4a8",
+        "contract": "999f0e595444d77c8e95bec00818eaef76aec1a9e5d25d0154a48acd92a34263",
+        "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7"
+      },
+      {
+        "name": "fused_ln_tail_20261118",
+        "archived_contract": "093339587d8c462c8af2328095b00fd471575ed26e2630c2ef81a6925ebdc44a",
+        "source": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+        "contract": "999f0e595444d77c8e95bec00818eaef76aec1a9e5d25d0154a48acd92a34263",
+        "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7"
+      }
+    ],
+    "baseline": {
+      "repair": "Identify the cause from the observations and source. Make minimal correct edits.",
+      "review": "Look for transferable causes of failed or expensive repairs.",
+      "examples": 4,
+      "controls": 2
+    },
+    "per_arm_task": {
+      "calls": 3,
+      "submissions": 2,
+      "explore": 2,
+      "final": 1,
+      "max_request": 65536,
+      "max_output": 16000,
+      "tokens": 196608
+    },
+    "first": "P0 sealed seed feedback; one new shared attempt per task",
+    "arms": [
+      "fixed",
+      "adaptive"
+    ],
+    "order": "alternate by task, reverse on confirmation",
+    "fixed": "review then examples then repair",
+    "adaptive": [
+      "read",
+      "reproduce",
+      "submit",
+      "stop"
+    ],
+    "pages": [
+      "examples",
+      "groups",
+      "pairs",
+      "changes"
+    ],
+    "success": "automatic keep only after independent final, otherwise stop on final failure",
+    "gate": "P0 promotion on full costs, require repeat gain on same checkpoints in new sessions",
+    "supplement": "P0 initial failed checkpoint only if fresh first has no second-stage comparison; excluded",
+    "max_new_requests": 18
+  },
+  "shared": {
+    "fused_ln_compile_20261118": {
+      "status": "passed",
+      "source": "295da42ec99c3160dca1dec17579ef78fd534a527d7464f7749cd42b8150add5",
+      "rounds": [
+        {
+          "purpose": "explore",
+          "passed": true,
+          "cases_passed": 32
+        },
+        {
+          "purpose": "final",
+          "passed": true,
+          "cases_passed": 32
+        }
+      ],
+      "evidence": {},
+      "reason": "keep",
+      "tokens": 12810
+    },
+    "fused_ln_tail_20261118": {
+      "status": "passed",
+      "source": "21e5772cbd7345dbc28b41b3a85ecaea43c341b68f164fa4e4effe0f33c8214e",
+      "rounds": [
+        {
+          "purpose": "explore",
+          "passed": true,
+          "cases_passed": 32
+        },
+        {
+          "purpose": "final",
+          "passed": true,
+          "cases_passed": 32
+        }
+      ],
+      "evidence": {},
+      "reason": "keep",
+      "tokens": 6991
+    }
+  },
+  "screen": {
+    "fixed": {
+      "fused_ln_compile_20261118": {
+        "status": "passed",
+        "source": "295da42ec99c3160dca1dec17579ef78fd534a527d7464f7749cd42b8150add5",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "evidence": {},
+        "reason": "keep",
+        "tokens": 12810,
+        "calls": 1,
+        "submissions": 1,
+        "shared": true
+      },
+      "fused_ln_tail_20261118": {
+        "status": "passed",
+        "source": "21e5772cbd7345dbc28b41b3a85ecaea43c341b68f164fa4e4effe0f33c8214e",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "evidence": {},
+        "reason": "keep",
+        "tokens": 6991,
+        "calls": 1,
+        "submissions": 1,
+        "shared": true
+      }
+    },
+    "adaptive": {
+      "fused_ln_compile_20261118": {
+        "status": "passed",
+        "source": "295da42ec99c3160dca1dec17579ef78fd534a527d7464f7749cd42b8150add5",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "evidence": {},
+        "reason": "keep",
+        "tokens": 12810,
+        "calls": 1,
+        "submissions": 1,
+        "shared": true
+      },
+      "fused_ln_tail_20261118": {
+        "status": "passed",
+        "source": "21e5772cbd7345dbc28b41b3a85ecaea43c341b68f164fa4e4effe0f33c8214e",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "evidence": {},
+        "reason": "keep",
+        "tokens": 6991,
+        "calls": 1,
+        "submissions": 1,
+        "shared": true
+      }
+    }
+  },
+  "confirm": {},
+  "supplement": {
+    "fixed": {
+      "fused_ln_compile_20261118": {
+        "parent": "4513f3ca88a25bfc17a9d39769ddc18bc55562fee7304d0999e9a89f591d2aea",
+        "checkpoint": "4a1c036d338d50735fce15d7a527f602fd50058d9344d65e0b8beb4fd5430cc9",
+        "tokens": 10499,
+        "calls": 3,
+        "submissions": 2,
+        "status": "passed",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "decision": {
+          "action": "read",
+          "page": "examples",
+          "hypothesis": "The kernel includes masked tail lanes (loaded as 0) in the diff*diff reduction, so variance is divided by N but summed over BLOCK*NBLK; padded zeros inflate variance for N=33 and N=6144. Exclude invalid lanes from variance accumulation in fp32."
+        },
+        "evidence_hash": "129ae25538ccb69ea842b9258073f64a7ed33c0cba6cc8c4bf10baff3b78da84",
+        "source": "157eb777a223ed6baab4ba6bdf68def1229a6fd93729a52e9a52673b7e8bfe17",
+        "evidence": {},
+        "reason": "keep"
+      },
+      "fused_ln_tail_20261118": {
+        "parent": "65c5971fbb0eab7178522f06d5a1b6fcd948e46dddb240690d0a1b6b9e2b78ca",
+        "checkpoint": "cc246df5e59f0eb5088ac3fb24e3a8c7a59a573987365cc083aec4c284cbf9a5",
+        "tokens": 8390,
+        "calls": 3,
+        "submissions": 2,
+        "status": "passed",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "decision": {
+          "action": "read",
+          "page": "examples",
+          "hypothesis": "Kernel assumes the last dimension is unit-stride: it passes only stride(-2) and indexes elements by position within the row. Strided 8x33 inputs with a non-unit innermost stride therefore gather wrong values, giving near-zero match. Verify by threading stride(-1) into the load address."
+        },
+        "evidence_hash": "95ef3941ab2ba523b13786872517c2459b302a2952da671af5762ddcfc1e0d77",
+        "source": "342605dafbd741227017fe2cc9c69815cfc0eb4b5c5569afdcc3ebc5d44458b5",
+        "evidence": {},
+        "reason": "keep"
+      }
+    },
+    "adaptive": {
+      "fused_ln_compile_20261118": {
+        "parent": "4513f3ca88a25bfc17a9d39769ddc18bc55562fee7304d0999e9a89f591d2aea",
+        "checkpoint": "4a1c036d338d50735fce15d7a527f602fd50058d9344d65e0b8beb4fd5430cc9",
+        "tokens": 17741,
+        "calls": 2,
+        "submissions": 2,
+        "status": "passed",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "decision": {
+          "action": "submit",
+          "edits": [
+            [
+              "    mean = tl.sum(s) / N",
+              "    mean = tl.sum(tl.sum(s, axis=0), axis=0) / N"
+            ],
+            [
+              "    var = tl.sum(diff * diff) / N",
+              "    var = tl.sum(tl.sum(tl.where(cols < N, diff * diff, 0.0), axis=0), axis=0) / N"
+            ]
+          ],
+          "hypothesis": "Padded tail lanes contribute their squared deviation from the mean to the variance, inflating it for non-power-of-two widths; the block reduction must also combine across all block rows. Masking padded lanes and reducing both dimensions should fix the failing tails while preserving exact-width behavior."
+        },
+        "source": "bac0189afe23f6f5937fd6446c2d8f4124486b6eac1c77304a13a40189d7a25d",
+        "evidence": {},
+        "reason": "keep"
+      },
+      "fused_ln_tail_20261118": {
+        "parent": "65c5971fbb0eab7178522f06d5a1b6fcd948e46dddb240690d0a1b6b9e2b78ca",
+        "checkpoint": "cc246df5e59f0eb5088ac3fb24e3a8c7a59a573987365cc083aec4c284cbf9a5",
+        "tokens": 9917,
+        "calls": 2,
+        "submissions": 2,
+        "status": "passed",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "decision": {
+          "action": "submit",
+          "edits": [
+            [
+              "    r_stride, x_stride, o_stride,\n    n, eps,",
+              "    r_stride, x_stride, o_stride,\n    r_cstride, x_cstride, o_cstride,\n    n, eps,"
+            ],
+            [
+              "    r = tl.load(r_ptr + row * r_stride + idx, mask=mask, other=0.0).to(tl.float32)\n    x = tl.load(x_ptr + row * x_stride + idx, mask=mask, other=0.0).to(tl.float32)",
+              "    r = tl.load(r_ptr + row * r_stride + idx * r_cstride, mask=mask, other=0.0).to(tl.float32)\n    x = tl.load(x_ptr + row * x_stride + idx * x_cstride, mask=mask, other=0.0).to(tl.float32)"
+            ],
+            [
+              "    tl.store(o_ptr + row * o_stride + idx, y.to(tl.float16), mask=mask)",
+              "    tl.store(o_ptr + row * o_stride + idx * o_cstride, y.to(tl.float16), mask=mask)"
+            ],
+            [
+              "        R.stride(-2), X.stride(-2), out.stride(-2),\n        n, _EPS,",
+              "        R.stride(-2), X.stride(-2), out.stride(-2),\n        R.stride(-1), X.stride(-1), out.stride(-1),\n        n, _EPS,"
+            ]
+          ],
+          "hypothesis": "Strided 8x33 failures come from the kernel assuming a unit last-dimension stride: it passes only row strides, so non-contiguous last-axis layouts load the wrong columns and corrupt mean/var. Passing and using both row and last-axis strides should preserve contiguous cases and fix all strided cases."
+        },
+        "source": "84cbe3a8dbd5b947fadf084d269fa0ac1bb2f3c139fed96731ab29b9b2b66177",
+        "evidence": {},
+        "reason": "keep"
+      }
+    }
+  },
+  "totals": {
+    "screen": {
+      "fixed": {
+        "passed": 2,
+        "tasks": 2,
+        "tokens": 19801,
+        "calls": 2,
+        "submissions": 2,
+        "duplicates": 0,
+        "first_success_calls": {
+          "fused_ln_compile_20261118": 1,
+          "fused_ln_tail_20261118": 1
+        }
+      },
+      "adaptive": {
+        "passed": 2,
+        "tasks": 2,
+        "tokens": 19801,
+        "calls": 2,
+        "submissions": 2,
+        "duplicates": 0,
+        "first_success_calls": {
+          "fused_ln_compile_20261118": 1,
+          "fused_ln_tail_20261118": 1
+        }
+      }
+    },
+    "confirm": {},
+    "supplement": {
+      "fixed": {
+        "passed": 2,
+        "tasks": 2,
+        "tokens": 18889,
+        "calls": 6,
+        "submissions": 4,
+        "duplicates": 0,
+        "first_success_calls": {
+          "fused_ln_compile_20261118": 3,
+          "fused_ln_tail_20261118": 3
+        }
+      },
+      "adaptive": {
+        "passed": 2,
+        "tasks": 2,
+        "tokens": 27658,
+        "calls": 4,
+        "submissions": 4,
+        "duplicates": 0,
+        "first_success_calls": {
+          "fused_ln_compile_20261118": 2,
+          "fused_ln_tail_20261118": 2
+        }
+      }
+    }
+  },
+  "selection": {
+    "screen": "insufficient_gain",
+    "confirm": null,
+    "selected": "fixed",
+    "evidence": "2256a8dac81b828a5f1decf21fe07268ee2e8061747c8054427bca7965c724b7"
+  },
+  "verification_seconds": {
+    "dev/first/fused_ln_compile_20261118/gpu": 233.001,
+    "dev/first/fused_ln_tail_20261118/gpu": 231.606,
+    "dev/supplement/fixed/fused_ln_compile_20261118/gpu": 205.339,
+    "dev/supplement/adaptive/fused_ln_compile_20261118/gpu": 212.513,
+    "dev/supplement/adaptive/fused_ln_tail_20261118/gpu": 206.747,
+    "dev/supplement/fixed/fused_ln_tail_20261118/gpu": 208.897
+  },
+  "calls": {
+    "dev/first/fused_ln_compile_20261118/model": {
+      "tokens": 12810,
+      "output": 11634,
+      "prompt_hash": "a4b3c6ce26e41a5d4a934c31da6a5fff903f58c22a18040348476b08257b665a",
+      "answer_hash": "0e71db63839f52bd412da02e6f025a7ef5616d027e658a59950ffcf11fe93d03",
+      "finish": "completed"
+    },
+    "dev/first/fused_ln_tail_20261118/model": {
+      "tokens": 6991,
+      "output": 5785,
+      "prompt_hash": "b6a970dbd0b70aa30b078d186c9421db95ee2b00b730114bc445b56d23ec1de2",
+      "answer_hash": "a157117a703154b7ae04450866ad49adf1f1844a79dca96cde74eb810428d270",
+      "finish": "completed"
+    },
+    "dev/supplement/fixed/fused_ln_compile_20261118/review": {
+      "tokens": 3380,
+      "output": 1833,
+      "prompt_hash": "ed4f52a82d0869bb86db3b7fa0d285a80d60334366fcc4ecb7f6b2a5475bbb86",
+      "answer_hash": "16c006be1b0d5aa77a869922e149e473e8d09a10df94dcf6d14ae091296db092",
+      "finish": "completed"
+    },
+    "dev/supplement/fixed/fused_ln_compile_20261118/patch": {
+      "tokens": 3433,
+      "output": 1272,
+      "prompt_hash": "d9a5487dabcbd22ffd91d8528855dca97e7f25739e65f5f189a4813e5d03389e",
+      "answer_hash": "929ba8b56c7f73c07997a2c0250e6b29631317602e507a5df8a5351a95209c34",
+      "finish": "completed"
+    },
+    "dev/supplement/adaptive/fused_ln_compile_20261118/review": {
+      "tokens": 14055,
+      "output": 12392,
+      "prompt_hash": "db6cb173392443b0026b55fbcfb599f01dd589bed604079d34df12414ebbcd46",
+      "answer_hash": "6f1f3fb6437d3f3f0f61af2307ca93c2f14719d5a970944280e3b6c9215cfddc",
+      "finish": "completed"
+    },
+    "dev/supplement/adaptive/fused_ln_tail_20261118/review": {
+      "tokens": 7080,
+      "output": 5686,
+      "prompt_hash": "5a656080b812f78ec1a9e696cb31fb7cc3c09af36c1ec21771ec748d6970fd55",
+      "answer_hash": "f33bf23e2e075e5a0e873003049baf77405708cd63279cd022fe9dad4ed0738e",
+      "finish": "completed"
+    },
+    "dev/supplement/fixed/fused_ln_tail_20261118/review": {
+      "tokens": 2752,
+      "output": 1474,
+      "prompt_hash": "a480ae017905a61973384501514d2bfdc609062bc74758937183878d840ea73f",
+      "answer_hash": "d13a4a49a3702fdd0ad24be12c55a485528379a319a50300bd1bcac2e63bac23",
+      "finish": "completed"
+    },
+    "dev/supplement/fixed/fused_ln_tail_20261118/patch": {
+      "tokens": 2801,
+      "output": 1064,
+      "prompt_hash": "74975b1dd7c19a3fe857cf080c74ecde2bfef8343aabfabe82bb2f7f190afcb3",
+      "answer_hash": "9293709ba8df7ce2d563cacd9336691e9ed59fee8895a2249ed8c65ef8605f1b",
+      "finish": "completed"
+    }
+  },
+  "charged": 53302
+}

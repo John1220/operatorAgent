@@ -20,6 +20,8 @@
 
 ## 诊断驱动修复
 
+> **2026-12-08 更新**：`operator_repair` 已随旧内层循环退役（[退役记录](../architecture/legacy-loop-retirement-20261208.md)）。下面记的是**内层 Fixer 那条路**的机制与判据;诊断能力本身没退役 —— 宿主路径的 `operator_context(phase=repair)` 仍在用同一套在线识别器（`generate/repair_diagnoser.py` 的 `diagnose_candidate` 与 `generate/optimize_diagnoser.py` 的 `diagnose_optimization`），只是修复动作改由外层模型自己做。
+
 `operator_repair` 的每轮流程为：验证 → 失败资格检查 → 源码与反馈诊断 → Fixer → 源码变化检查 → 重新验证。
 
 诊断绑定当前源码、冻结契约和反馈的哈希；Fixer 调用前重新计算绑定。当前在线识别器支持已声明 LayerNorm 中「masked load 后中心化，归约时遗漏尾部 mask」、[保真布局与源码寻址共同确立的列跨距缺失](stride-repair-diagnosis.md)，以及[绑定原生编译节点与单列输入的标量转换失败](compile-repair-diagnosis.md)。列 stride 规则还支持已证明 rank=2 的身份条件分支和 anchor load。诊断提供具体位置、独立标量见证或 typed 编译证据及修复义务。它支持显式原生参考的 fp16 路径，以及已检查的内置 fp32 profile。其他模式返回 `unknown`，仍可由原有失败处方指导修复。

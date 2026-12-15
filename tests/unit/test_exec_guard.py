@@ -653,10 +653,17 @@ class TestTheInProcessExecInventory(unittest.TestCase):
     #: 改大必须说清它为什么不能走 `exec_guard`。
     EXPECTED = {
         # 候选代码，**仍是 §22.2 的洞**（登记在状态文档 §22 行）
-        "execute/mock_gpu.py": ["_benchmark_python", "_benchmark_triton_cuda",
-                        "_execute_triton_cuda"],
+        # `_execute_triton_cuda` 已改文件导入（6b46ad7），不再是进程内 exec，故不列。
+        "execute/mock_gpu.py": ["_benchmark_python", "_benchmark_triton_cuda"],
         "decide/reference.py": ["load_reference_source"],
         "execute/remote_executor.py": ["benchmark", "execute"],
+        # 2026-12-07：框架验收驱动从 `benchmarks/` 搬进包内才被发现 —— 它在**扫描面之外**
+        # 时，这份账本是干净的。搬进来之后如实登记：它 `exec` 的是**被评估方的候选源码**
+        # （从 run_dir 的冻结证据里取），与 `reference.load_reference_source` 同一类，
+        # 不能就这么算成「没有洞」。为什么不能走 `exec_guard`：这一步是**框架验收**
+        # （整层前向）本身，候选要真的在调用点里跑起来，而不是被关进子进程；它只在
+        # 可信的评估环境执行（模块 docstring 已说明这条边界）。
+        "framework/from_run.py": ["bind_candidate"],
         # 不是候选代码：harness 自己造的参照核 / 子进程程序入口
         "decide/calibration.py": ["_from_source"],
         "execute/exec_guard.py": ["_fork_child"],

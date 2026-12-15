@@ -23,7 +23,7 @@
         --reason "门槛在 ±3% 刀刃上" --minutes-band 5-15
     python -m operator_agent ledger-report --run-dir "$op_workspace/run"
 
-子命令：capabilities / prepare / preflight / verify / run / repair / status / cancel /
+子命令：capabilities / prepare / preflight / verify / training-repro / status / cancel /
 usage-reconcile / ledger-{new,fill,report}。
 
 与 `benchmarks/demos/demo_hitl_chain.py` 的关系：那个演示给人看；这个 CLI 给程序调。
@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 from ..app.hitl_tools import (CANDIDATE_ORIGINS, ToolError, autonomous_status, cancel_task, capabilities,
-                         noise_preflight, prepare, reconcile_usage, run_autonomous)
+                         noise_preflight, prepare, reconcile_usage)
 from ..core import human_ledger
 from ..core.human_ledger import LedgerError
 
@@ -46,6 +46,16 @@ def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="operator_agent", allow_abbrev=False,
                                 description="算子开发判定层的一次一回合 CLI")
     sub = p.add_subparsers(dest="action", required=True)
+
+    model = sub.add_parser("model", help="复算模型策略和安装态性能")
+    operations = model.add_subparsers(dest="operation", required=True)
+    analysis = operations.add_parser("windows", help="复算 H20 独立窗口噪声和启动成本")
+    analysis.add_argument("--root", type=Path, required=True)
+    analysis.add_argument("--json-out")
+    replay = operations.add_parser("replay")
+    replay.add_argument("--bundle", required=True, type=Path)
+    replay.add_argument("--sha256", help="核对示例包整体摘要")
+    replay.add_argument("--json-out")
 
     cap = sub.add_parser("capabilities", help="不跑活：这台机器上这个壳能做什么")
     cap.add_argument("--json-out", help="同时写一份 JSON 到文件")
@@ -104,6 +114,13 @@ def _parser() -> argparse.ArgumentParser:
                      help="执行侧必须具备的能力，可重复（如 real_device）")
     pre.add_argument("--framework", default=None)
     pre.add_argument("--run-dir", required=True, help="回合目录（调用方拥有布局）")
+    # 2026-12-08：`legacy` 工作流模式退役后，**验证必须有界** —— verify 要求这个目录
+    # 是一个带预算的 host 任务。所以 CLI 的 prepare 与 MCP 的 `operator_prepare`
+    # 对齐：默认就建一个有界任务，额度可用命令行改。
+    pre.add_argument("--max-verifications", type=int, default=6,
+                     help="本任务允许的验证次数（含预留的独立终评那一次）")
+    pre.add_argument("--wall-clock-s", type=float, default=600.0,
+                     help="本任务的墙钟上限（秒）")
     pre.add_argument("--json-out", help="同时写一份 JSON 到文件")
 
     ver = sub.add_parser("verify", help="对一份候选源码做判定（不生成、不修复、不搜索）")
@@ -126,71 +143,65 @@ def _parser() -> argparse.ArgumentParser:
     ver.add_argument("--target-gflops", type=float, default=0.0)
     ver.add_argument("--json-out", help="同时写一份 JSON 到文件")
 
-    run = sub.add_parser("run", help="起一次无人值守的整段运行（Conductor 自己设计/写核）")
-    run.add_argument("--request", help="自然语言请求")
-    run.add_argument("--declaration", help="声明 JSON 文件")
-    run.add_argument("--shapes", action="append", default=[])
-    run.add_argument("--operator", default=None,
-                     help="算子类型（闭合词表）；不给则由 request 在**本层**起草")
-    run.add_argument("--hardware", default=None)
-    run.add_argument("--dsl", default=None)
-    run.add_argument("--precision", default=None)
-    run.add_argument("--min-speedup", type=float, default=None)
-    run.add_argument("--require-cap", action="append", default=[])
-    run.add_argument("--framework", default=None)
-    run.add_argument("--run-dir", required=True)
-    run.add_argument("--max-rounds", type=int, default=1)
-    run.add_argument("--wall-clock-s", type=float, default=1800.0,
-                     help="任务总墙钟时限（秒）")
-    run.add_argument("--max-llm-calls", type=int, default=24,
-                     help="任务内模型调用总额度，失败调用同样计数")
-    run.add_argument("--oracle-total", type=int, default=20,
-                     help="验证 case 派发额度，最终确认预留不可挪用")
-    run.add_argument("--backend", default="mock", choices=["mock", "local", "ssh", "fake"])
-    from ..execute.fake_backend.config import SCENARIOS, PROFILES
-    run.add_argument("--fake-scenario", choices=SCENARIOS,
-                     help="backend=fake 的故障场景；默认 success")
-    run.add_argument("--fake-profile", choices=PROFILES,
-                     help="声明式测试硬件规格；默认 small")
-    run.add_argument("--llm-mode", choices=["fake", "live"],
-                     help="仅 backend=fake：默认 fake，不读凭据、不发模型请求")
-    run.add_argument("--host", default=None)
-    run.add_argument("--port", type=int, default=None)
-    run.add_argument("--user", default=None)
-    run.add_argument("--key-path", default=None)
-    run.add_argument("--work-dir", default=None)
-    run.add_argument("--timeout", type=int, default=300)
-    run.add_argument("--persistent", action="store_true")
-    run.add_argument("--target-gflops", type=float, default=0.0)
-    run.add_argument("--json-out", help="同时写一份 JSON 到文件")
+    train = sub.add_parser('training-repro', help='从训练快照导出单卡 Linear dX 回归包')
+    train.add_argument('--snapshot', required=True, help='训练快照 JSON 路径')
+    train.add_argument('--defect-file', required=True, help='缺陷版 kernel(dY, W) 源码')
+    train.add_argument('--run-dir', required=True, help='新的任务目录')
+    train.add_argument('--device', choices=['cpu', 'cuda'], default='cpu')
+    train.add_argument('--backend', choices=['local', 'ssh'], default='local')
+    train.add_argument('--host', help='SSH 目标主机或 ~/.ssh/config 别名')
+    train.add_argument('--port', type=int)
+    train.add_argument('--user')
+    train.add_argument('--key-path')
+    train.add_argument('--gpu', help='SSH 执行的 GPU 编号或 UUID')
+    train.add_argument('--remote-python')
+    train.add_argument('--remote-root')
+    train.add_argument('--timeout', type=float, default=60)
+    train.add_argument('--json-out')
 
-    rep = sub.add_parser("repair", help="给一份已有的核：判→按处方修→再判（最多 N 轮）")
-    rep.add_argument("--run-dir", required=True)
-    rep.add_argument("--code-file", help="候选源码文件")
-    rep.add_argument("--code", help="候选源码（短片段用）")
-    # `_read_code` 对三个来源都做 `bool(...)`，少这一个就是 AttributeError（不是「少个选项」）：
-    # 没有它，CLI 的 repair 路径一次都跑不起来。
-    rep.add_argument("--code-stdin", action="store_true", help="从 stdin 读候选源码")
-    rep.add_argument("--candidate-origin", choices=list(CANDIDATE_ORIGINS), default=None,
-                     help="**传进来那份**的来源（归因，不进判据）；不给则记 undeclared")
-    rep.add_argument("--max-rounds", type=int, default=2)
-    rep.add_argument("--wall-clock-s", type=float, default=1800.0,
-                     help="修复任务总墙钟时限（秒）")
-    rep.add_argument("--max-llm-calls", type=int, default=24,
-                     help="修复任务模型调用总额度，失败不退款")
-    rep.add_argument("--oracle-total", type=int, default=20,
-                     help="验证输入组派发额度，确认预留不可挪用")
-    rep.add_argument("--stop-after", choices=["L1", "L2", "L3"], default=None)
-    rep.add_argument("--backend", default="mock", choices=["mock", "local", "ssh", "fake"])
-    rep.add_argument("--host", default=None)
-    rep.add_argument("--port", type=int, default=None)
-    rep.add_argument("--user", default=None)
-    rep.add_argument("--key-path", default=None)
-    rep.add_argument("--work-dir", default=None)
-    rep.add_argument("--timeout", type=int, default=300)
-    rep.add_argument("--persistent", action="store_true")
-    rep.add_argument("--target-gflops", type=float, default=0.0)
-    rep.add_argument("--json-out", help="同时写一份 JSON 到文件")
+    # 选样与复验是 Agent 侧的两步，CLI 同样给得出 —— 人要走同一条链时不必绕开工具面。
+    select = sub.add_parser('training-repro-select',
+                            help='在目标设备上从采集目录选样，产出可导入的快照')
+    select.add_argument('--capture-dir', required=True, help='采集目录（capture.json 与 sample-*.npz）')
+    select.add_argument('--defect-file', required=True, help='缺陷版 kernel(dY, W) 源码')
+    select.add_argument('--run-dir', required=True, help='新的任务目录')
+    select.add_argument('--device', choices=['cpu', 'cuda'], default='cpu')
+    select.add_argument('--backend', choices=['local', 'ssh'], default='local')
+    select.add_argument('--host', help='SSH 目标主机或 ~/.ssh/config 别名')
+    select.add_argument('--port', type=int)
+    select.add_argument('--user')
+    select.add_argument('--key-path')
+    select.add_argument('--gpu', help='SSH 执行的 GPU 编号或 UUID')
+    select.add_argument('--remote-python')
+    select.add_argument('--remote-root')
+    select.add_argument('--timeout', type=float, default=60)
+    select.add_argument('--json-out')
+
+    verify = sub.add_parser('training-repro-verify',
+                            help='用导出的回归包复验一份候选修复版')
+    verify.add_argument('--run-dir', required=True, help='导出训练复现的任务目录')
+    verify.add_argument('--code-file', required=True, help='候选修复版 kernel(dY, W) 源码')
+    verify.add_argument('--artifact-dir', help='回归包目录；省略时取本任务最后一次导出')
+    verify.add_argument('--device', choices=['cpu', 'cuda'], default='cpu')
+    verify.add_argument('--backend', choices=['local', 'ssh'], default='local')
+    verify.add_argument('--host', help='SSH 目标主机或 ~/.ssh/config 别名')
+    verify.add_argument('--port', type=int)
+    verify.add_argument('--user')
+    verify.add_argument('--key-path')
+    verify.add_argument('--gpu', help='SSH 执行的 GPU 编号或 UUID')
+    verify.add_argument('--remote-python')
+    verify.add_argument('--remote-root')
+    verify.add_argument('--timeout', type=float, default=60)
+    verify.add_argument('--json-out')
+
+    finalize = sub.add_parser('training-repro-finalize',
+                               help='独立终评给训练复现任务封账并产出最终交付')
+    finalize.add_argument('--run-dir', required=True, help='导出训练复现的任务目录')
+    finalize.add_argument('--visible-receipt', required=True,
+                           help='可见回归包的独立终评回执 JSON')
+    finalize.add_argument('--held-out-receipt', required=True,
+                           help='预留额外输入的独立终评回执 JSON')
+    finalize.add_argument('--json-out')
 
     st = sub.add_parser("status", help="查任务/工具调用状态（含 cancelled/lost）")
     st.add_argument("--run-dir", required=True)
@@ -323,6 +334,20 @@ def _emit(payload: dict, json_out: str | None) -> None:
     print(text)
 
 
+def _read_receipt(path) -> dict:
+    """读一份终评回执。读不出来就报错 —— 不拿空回执去封账。"""
+    target = Path(path)
+    if not target.is_file():
+        raise ToolError("receipt_missing", f"终评回执不存在: {target}")
+    try:
+        body = json.loads(target.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ToolError("receipt_unreadable", f"终评回执读不出来: {error}") from error
+    if not isinstance(body, dict):
+        raise ToolError("receipt_unreadable", f"终评回执不是一个对象: {target}")
+    return body
+
+
 def _ledger(args) -> dict:
     """六环节人时表的新建 / 填格 / 打印。表在 run 目录里，路径知识只有一处。"""
     path = Path(args.run_dir) / human_ledger.LEDGER_FILENAME
@@ -355,7 +380,21 @@ def _ledger(args) -> dict:
 def main(argv=None) -> int:
     args = _parser().parse_args(argv)
     try:
-        if args.action == "capabilities":
+        if args.action == "model" and args.operation == "windows":
+            from ..decide.workloads.windows import report
+            try:
+                payload = dict(ok=True, lengths=report(args.root))
+            except (ValueError, OSError, KeyError, TypeError, AttributeError, ArithmeticError, IndexError) as exc:
+                payload = dict(ok=False, error="invalid_windows", detail=str(exc),
+                               outcome="insufficient_evidence")
+        elif args.action == "model":
+            from ..decide.workloads.bundle import replay
+            try:
+                payload = replay(args.bundle, args.sha256)
+            except ValueError as exc:
+                payload = dict(ok=False, error="invalid_model_bundle", detail=str(exc),
+                               outcome="insufficient_evidence")
+        elif args.action == "capabilities":
             payload = capabilities()
         elif args.action == "preflight":
             shape = ([int(part) for part in args.shape.split(",")]
@@ -371,32 +410,9 @@ def main(argv=None) -> int:
             payload = reconcile_usage(args.run_dir, args.arm_a_path,
                                       plugin_arm=args.plugin_arm)
         elif args.action == "prepare":
-            payload = prepare(_declaration_from_args(args), args.run_dir)
-        elif args.action == "run":
-            fake = {key: value for key, value in (
-                ('scenario', args.fake_scenario), ('profile', args.fake_profile),
-                ('llm', args.llm_mode)) if value is not None}
-            payload = run_autonomous(
-                _declaration_from_args(args), args.run_dir,
-                max_rounds=args.max_rounds, backend=args.backend, host=args.host,
-                port=args.port, user=args.user, key_path=args.key_path,
-                work_dir=args.work_dir, timeout=args.timeout,
-                persistent=args.persistent, target_gflops=args.target_gflops,
-                wall_clock_s=args.wall_clock_s, max_llm_calls=args.max_llm_calls,
-                oracle_total=args.oracle_total, fake=fake or None)
-        elif args.action == "repair":
-            from ..app.tool_calls import run_tool_call
-            payload = run_tool_call('operator_repair', dict(run_dir=args.run_dir, code=_read_code(args),
-                             max_rounds=args.max_rounds, stop_after=args.stop_after,
-                             backend=args.backend, host=args.host, port=args.port,
-                             user=args.user, key_path=args.key_path,
-                             work_dir=args.work_dir, timeout=args.timeout,
-                             persistent=args.persistent,
-                             target_gflops=args.target_gflops,
-                             wall_clock_s=args.wall_clock_s,
-                             max_llm_calls=args.max_llm_calls,
-                             oracle_total=args.oracle_total,
-                             candidate_origin=args.candidate_origin))
+            payload = prepare(_declaration_from_args(args), args.run_dir,
+                              host_budget=dict(max_verifications=args.max_verifications,
+                                               wall_clock_s=args.wall_clock_s))
         elif args.action == "status":
             payload = autonomous_status(args.run_dir, args.invocation_id)
         elif args.action == 'cancel':
@@ -412,6 +428,35 @@ def main(argv=None) -> int:
                                run_dir=str(args.run_dir))
         elif args.action in ("ledger-new", "ledger-fill", "ledger-report"):
             payload = _ledger(args)
+        elif args.action == 'training-repro':
+            from .tool_calls import TRAINING_REPRO_TOOL, run_tool_call
+
+            arguments = {key: value for key, value in vars(args).items()
+                         if key not in ('action', 'json_out') and value is not None}
+            payload = run_tool_call(TRAINING_REPRO_TOOL, arguments)
+        elif args.action == 'training-repro-select':
+            from .tool_calls import TRAINING_REPRO_SELECT_TOOL, run_tool_call
+
+            arguments = {key: value for key, value in vars(args).items()
+                         if key not in ('action', 'json_out') and value is not None}
+            payload = run_tool_call(TRAINING_REPRO_SELECT_TOOL, arguments)
+        elif args.action == 'training-repro-verify':
+            from .tool_calls import TRAINING_REPRO_VERIFY_TOOL, run_tool_call
+
+            arguments = {key: value for key, value in vars(args).items()
+                         if key not in ('action', 'json_out', 'code_file') and value is not None}
+            # 候选源码**内联**传过去：工具面上只有一种提交候选的方式，
+            # CLI 与 Agent 走的是同一条路。
+            arguments['code'] = Path(args.code_file).read_text(encoding='utf-8')
+            payload = run_tool_call(TRAINING_REPRO_VERIFY_TOOL, arguments)
+        elif args.action == 'training-repro-finalize':
+            # 终评在**会话之外**做：可见复验通过只记「候选已提交」，封账由这里决定。
+            from ..repro import finalize as finalize_module
+
+            payload = finalize_module.finalize(
+                args.run_dir,
+                visible=_read_receipt(args.visible_receipt),
+                held_out=_read_receipt(args.held_out_receipt))
         else:
             from ..app.tool_calls import run_tool_call
             payload = run_tool_call('operator_verify', dict(run_dir=args.run_dir, code=_read_code(args),

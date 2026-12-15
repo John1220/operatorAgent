@@ -12,10 +12,15 @@ from types import SimpleNamespace
 import pytest
 
 from operator_agent.execute import exec_guard
+from operator_agent.execute import worker_supervision as supervision
 from operator_agent.app import hitl_tools
 
 
 REPO = Path(__file__).resolve().parents[2]
+
+#: 真实 worker 进程的生命周期/截止用例（spawn 子进程 + wait(timeout) + sleep 轮询），
+#: xdist 负载下墙钟截止会随机超时 ⇒ 串行执行（与 test_task_cancellation 同族）。
+pytestmark = pytest.mark.serial
 
 
 def _wait_for(path, timeout=5):
@@ -64,7 +69,7 @@ print('worker stderr', file=sys.stderr, flush=True)
     os.set_inheritable(leaked_fd, True)
     proc = None
     try:
-        proc = exec_guard.start_background_worker(
+        proc = supervision.start_background_worker(
             [sys.executable, str(script), str(ready), str(release), str(result), str(leaked_fd)],
             cwd=tmp_path, log_path=log)
         _wait_for(ready)
@@ -100,7 +105,7 @@ print('detached worker finished', flush=True)
 ''')
     wrapper_script = tmp_path/'launcher.py'
     wrapper_script.write_text('''import json, sys
-from operator_agent.execute.exec_guard import start_background_worker
+from operator_agent.execute.worker_supervision import start_background_worker
 proc = start_background_worker(sys.argv[3:], cwd=sys.argv[1], log_path=sys.argv[2])
 print(json.dumps(dict(pid=proc.pid)), flush=True)
 ''')
@@ -150,7 +155,7 @@ print(json.dumps(dict(pid=proc.pid)), flush=True)
 def test_worker_rejects_implicit_shell_or_invalid_vectors_before_opening_log(tmp_path, argv):
     log = tmp_path/'worker.log'
     with pytest.raises(ValueError, match='argument vector'):
-        exec_guard.start_background_worker(argv, cwd=tmp_path, log_path=log)
+        supervision.start_background_worker(argv, cwd=tmp_path, log_path=log)
     assert not log.exists()
 
 
@@ -160,29 +165,10 @@ def test_launch_failure_closes_the_parent_log_handle(tmp_path, monkeypatch):
         seen.append(kwargs['stdout'])
         assert not seen[0].closed
         raise OSError('synthetic launch failure')
-    monkeypatch.setattr(exec_guard.subprocess, 'Popen', cannot_start)
+    monkeypatch.setattr(supervision.subprocess, 'Popen', cannot_start)
     with pytest.raises(OSError, match='synthetic launch failure'):
-        exec_guard.start_background_worker(['synthetic-worker'], cwd=tmp_path,
+        supervision.start_background_worker(['synthetic-worker'], cwd=tmp_path,
                                             log_path=tmp_path/'worker.log')
     assert seen[0].closed
 
 
-def test_public_autonomous_entry_uses_central_trusted_worker_launcher(tmp_path, monkeypatch):
-    run = tmp_path/'run'
-    run.mkdir()
-    monkeypatch.setattr(hitl_tools, '_llm_problem', lambda: None)
-    monkeypatch.setattr(hitl_tools, 'prepare', lambda *a, **k: {'contract_hash':'synthetic-contract'})
-    calls = []
-    def launch(argv, **kwargs):
-        calls.append((argv,kwargs))
-        return SimpleNamespace(pid=12345)
-    monkeypatch.setattr(exec_guard, 'start_background_worker', launch)
-    result = hitl_tools.run_autonomous({'request':'synthetic'}, run, backend='mock', max_rounds=2)
-    assert result['pid'] == 12345 and result['phase'] == 'running'
-    assert result['contract_hash'] == 'synthetic-contract'
-    argv, options = calls[0]
-    assert argv == [sys.executable, '-m', 'operator_agent.app.autonomous', str(run)]
-    assert Path(options['cwd']) == REPO
-    assert options['log_path'] == run/'autonomous.log'
-    config = json.loads((run/hitl_tools.CONFIG_FILE).read_text())
-    assert config['max_rounds'] == 2 and config['backend'] == 'mock'

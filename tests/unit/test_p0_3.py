@@ -20,7 +20,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import numpy as np
 
-from operator_agent.generate.agents import SearchAgent
 from operator_agent.decide.verifier import Verifier, baseline_plan
 from operator_agent.execute.mock_gpu import MockGPU
 from operator_agent.core.schemas import (
@@ -344,23 +343,6 @@ class MockLLMJson:
                 "new_hints": ["vectorized load"]}
 
 
-class TestSearchPrompt(unittest.TestCase):
-
-    def test_search_prompt_speedup_oriented(self):
-        llm = MockLLMJson()
-        search = SearchAgent(llm=llm)
-        sketch = UnifiedSketch(algorithm="matmul", version=1, target_dsl="triton")
-        _, suggestion = search.run(sketch, {
-            "gflops": 12.3, "speedup": 0.62, "target_speedup": 1.0,
-            "bound_type": "compute", "avg_time_ms": 0.05,
-            "memory_bandwidth_gbs": 10.0,
-        })
-        prompt = llm.calls[0][-1]["content"]
-        self.assertIn("0.62x", prompt)          # 当前加速比
-        self.assertIn("1.00x", prompt)          # 要求加速比
-        self.assertIn("compute", prompt)        # bound 类型
-        self.assertIn("加速比", prompt)
-        self.assertNotIn("目标 GFLOPS", prompt)  # 旧绝对目标表述已移除
 
 
 if __name__ == "__main__":

@@ -93,7 +93,7 @@ class ArtifactStore:
         # 留下「为什么」的地方 —— 以前那件事只发生在 stdout 上的一行 print。
         if artifact.resume_status is not None:
             result_data["resume"] = artifact.resume_status
-        # LLM 账单 (doc 53 §五.1)。写侧 `conductor.py:926` 把它塞进 `metadata`, 而
+        # LLM 账单 (doc 53 §五.1)。写侧（旧内层循环）把它塞进 `metadata`, 而
         # `metadata` 整个不进 `result.json` —— 所以**每次生产运行的产物里没有这份成本**。
         # 今天能读到它的两处都读的是同一次调用链里的内存对象
         # (`harness_pass_rate.py:176 cost_from_metadata`、`golden_regression.py:357`),
@@ -102,7 +102,7 @@ class ArtifactStore:
         # 所以同指纹、同 `resume` 一样单独立顶层键。
         # 只走**登记过的键**，不把整个 `metadata` 倒出来。我原先在这里写的理由是
         # 「metadata 里还放着含真实路径的执行快照外挂」—— 那句**没核过**：今天
-        # `artifact.metadata` 只有两个写者 (`conductor.py:219` 的 `stop` 与 `:982` 的
+        # `artifact.metadata` 只有两个写者（旧内层循环的 `stop` 与入库写入
         # `llm_cost`，都是登记键)，执行快照是**另一个文件** `execution_snapshot.json`。
         # 门仍然要留，但它守的是「未登记的键不许过界」这个**未来**契约，
         # 与当前有没有这种键无关（见 CHECKLOG I8）。
@@ -172,7 +172,7 @@ class ArtifactStore:
         读成「无从比较」, 而一个 `{}` 的「上一次」会被读成「上一次什么都没报」,
         于是每一个键都变成漂移。
 
-        ⚠️ 调用方必须在**本次落盘之前**问 (Conductor 就是这么调的): 这个方法不知道
+        ⚠️ 调用方必须在**本次落盘之前**问（旧内层循环就是这么调的）: 这个方法不知道
         「本次」是谁, 落盘之后再问就会把自己当成上一次。
 
         按 (kernel_type, hardware) 分桶而不是全库找最近一份: 跨算子比较会把

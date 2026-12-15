@@ -1,4 +1,190 @@
 # Changelog
+## 0.2.13
+
+**工具契约 29：可见复验通过不再等于任务完成；额度改成任务级。** 2026-12-10 的产品
+评审指出两处：一次**通过**的可见复验就把账封上，于是会话之外跑的独立终评（其中包括
+**预留的额外输入**）根本没有机会决定交付；而每次复验都按本次参数重新算超时，失败的
+候选可以无限次地试。
+
+于是：
+
+* 复验通过只记「**候选已提交**」（`job_finished` 上带 `candidate`），**不封账**。
+  封账与最终交付由 `operator_agent.repro.finalize` 决定 —— 它在会话之外核对两份终评
+  回执（可见包 + 封着的额外输入）与账本里提交的那份候选，判过才封成
+  `training_repro_verified`，判不过封成 `training_repro_rejected`。
+* 额度（`task_timeout` / `max_candidates`）在**选样那一步**冻结，写进任务目录的
+  `training-repro-budget.json`；导出**继承**同一份（快照就住在选样任务目录里），
+  各步共同消耗，候选数用尽即拒。
+
+开发树工具契约 **29** 在 `operator_training_repro_select` / `operator_training_repro_export`
+/ `operator_training_repro_verify` 三个工具上增加 `task_timeout` 与 `max_candidates`
+两个参数（可选，带默认值）。清单（`manifest.json`）随之重生成；
+插件侧的 `TASK_TOOLS` / `READ_ONLY` / `BIND_TOOLS` 仍从清单读，不另抄一份。
+
+**工具契约 28：训练复现链补上选样与复验两步。** 2026-12-10 的真模型会话暴露了缺口：
+Agent 能导出回归包，却**不能自己选样**（选样只在 Python API 里），也**没有一条工具面
+上的路**去按证据复验自己改的候选 —— 于是它绕过工具面，用 shell 跑 CLI 评测器。
+那不算错，但工具面该有的两步得补上，否则「Agent 按证据迭代」这件事只能靠约定。
+
+新增 `operator_training_repro_select`（在目标卡上从采集目录挑出触发样本与通过对照，
+产出可导入的快照）与 `operator_training_repro_verify`（用导出的回归包复验一份候选，
+回传逐用例的坏点数、最大偏差与首个坏点）。两步与导出共用执行监督与任务账本；
+复验的判定走**评测器核心**，与独立终评同一把尺子。
+
+选样的判据只有一份：`shipped/repro_select.py` 与那把尺子、那份参考**按字节**下发到
+目标卡，进程内与远端跑同一段代码 —— 两处各写一遍就会漂，漂了就会出现
+「选样说触发、导出说不触发」。
+
+**训练复现任务不再在导出后封账。** 导出只是这条链的一步：Agent 还要改候选、按证据
+迭代复验 —— 封早了，迭代就无处发生。（**封账**本身挪到了独立终评，见上面的契约 29。）
+
+开发树工具契约 **28** 增加 `operator_training_repro_select` 与
+`operator_training_repro_verify`。清单（`manifest.json`）随之重生成；
+插件侧的 `TASK_TOOLS` / `READ_ONLY` / `BIND_TOOLS` 仍从清单读，不另抄一份。
+
+开发树工具契约 **27** 增加训练快照复现入口 `operator_training_repro_export`。
+DSH 和 CLI 共用执行监督及任务账本，导出的 Linear dX 回归包沿用双版本评测器。
+
+**目录身份按「同一个目录」比，不再按字符串比。** 2026-12-10 的真 DSH 会话取证暴露出来：
+Python 侧用 `Path(run_dir).resolve()` 写回 `run_dir`，它**解析符号链接**；JS 侧用
+`path.resolve()`，只做**词法归一**。macOS 上 `/var` 是 `/private/var` 的软链，于是模型给的
+`/var/folders/…` 与回执里的 `/private/var/folders/…` 不是同一个字符串 —— **同一个目录**被判成
+两个，绑定被拒，会话直接以 `host_session_binding` 封掉。守卫卡在路径字面量上，而不是卡在
+真正该卡的地方。任何路径里有软链（`/home` 挂到别处、工作区是软链）都会撞上同一条。
+
+新增 `canonicalDir` / `sameDirectory`：按「解析最深的已存在祖先的符号链接，再接回剩余段」
+归一，与 Python 的 `Path.resolve()` 同义，路径不存在时也不抛（prepare 的目标目录本来就是在
+被解析**之前**才创建的）。判定规则是**同源比字符串、异源比目录**：两个路径都来自同一次
+请求（或都来自同一条回执）时按字符串比；一个来自请求、一个来自回执时按 `sameDirectory` 比。
+归一**只用于跨语言比较**，插件自己的记账（`runDirs` / `oldRunDirs`）仍用词法路径 ——
+那是插件自己的口径，不该被宿主文件系统的软链布局改写。
+
+这条规则顺带把一处**漏网的松口**收紧：旧任务目录若换个写法（软链）再来一次，
+按字符串比会把它当成新目录而放行额度，按目录比则仍然是旧目录 —— 不给新额度。
+
+受影响的比较点：相位机的绑定校验与目录授权、预算侧的 pending 目录校验、
+活跃相位的「沿用当前任务目录」守卫、新任务入口的目录复用检查。
+
+**已知限制（P17）**：恢复历史会话时，目录身份在**重放当下**重新解析，结果依赖当下的
+文件系统状态 —— 同一份事件最初重放成 `active`，把那个别名删掉之后（真实任务目录仍在）
+会变成 `blocked` / `host_session_binding`。触发条件窄（两个路径写法不同**且**其中一个
+消失），且当前行为是**失败关闭**：身份无法确认就封会话，而不是放行额度 —— 对预算守卫
+来说这是安全的那一侧。要根治得把解析出的身份持久化下来再喂回重放，那会动到
+「重放是纯函数、只吃 DSH 事件」这条设计，本轮不做。
+
+开发树工具契约 **27** 增加训练快照复现入口 `operator_training_repro_export`。
+DSH 和 CLI 共用执行监督及任务账本，导出的 Linear dX 回归包沿用双版本评测器。
+
+开发树工具契约 **26** 新增按需数值复现。DSH 可在原任务中调用
+`operator_repro_observe` 和 `operator_repro_export`，把失败验证轮次的观测导出为回归测试。
+两项工具共用验证 worker 的监督、取消和任务账本，独立双版本复验由 Python 评测入口执行。
+
+配套 Python `0.7.2` / 工具契约 **23**（清单未变）。一条来自 2026-12-07 的实况：一次算子任务
+跑完封账后，会话在讨论态**连自己的仓库都碰不到** —— `read` / `grep` / `bash` / `edit` /
+`write` 与算子工具一起被同一条守卫拦下，于是「把回执写进设计文档、读一眼证据目录、跑一遍
+测试」这些不收算子预算的事全做不了，只能另开一个会话或者干脆放弃。
+
+守卫原本写的是「除只读工具外全拦」。现在讨论态只拦**会花预算**的两类：
+
+- **算子工具**（`mcp__operator__*`，只读那几条除外）—— 它们会开验证轮、动任务账本；
+- **派发工具**（`subagent` / `subagent_fork` / `workflow`）—— 子代理带着自己的额度开工，
+  主会话的账本管不住它。
+
+原生的工作区工具放行。代价如实记在这里：`bash` 在讨论态可用，意味着可以绕过工具面直接调
+CLI；算子侧的验证额度仍由 Python 账本约束，但**模型预算不再由本插件的账本计**。这是有意
+的取舍：封账之后仍然要能读证据、写报告、跑测试，而把整个工作区锁死并没有真的守住预算
+（预算在算子工具与子代理身上）。
+
+绑定期（`active`）的守卫一行没改 —— 任务执行中仍然只允许算子工具，测试里两半都钉住了。
+
+## 0.2.12
+
+配套 Python `0.7.2` / 工具契约 **23**（清单未变）。两件事都来自 2026-12-06 的实况：
+进程内的预算插件还停在 v0.8.2 那棵树，而 MCP 子进程已经升到 23 —— 于是每次事件提交都在
+`lstat '<run>/host-task.json'` 上以 `ENOENT` 收场。
+
+**① 绑定期握手。** `operator_prepare` / `operator_resume` 成功回执在绑定前先核两件事：
+`run.json` 记录的 `tool_version` 必须等于清单里的 `tool_version`，预算状态必须真的在任务
+账本里（`budget_opened`）。四种拒绝各自一个稳定 code，取代原来那个指向文件的 `ENOENT`：
+`host_task_version`（另一代写的任务）/ `host_task_ledger`（账本里没有预算事件）/
+`host_task_legacy`（只有 `host-task.json` 的老目录）/ `host_task_layout`（缺 `run.json`）。
+另把 `taskState` 的通用拒绝换成 `host_task_identity`。拒绝发生在建账之前，不会留下半个
+`host-model-budget.json`。
+
+**② `bin/dshtest.mjs`：与开发 GUI 隔离的验收实例。** 插件代码走内容哈希快照
+（`package.json` 的 `files` 清单，与 npm 发布会装出来的同一份），实例用随发行版的 `web`
+profile + `--patch` overlay 插入两条记录，`DSH_HOME` 指向 `$DSHTEST_HOME` —— 不写任何
+profile 的 `cordis.patch.yml`，不碰 `~/.dsh`。`pack` 会核对清单与 Python 判定层是否同代，
+`doctor` 复核「快照不在仓库树里」与两边的契约号。设计说明与限制见
+`docs/testing/dshtest.md`。
+
+`up --provider` 必须与 `--providers <file>` 成对出现：随发行版的 `web` 模板只声明
+`deepseek-official`，别的 provider（本机 desktop 用的 `aliyun`）要连 `baseURL` /
+`apiKeyEnv` / `models` 一起写进 patch，否则 `agent-default-model` 指向一个不存在的
+provider，直到第一次模型调用才失败。样例：`docs/testing/dshtest-providers.example.json`
+（provider 定义先于引用写入 patch，`apiKeyEnv` 由 DSH 凭据系统解析，key 不落 patch）。
+
+## 0.2.11
+
+配套 Python `0.7.2` / 工具契约 **23**。新增 host 工具 `operator_framework_accept`：
+从**冻结证据**（`run_dir` + `verification_round`）取候选，做整层框架验收，给出
+「采用候选 / 保留参考 / 证据不足待重测」与下一步。加载时三条必核（证据完整性、
+`candidate.py` 哈希、契约与 L2），不通过就以稳定 code 拒绝
+（`evidence_drift` / `contract_drift` / `l2_not_passed` / `candidate_runtime_mismatch`）。
+它是**只读**工具（不消耗模型预算）。
+
+`operator_prepare` 新增可选 `framework_accept` 判据块（`adapter` / `min_forward_gain_pct` /
+`warmup` / `repeat` / `inputs_sha256` / `baseline`，闭合子键）。**声明了 ⇒ 进契约 hash**：
+框架验收的尺子被钉死，`operator_framework_accept` 的运行时判据与它逐子键不符 ⇒
+`framework_contract_drift` 拒判（与容差相反 —— 容差是「声明 × 判据实现版本」的函数，
+刻意不进 hash）。其中 `inputs_sha256`（输入清单文件哈希，覆盖 batches/model/atol/rtol/p95
+上限）在**测量前**核对；`baseline`（参考臂实现身份）只有跑完才观测得到，在**测量后**
+核对参考回执。未声明 ⇒ 沿用运行时参数，老契约 hash 一字不变（向后兼容）。
+
+契约号为什么从 21 起而不是 18/19/20：那三个号属于已经发出去的 0.2.8/0.2.9/0.2.10 工件，
+它们的源码改动不在当前树里（见下方重建说明）。本树把 21 作为自己的新基线 ——
+它多了一个那三版都没有的工具（`operator_framework_accept`）；22 把框架验收判据冻结进
+契约，23 再补上输入清单哈希与参考臂基线身份。
+
+⚠️ 本版**未打包**：`dsh-operator-agent-0.2.11.tgz` 尚未生成，发版时补。
+
+
+> **0.2.8 / 0.2.9 / 0.2.10 三节是 2026-12-05 重建的。** 它们的原文在一次工作区事故
+> （`git reset --hard`）中随未提交改动一起丢失。重建依据是仓内留存的三个 tarball
+> 与当时的记录；下面每条陈述都能对着工件核对。
+>
+> | 工件 | npm 版本 | 配套 Python | 工具契约 | host 工具数 |
+> | --- | --- | --- | --- | --- |
+> | `dsh-operator-agent-0.2.8.tgz` | 0.2.8 | 0.7.2 | 18 | 9 |
+> | `dsh-operator-agent-0.2.9.tgz` | 0.2.9 | 0.7.2 | 19 | 9 |
+> | `dsh-operator-agent-0.2.10.tgz` | 0.2.10 | 0.7.2 | 20 | 9 |
+>
+> ⚠️ **源码侧落后于工件侧**：当前树 `hitl_tools.TOOL_VERSION = 17`，`manifest.json`
+> 也写 17，而三个工件是 18/19/20。契约 18→20 的源码改动同样在事故中丢失，只
+> 重写回了一部分（`final_recommended` / `ptx_duplicates` 已回到预算账）。所以本仓
+> 目前**不能复现 0.2.10 的工具面身份**，插件侧按清单比对契约号时会不一致。这是已知
+> 缺口，不是新的回归；补齐 18→20 的源码是独立的一项工作。
+
+## 0.2.10
+
+配套 Python `0.7.2` / 工具契约 **20**。恢复普通 `primary_case` 任务排名；八轮完整 L3
+上下文与恢复保持有界；实验父基线按精确轮次、最佳基线取入账前状态。A/B 成本查看与收益
+比较分离，收益判定要求独立 run、相同起点/模型/硬件/预算和明确单双策略。旧 `0.2.9`
+tarball 保留为历史工件。
+
+## 0.2.9
+
+配套 Python `0.7.2` / 工具契约 **19**。修复默认 eps 掩盖融合语义；多轮上下文改为有限
+历史与证据引用，计划写入前预检。NCU 前后比较绑定 case/GPU/采集条件，排序、终评与恢复
+共用 workload 判决；兄弟计划复用父核采集，PTX 同目标重复候选进入去重证据。旧 `0.2.8`
+tarball 保留为历史工件。
+
+## 0.2.8
+
+配套 Python `0.7.2` / 工具契约 **18**。跨轮实验改为父子源码、采样 shape、具体改动、
+子验证、改后 NCU 与独立 L3 的不可变前后对照；纯查看上下文不再创建实验。恢复时区分
+终评资格与推荐，性能目标未建立先继续 L3。旧 `0.2.7` tarball 保留为历史工件。
+
 
 ## 0.2.7
 

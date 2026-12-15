@@ -28,8 +28,40 @@ from operator_agent.core.task_declaration import (ALLOWED_DECLARATION_KEYS,  # n
                                                  DeclarationError,
                                                  parse_declaration)
 
-CONDUCTOR = ROOT / "operator_agent" / "app" / "conductor.py"
 HITL = ROOT / "operator_agent" / "app" / "hitl_tools.py"
+
+# 2026-12-08：旧内层循环**物理删除**（第二批）。删文件是一次性动作 ——
+# 「没人再 import 它」不等于「没人会把它写回来」。这里把退役名单钉成
+# 「文件不得存在」，与 `tests/unit/test_input_seed_spec.py` 的
+# 「身份清单不得复现退役项」是同一件事的两面。
+RETIRED_LOOP_FILES = (
+    # 旧内层循环本体
+    "operator_agent/app/conductor.py",
+    "operator_agent/app/autonomous.py",
+    "operator_agent/decide/quality_pairing.py",
+    # 2026-12-09：判据层的两个内层循环模块（第三批）。它们是**升级门**与
+    # **停滞出口**的判据本体 —— 唯一生产读者（旧内层循环）在第二批已退役，
+    # 于是它们自己也没有读者了。同一批把「量具的生产者」这条活事实单独搬走
+    # （见 `tests/unit/test_hardware_fact_single_source.py`），量具本体不留。
+    "operator_agent/decide/escalation.py",
+    "operator_agent/decide/exhaustion.py",
+    "operator_agent/generate/agent_logger.py",
+    "operator_agent/generate/agent_runtime.py",
+    "operator_agent/generate/agents.py",
+    "operator_agent/generate/bandit.py",
+    "operator_agent/generate/coder_pipeline.py",
+    "operator_agent/generate/fixer.py",
+    "operator_agent/generate/optimization_planner.py",
+    "operator_agent/generate/planner.py",
+    "operator_agent/generate/repair_loop.py",
+    "operator_agent/generate/selection.py",
+    "operator_agent/generate/triton_opt_rules.py",
+    # 配套的 prompt 模板
+    "operator_agent/prompts/coder_from_plan.md",
+    "operator_agent/prompts/coder_repair.md",
+    "operator_agent/prompts/fixer_reflexion.md",
+    "operator_agent/prompts/planner_plan.md",
+)
 
 
 def _function_tree(path: Path, name: str) -> ast.AST:
@@ -213,46 +245,63 @@ class TestTheDrafterOnlyProposesWhatTheToolAccepts:
 class TestTheWorkflowSwitchBehavesAsDocumented:
     """默认值是一条架构决定，所以它要被钉住 —— 钉的是**现实**，不是愿望。
 
-    现状（v0.9）：Python 侧默认仍是 `legacy`，正式路径靠捆包 `cordis.patch.yml`
-    设 `OPERATOR_AGENT_WORKFLOW=host`。把默认改成 host 是一次专门的迁移，不是顺手
-    改一行：实测影响面 ≈30 个用例，其中既有驱动 legacy 工具的，也有走无界 verify
-    的（host 模式要求先 prepare 绑定 host task），还有用 `setUpClass` 提前抓工具面
-    的类（函数级 fixture 到得太晚）。
+    2026-12-08：旧内层循环退役，`legacy` 工作流模式随之退役，只剩 `host` 一条路。
+    此前 Python 侧默认是 `legacy`（正式路径靠捆包 `cordis.patch.yml` 设 `host`），
+    理由是「独立 CLI 与裸跑保留原行为」—— 该依据已失效（那条无人值守流程没有
+    真实用户），于是默认值与之一致，模式本身也退役。
 
-    这几条守的是「不会悄悄漂」：默认值改了、或者模式名拼错了，都得有人看见。
+    这几条守的是「不会悄悄漂」：默认值改了、模式名拼错了、或者旧启动器还指着
+    已退役的模式 —— 都得有人看见。
     """
 
     def test_the_current_default_is_pinned(self, monkeypatch):
         from operator_agent.app import host_workflow
         monkeypatch.delenv("OPERATOR_AGENT_WORKFLOW", raising=False)
-        assert host_workflow.DEFAULT_WORKFLOW == "legacy"
-        assert host_workflow.enabled() is False
+        assert host_workflow.DEFAULT_WORKFLOW == "host"
+        assert host_workflow.enabled() is True
 
-    def test_host_hides_and_refuses_the_inner_generation_entry(self, monkeypatch):
-        """两处都要拒：不给清单，给了也拦 —— 缺一处都是半个门。"""
+    def test_the_retired_legacy_mode_is_refused_not_silently_downgraded(self, monkeypatch):
+        """旧启动器还指着 `legacy` 时必须**响**。
+
+        静默降级到 host 的形状是：旧启动器以为自己跑的是无人值守内层循环，实际
+        拿到的是普通验证 —— 读数会被当成整段运行的结果，且没有任何东西会红。
+        """
+        from operator_agent.app import host_workflow
+        from operator_agent.app.hitl_tools import ToolError
+        monkeypatch.setenv("OPERATOR_AGENT_WORKFLOW", "legacy")
+        with pytest.raises(ToolError) as caught:
+            host_workflow.mode()
+        assert caught.value.code == "legacy_workflow_retired"
+
+    def test_the_inner_generation_entry_is_gone_from_every_surface(self, monkeypatch):
+        """退役不是「藏起来」，是**删掉**：清单、工具定义、CLI 入口都没有它。
+
+        留着入口再拒绝调用，是另一种退役 —— 宿主会反复撞到它，工具面也仍然宣称
+        有过这条路。
+        """
         from operator_agent.app import mcp_server
         from operator_agent.app.hitl_tools import ToolError
-        monkeypatch.setenv("OPERATOR_AGENT_WORKFLOW", "host")
+        monkeypatch.delenv("OPERATOR_AGENT_WORKFLOW", raising=False)
         names = {tool["name"] for tool in mcp_server._tool_definitions()}
-        assert "operator_run" not in names, "host 面上不该出现内层生成入口"
+        assert names & {"operator_run", "operator_repair", "operator_bench"} == set()
         with pytest.raises(ToolError) as caught:
-            mcp_server._guard_host_tool("operator_run")
-        assert caught.value.code == "host_workflow_only"
-
-    def test_legacy_still_has_its_entry(self, monkeypatch):
-        from operator_agent.app import mcp_server
-        monkeypatch.setenv("OPERATOR_AGENT_WORKFLOW", "legacy")
-        names = {tool["name"] for tool in mcp_server._tool_definitions()}
-        assert "operator_run" in names
-        mcp_server._guard_host_tool("operator_run")     # legacy 下不拦，不该抛
+            mcp_server._call_tool("operator_run", {"run_dir": "x"})
+        assert caught.value.code == "unknown_tool"
 
     def test_the_mode_can_be_scoped_without_leaking(self, monkeypatch):
-        """`workflow_mode` 是限定作用域的：pytest 一个进程跑完，全局改 env 会串味。"""
+        """`workflow_mode` 是限定作用域的：pytest 一个进程跑完，全局改 env 会串味。
+
+        退役后只剩一个模式，所以「限定作用域」这条对 host 本身已无区别 ——
+        但**不能**借它把作用域切进已退役的模式，那会让旧路径复活。
+        """
         from operator_agent.app import host_workflow
         monkeypatch.delenv("OPERATOR_AGENT_WORKFLOW", raising=False)
+        with pytest.raises(ValueError):
+            with host_workflow.workflow_mode("legacy"):
+                pass
         with host_workflow.workflow_mode("host"):
             assert host_workflow.enabled() is True
-        assert host_workflow.enabled() is False
+        assert host_workflow.enabled() is True
 
     def test_a_typo_in_the_mode_is_refused_not_defaulted(self, monkeypatch):
         """拼错模式名不许静默退回某个默认值 —— 那是「配了却没生效」的经典形状。"""
@@ -270,3 +319,27 @@ class TestTheConductorIsNotReachableFromTheDeclaredPath:
     def test_build_task_does_not_construct_a_conductor(self):
         used = _imported_names(_function_tree(HITL, "build_task"))
         assert "Conductor" not in used
+
+
+class TestTheRetiredInnerLoopFilesStayDeleted:
+    """2026-12-08：旧内层循环**物理删除**（第二批）。
+
+    退役名单在 [退役记录](../../docs/architecture/legacy-loop-retirement-20261208.md)
+    的 §8.1 里逐个点名。这里的守卫和那份名单是同一份事实的两个副本 ——
+    删了名单而不钉住文件，下一轮有人「顺手恢复一下」就是静默复活。
+    """
+
+    @pytest.mark.parametrize("rel", RETIRED_LOOP_FILES)
+    def test_the_file_does_not_exist(self, rel):
+        assert not (ROOT / rel).exists(), f"{rel} 已被退役物理删除，不得复活"
+
+    def test_the_package_root_still_imports(self):
+        """退役不许把包本身弄坏 —— 删的是旧循环，不是入口。"""
+        import operator_agent  # noqa: F401
+
+    def test_the_retired_names_are_not_importable(self):
+        """从包根导入旧名字必须失败 —— 不是「导入成功但返回空」。"""
+        import operator_agent
+
+        for name in ("Conductor", "Router"):
+            assert not hasattr(operator_agent, name), f"{name} 已退役，不得再从包根导出"

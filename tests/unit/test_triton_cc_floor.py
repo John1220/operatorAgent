@@ -8,41 +8,24 @@ CUDA 后端有 CC 下限，而失败路由的 `_INFRA_MARKERS` 只认 oom 那一
 
 两道保障分开钉：
   * 纯函数：判词与拒绝的边界（含「解析不出来 ≠ 低于下限」这条反向对照）。
-  * 接线：预检真的在 `Conductor.execute` 里，而且**在任何 LLM 调用之前**——最后那组用例
-    用一个「被调就炸」的 LLM 假件来证明一次钱都没花。
+  * 接线：**2026-12-08 随旧内层循环退役**。原先的第二半是「预检在 `Conductor.execute`
+    里，而且在任何 LLM 调用之前」—— `Conductor` 没了，那条接线不存在，于是这一族用例
+    连同 `_calls_to` / `_CONDUCTOR_SOURCE` / `_BoomLlm` / `_task` 四个夹具、以及
+    `TestItIsActuallyWired` 整族一起删除。判据本身仍活着（上面那些用例守的就是它），
+    现役接线在 `operator_agent/app/host_workflow.py`（host 路径的 L1 预检），由
+    `tests/unit/test_host_workflow.py` 覆盖；覆盖缺口记在
+    `docs/architecture/legacy-loop-retirement-20261208.md`。
 """
-import ast
 import unittest
-from pathlib import Path
-
-import numpy as np
 
 from operator_agent.core.hardware_caps import (
     TRITON_MIN_CC_MAJOR, TritonUnsupported, require_triton_support, triton_cc_verdict)
-from operator_agent.core.kernel_db import KernelDatabase
-from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec, TargetSpec,
-                                         TaskComplexity, TaskSchema, TaskType)
-from operator_agent.app.conductor import Conductor
-
-_ROOT = Path(__file__).resolve().parents[2]
-_CONDUCTOR_SOURCE = (_ROOT / "operator_agent/app/conductor.py").read_text(encoding="utf-8")
 
 P4 = {"name": "Tesla P4", "compute_capability": "6.1", "device": "cuda"}
 BELOW = ("5.2", "6.0", "6.1", "3.7")
 SUNSET = ("7.0", "7.2", "7.5")
 OK = ("8.0", "8.6", "8.9", "9.0", "10.0", "12.0")
 UNPARSEABLE = (None, "", "unknown", "gfx90a", "  ", "x.y")
-
-
-def _calls_to(source, func_name, callee):
-    out = []
-    for fn in [n for n in ast.walk(ast.parse(source))
-               if isinstance(n, ast.FunctionDef) and n.name == func_name]:
-        for node in ast.walk(fn):
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
-                    and node.func.id == callee:
-                out.append(node.lineno)
-    return out
 
 
 class TestVerdict(unittest.TestCase):
@@ -99,70 +82,3 @@ class TestRefusal(unittest.TestCase):
 
     def test_at_or_above_the_floor_returns_the_verdict(self):
         self.assertEqual(("ok", "8.6"), require_triton_support({"compute_capability": "8.6"}))
-
-
-class _BoomLlm:
-    """LLM 假件：只实现真接口的那两个方法，**被调就炸**。
-
-    刻意不写 `__getattr__`：`Conductor` 会 `hasattr(llm, "cost_tracker")`，一个来者不拒的
-    假件会让那次探测拿到函数、然后在别处炸出与本题无关的红。
-    """
-
-    def __init__(self):
-        self.calls = 0
-
-    def _hit(self, method):
-        self.calls += 1
-        raise AssertionError(f"CC 下限预检之前就发了 LLM 调用: {method}")
-
-    def chat(self, messages, **kw):
-        self._hit("chat")
-
-    def chat_json(self, messages, **kw):
-        self._hit("chat_json")
-
-
-def _task():
-    return TaskSchema(
-        task_type=TaskType.OPERATOR_GENERATION,
-        source=SourceSpec(framework="pytorch", kernel_type="matmul", fused_ops=[],
-                          complexity=TaskComplexity.MEDIUM),
-        target=TargetSpec(hardware="tesla_p4", dsl="python", compute_units=128,
-                          warp_size=32),
-        constraints=ConstraintSpec(precision=Precision.FP32, min_speedup=1.0,
-                                   max_error=1e-5))
-
-
-class TestItIsActuallyWired(unittest.TestCase):
-    """抽了函数不等于接上了。三条从不同角度钉：AST、端到端、活性。"""
-
-    def test_conductor_execute_calls_the_guard(self):
-        """预检落在 `_execute_inner`（`execute()` 只是它的包装），守卫按真实落点算。"""
-        self.assertEqual(1, len(_calls_to(_CONDUCTOR_SOURCE, "_execute_inner",
-                                          "require_triton_support")),
-                         "Conductor 的运行体不再调这道门，上面所有用例守的都是死代码")
-
-    def test_the_ast_parser_sees_calls_at_all(self):
-        self.assertEqual(1, len(_calls_to(_CONDUCTOR_SOURCE, "_execute_inner", "fingerprint_of")),
-                         "_calls_to 没在解析函数体，上一条在空转")
-        self.assertEqual([], _calls_to(_CONDUCTOR_SOURCE, "no_such_method", "require_triton_support"))
-
-    def test_run_stops_before_the_first_llm_call(self):
-        """真跑一遍 `execute()`：一台 P4 ⇒ 抛 `TritonUnsupported`，且 LLM 一次都没被摸到。"""
-        import contextlib
-        import io
-
-        from backend_fakes import DeclaredFakeBackend
-
-        llm = _BoomLlm()
-        backend = DeclaredFakeBackend(get_hardware_info=lambda: dict(P4))
-        c = Conductor(backend=backend, kernel_db=KernelDatabase(jsonl_path=None), llm=llm,
-                      max_optimize_rounds=1, heartbeat_interval=1000)
-        rng = np.random.default_rng(0)
-        inputs = {"A": rng.standard_normal((32, 32)).astype(np.float32),
-                  "B": rng.standard_normal((32, 32)).astype(np.float32)}
-        with contextlib.redirect_stdout(io.StringIO()):
-            with self.assertRaises(TritonUnsupported) as ctx:
-                c.execute(_task(), inputs)
-        self.assertEqual(0, llm.calls, "预检之前就发了 LLM 调用 ⇒ 这道门不省钱")
-        self.assertIn("6.1", str(ctx.exception), "拒绝理由要带着读到的 cc")

@@ -19,8 +19,6 @@ from benchmarks.calibration.mutation_calibrate import Row  # noqa: E402
 
 FILES = {
     "rl": "operator_agent/core/run_layout.py",
-    "ar": "operator_agent/generate/agent_runtime.py",
-    "cu": "operator_agent/app/conductor.py",
 }
 
 TARGETS = ["tests/unit/test_run_layout.py"]
@@ -64,26 +62,7 @@ ROWS = [
         "`0500`, 在候选的 scratch 里写文件抛 `PermissionError` ⇒ "
         "`test_ensure_dir_keeps_a_writable_slot_writable` 红。这一行钉的是**落地当天自己"
         "写出来又收掉的**那个缺陷: 一层 `if` 少了一半, 行为读数只在这条新用例上现形"),
-    Row("M6 §21 判据与 §22.1 布局各存一份名单", "ar",
-        "PROTECTED_DIR_NAMES: Tuple[str, ...] = _LAYOUT_PROTECTED_DIR_NAMES",
-        'PROTECTED_DIR_NAMES: Tuple[str, ...] = ("contract", "harness", "baseline",\n'
-        '                                       "measurements", "report")',
-        "**没有具体输入**: 两份名单今天**逐字相同**, 任何行为读数都一样（判据跑出来的"
-        "四个状态一字不差）—— 拦住它的只有 `test_the_protected_names_are_the_same_object` "
-        "里的 `assertIs`。这正是「同源」必须写成身份断言而不是内容断言的理由: "
-        "内容比对在它们各自漂走的那一天才红, 而那天已经晚了",
-        behavioral=False),
-    Row("M7 `candidate_path` 又把绝对路径的根吃掉", "ar",
-        '    return layout_path_of(run_root, f"{CANDIDATE_DIR}/code.{ext}")',
-        '    return "/".join(p for p in (str(run_root).strip("/"), CANDIDATE_DIR,\n'
-        '                                f"code.{ext}") if p)',
-        "**具体输入**: `candidate_path(\"/a/b\")` ⇒ 返回 `a/b/candidate/code.py`（相对路径）"
-        "⇒ `test_the_absolute_path_keeps_its_root` 与 `test_the_candidate_path_comes_"
-        "from_the_layout_module` 红。这条是老实现的回归, 记在 CHECKLOG I82"),
-    Row("M8 `execute` 不再建布局 (接线拆掉)", "cu",
-        "        self.layout = run_layout(self.run_root) if self.run_root.strip() else None",
-        "        self.layout = None",
-        "**具体输入**: 带 `run_root` 跑一次 `execute` ⇒ 内层跑起来时 `conductor.layout` "
-        "仍是 `None`, 而 artifact 已经在写了 ⇒ `test_execute_builds_it_before_the_"
-        "inner_run` 红; 源码守卫（接线那三行）也红"),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 ar, cu 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

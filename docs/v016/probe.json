@@ -1,0 +1,59 @@
+{
+  "source_hash": "dc18a76aa618d8b58e6ea762373bebf4216c2d54f1cda86222a927420e83baca",
+  "results": [
+    {
+      "length": 1024,
+      "causal": false,
+      "peak_extra_bytes": 4194304,
+      "dense_fp16_bytes": 33554432,
+      "output_bytes": 4194304,
+      "mismatches": 0,
+      "max_abs": 0.0001220703125
+    },
+    {
+      "length": 1024,
+      "causal": true,
+      "peak_extra_bytes": 4194304,
+      "dense_fp16_bytes": 33554432,
+      "output_bytes": 4194304,
+      "mismatches": 0,
+      "max_abs": 0.00048828125
+    },
+    {
+      "length": 1537,
+      "causal": false,
+      "peak_extra_bytes": 6295552,
+      "dense_fp16_bytes": 75595808,
+      "output_bytes": 6295552,
+      "mismatches": 0,
+      "max_abs": 0.0001220703125
+    },
+    {
+      "length": 1537,
+      "causal": true,
+      "peak_extra_bytes": 6295552,
+      "dense_fp16_bytes": 75595808,
+      "output_bytes": 6295552,
+      "mismatches": 0,
+      "max_abs": 0.00048828125
+    },
+    {
+      "length": 4096,
+      "causal": false,
+      "peak_extra_bytes": 16777216,
+      "dense_fp16_bytes": 536870912,
+      "output_bytes": 16777216,
+      "mismatches": 0,
+      "max_abs": 0.0001220703125
+    },
+    {
+      "length": 4096,
+      "causal": true,
+      "peak_extra_bytes": 16777216,
+      "dense_fp16_bytes": 536870912,
+      "output_bytes": 16777216,
+      "mismatches": 0,
+      "max_abs": 0.00048828125
+    }
+  ]
+}

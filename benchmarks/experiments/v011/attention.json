@@ -1,0 +1,16 @@
+{
+  "dsl": "triton",
+  "hardware": "nvidia_gpu",
+  "min_speedup": 1.0,
+  "operator": "attention",
+  "precision": "fp16",
+  "request": "fp16 attention prefill 1x16x4096x128",
+  "shapes": [
+    [
+      1,
+      16,
+      4096,
+      128
+    ]
+  ]
+}

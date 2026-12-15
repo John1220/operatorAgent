@@ -87,7 +87,10 @@ class TaskState(Enum):
 class RouteType(Enum):
     """适配路线
 
-    只有两个值是**可到达**的: `Router.route()` 的全部出口就是这两个。原来还有第三个
+    2026-12-08：`Router` 随旧内层循环退役 —— **`RouteType` 现在没有生产者**。
+    它留在包根导出里（公开 API，收窄会让历史回执读不出来），但没有任何活代码产出它。
+
+    它本来只有两个值是**可到达**的: `Router.route()` 的全部出口就是这两个。原来还有第三个
     `CODE_TRANSLATION`, 而它没有任何生产者 (tests/test_p1 那条断言因此长期红), 于是
     「有三条路线」这件事是声明出来的而不是实现的 —— 已删。真正的问题不是少一个枚举值,
     而是这个决策**没有任何消费者** (只被 print 了一次), 见 doc 49 §7.14。
@@ -177,7 +180,7 @@ class SourceSpec:
     _KNOWN_KERNEL_TYPES = frozenset({
         "matmul", "gemm",
         "softmax", "log_softmax",
-        "layernorm", "rmsnorm",
+        "layernorm", "rmsnorm", "swiglu",
         "attention", "flash_attention", "flash_attention_v2",
         "add", "relu", "gelu", "silu",
         "conv2d",
@@ -228,6 +231,7 @@ class TargetSpec:
     required_caps: tuple = ()
 
     # 已知硬件 + 已知 DSL (允许 Router 的 _DSL_CAPABILITY 之外的值, 只做 warning)
+    # 2026-12-08：`Router` 已退役 ⇒ 这条宽容分支**没有活读者**了（只被 Router 调用过）。
     _KNOWN_HARDWARE = frozenset({
         "nvidia_gpu", "mock_gpu",
         "ascend", "npu",
@@ -313,6 +317,24 @@ class ConstraintSpec:
     # None keeps legacy behavior. New formal entry points require a trusted profile.
     correctness_profile: Optional[str] = None
     reference_contract: Optional[Any] = None
+    #: 框架验收判据（可选，闭合子键见 `task_declaration.FRAMEWORK_ACCEPT_KEYS`）。声明了 ⇒
+    #: 冻结进契约 hash，`accept` 的运行时参数必须与它一致（否则拒判）；None = 未声明
+    #: （`accept` 沿用运行时参数，向后兼容）。与 `tolerance` 不同：它是纯声明的判据，进 hash。
+    framework_accept: Optional[dict] = None
+    _frozen_tolerance: Optional[tuple[Precision, dict]] = field(
+        default=None, init=False, repr=False, compare=False)
+
+    def bind_frozen_tolerance(self, frozen: dict) -> None:
+        """Bind the prepared run's L2 tolerance as runtime metadata."""
+        self._frozen_tolerance = (self.precision, dict(frozen))
+
+    @property
+    def frozen_tolerance(self) -> Optional[dict]:
+        bound = self._frozen_tolerance
+        # A correctness-suite case can change the precision of its task copy.
+        if bound is not None and bound[0] == self.precision:
+            return dict(bound[1])
+        return None
 
     def validate(self) -> list[str]:
         errors = []
@@ -326,6 +348,13 @@ class ConstraintSpec:
                 as_reference(self.reference_contract)
             except (ValueError, TypeError) as exc:
                 errors.append(f"constraints.reference_contract: {exc}")
+        if self.framework_accept is not None:
+            # 复用声明层那一份闭合词表校验，免得任务侧与声明侧漂成两个词表。
+            from .task_declaration import DeclarationError, _framework_accept
+            try:
+                _framework_accept(self.framework_accept)
+            except DeclarationError as exc:
+                errors.append(f"constraints.framework_accept: {exc.detail}")
         if self.correctness_suite is not None:
             try:
                 as_suite(self.correctness_suite)
@@ -461,6 +490,8 @@ class TaskSchema:
         if self.constraints.reference_contract is not None:
             from ..decide.reference_contract import as_reference
             constraints_dict["reference_contract"] = as_reference(self.constraints.reference_contract).content_dict()
+        if self.constraints.framework_accept is not None:
+            constraints_dict["framework_accept"] = dict(self.constraints.framework_accept)
         source_dict = {
             "framework": self.source.framework,
             "kernel_type": self.source.kernel_type,
@@ -642,7 +673,7 @@ class UnifiedSketch:
     _KNOWN_ALGORITHMS = frozenset({
         "tiled_gemm", "tiled_matmul", "gemm", "matmul",
         "online_softmax", "softmax",
-        "layernorm", "rmsnorm",
+        "layernorm", "rmsnorm", "swiglu",
         "flash_attention_v1", "flash_attention_v2", "flash_attention",
         "elementwise",
     })
@@ -721,7 +752,7 @@ class KernelArtifact:
     compile_info: dict = field(default_factory=dict)  # 编译元信息 (Triton: num_warps, registers, etc.)
     iteration_history: list = field(default_factory=list)  # 血缘: 每轮 {round, action, all_passed, gflops}
     #: 本次运行的环境指纹 (`environment.fingerprint_of` 的产物)。它以前只在
-    #: `conductor` 里被 `print` 一次就丢掉 (doc 49 §3.5 第 1 处), 于是「环境漂移自检」
+    #: 旧内层循环里被 `print` 一次就丢掉 (doc 49 §3.5 第 1 处), 于是「环境漂移自检」
     #: 这句注释描述的是一个不存在的机制。落盘的读者是**下一次运行**: 没有它, 下一次
     #: 就无从比较。
     environment_fingerprint: dict = field(default_factory=dict)
@@ -737,14 +768,14 @@ class KernelArtifact:
     resume_status: Optional[dict] = None
     #: 两次独立重测确认记录 (`confirm.ConfirmRecord` 兼容形态: 有
     #: ok/speedup/validity/independent 属性即可)。
-    #: WHY (spine-review P2-10): `conductor._save_to_db` 用
+    #: WHY (spine-review P2-10): 旧内层循环的入库写入点用
     #: `getattr(artifact, "remeasure", None)` 读它, 但字段从未声明 →
     #: 生产路径无人写入 → 要求两次确认时入库率 100% 归零。
     #: 声明字段让「没有重测」与「有重测但没过」成为可写、可查的数据。
     #: ⚠️ 今天两次确认是**不变量**（设计 §3.5, 见 CHECKLOG I79）: `all_passed` 的产物
     #: 一定会被写进这个字段, 所以「字段在、值恒 None」这一档不再可能。
     remeasure: Optional[Any] = None
-    saved_dir: str = ""                # ArtifactStore.save 落盘目录 (由 Conductor 赋值, 便于引用)
+    saved_dir: str = ""                # ArtifactStore.save 落盘目录 (由编排层赋值, 便于引用)
     created_at: float = field(default_factory=time.time)
 
     @property

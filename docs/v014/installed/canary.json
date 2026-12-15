@@ -1,0 +1,142 @@
+{
+  "soft2": {
+    "tools": [
+      "mcp__operator__operator_prepare",
+      "mcp__operator__operator_context",
+      "mcp__operator__operator_verify",
+      "mcp__operator__operator_verify"
+    ],
+    "steps": 5,
+    "checks": [
+      {
+        "levels": {
+          "L1": true,
+          "L2": true,
+          "L3": false
+        },
+        "validity": "uninformative",
+        "source_hash": "bec14f23c0d2497dbb510c2f622be543083348fa1fb9b2e071335ecd37680f9c",
+        "environment": {
+          "backend": "SSHExecutor@h20(nvidia)",
+          "compute_capability": "9.0",
+          "device": "cuda",
+          "name": "NVIDIA H20",
+          "torch_version": "2.14.0+cu130",
+          "triton_version": "3.8.0"
+        }
+      },
+      {
+        "levels": {
+          "L1": true,
+          "L2": true,
+          "L3": false
+        },
+        "validity": "uninformative",
+        "source_hash": "bec14f23c0d2497dbb510c2f622be543083348fa1fb9b2e071335ecd37680f9c",
+        "environment": {
+          "backend": "SSHExecutor@h20(nvidia)",
+          "compute_capability": "9.0",
+          "device": "cuda",
+          "name": "NVIDIA H20",
+          "torch_version": "2.14.0+cu130",
+          "triton_version": "3.8.0"
+        }
+      }
+    ]
+  },
+  "swiglu": {
+    "tools": [
+      "mcp__operator__swiglu_prepare",
+      "mcp__operator__swiglu_verify",
+      "mcp__operator__swiglu_final"
+    ],
+    "steps": 4
+  },
+  "conv": {
+    "case_id": "conv1d-backward-dx",
+    "verdict": "reproduced",
+    "reason_code": "ok",
+    "reasons": [
+      "缺陷版 1 个目标用例每轮均为 gate_failure；对照 1 个通过；修复版 2 个用例每轮全过",
+      "各版本重复 2 轮结论一致；每轮比较记录的 impl/reference 哈希与绑定清单一致"
+    ],
+    "runs": [
+      {
+        "version": "defect",
+        "env": {
+          "python": "3.12.14",
+          "torch": "2.11.0+cu130",
+          "triton": "3.6.0",
+          "numpy": "2.4.6",
+          "cuda_device": {
+            "index": 0,
+            "name": "NVIDIA H20",
+            "uuid": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+            "runtime": "13.0"
+          }
+        },
+        "outcomes": [
+          "passed",
+          "failed"
+        ]
+      },
+      {
+        "version": "defect",
+        "env": {
+          "python": "3.12.14",
+          "torch": "2.11.0+cu130",
+          "triton": "3.6.0",
+          "numpy": "2.4.6",
+          "cuda_device": {
+            "index": 0,
+            "name": "NVIDIA H20",
+            "uuid": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+            "runtime": "13.0"
+          }
+        },
+        "outcomes": [
+          "passed",
+          "failed"
+        ]
+      },
+      {
+        "version": "fix",
+        "env": {
+          "python": "3.12.14",
+          "torch": "2.11.0+cu130",
+          "triton": "3.6.0",
+          "numpy": "2.4.6",
+          "cuda_device": {
+            "index": 0,
+            "name": "NVIDIA H20",
+            "uuid": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+            "runtime": "13.0"
+          }
+        },
+        "outcomes": [
+          "passed",
+          "passed"
+        ]
+      },
+      {
+        "version": "fix",
+        "env": {
+          "python": "3.12.14",
+          "torch": "2.11.0+cu130",
+          "triton": "3.6.0",
+          "numpy": "2.4.6",
+          "cuda_device": {
+            "index": 0,
+            "name": "NVIDIA H20",
+            "uuid": "13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+            "runtime": "13.0"
+          }
+        },
+        "outcomes": [
+          "passed",
+          "passed"
+        ]
+      }
+    ]
+  }
+}

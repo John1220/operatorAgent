@@ -1,0 +1,180 @@
+{
+  "results": {
+    "1": {
+      "calls": [
+        {
+          "request": {
+            "model": "DeepSeek-V4.1-Flash-1017-Event",
+            "effort": "low",
+            "limit": 32768,
+            "bound": 37777
+          },
+          "usage": {
+            "charged": 9727,
+            "confirmed": true,
+            "steps": [
+              {
+                "inputTokens": 1157,
+                "outputTokens": 8570,
+                "totalTokens": 9727
+              }
+            ]
+          }
+        }
+      ],
+      "run_tokens": 9727,
+      "including_setup": 9727,
+      "candidate": 5.59,
+      "eager": 4.52,
+      "compiled": 4.54,
+      "speedup": {
+        "eager": 0.8085867620751341,
+        "torch_compile": 0.8121645796064401
+      }
+    },
+    "8": {
+      "calls": [
+        {
+          "request": {
+            "model": "DeepSeek-V4.1-Flash-1017-Event",
+            "effort": "low",
+            "limit": 32768,
+            "bound": 37757
+          },
+          "usage": {
+            "charged": 9652,
+            "confirmed": true,
+            "steps": [
+              {
+                "inputTokens": 1153,
+                "outputTokens": 8499,
+                "totalTokens": 9652
+              }
+            ]
+          }
+        }
+      ],
+      "run_tokens": 9652,
+      "including_setup": 18986,
+      "candidate": 13.9,
+      "eager": 11.8,
+      "compiled": 11.7,
+      "speedup": {
+        "eager": 0.8489208633093526,
+        "torch_compile": 0.8417266187050358
+      }
+    },
+    "19": {
+      "calls": [
+        {
+          "request": {
+            "model": "DeepSeek-V4.1-Flash-1017-Event",
+            "effort": "low",
+            "limit": 32768,
+            "bound": 37589
+          },
+          "usage": {
+            "charged": 4341,
+            "confirmed": true,
+            "steps": [
+              {
+                "inputTokens": 729,
+                "outputTokens": 3228,
+                "totalTokens": 4341,
+                "cacheReadTokens": 384
+              }
+            ]
+          }
+        }
+      ],
+      "run_tokens": 4341,
+      "including_setup": 4341,
+      "candidate": 3.63,
+      "eager": 3.56,
+      "compiled": 3.55,
+      "speedup": {
+        "eager": 0.9807162534435262,
+        "torch_compile": 0.977961432506887
+      }
+    },
+    "24": {
+      "calls": [
+        {
+          "request": {
+            "model": "DeepSeek-V4.1-Flash-1017-Event",
+            "effort": "low",
+            "limit": 32768,
+            "bound": 37578
+          },
+          "usage": {
+            "charged": 16381,
+            "confirmed": true,
+            "steps": [
+              {
+                "inputTokens": 1088,
+                "outputTokens": 15293,
+                "totalTokens": 16381
+              }
+            ]
+          }
+        }
+      ],
+      "run_tokens": 16381,
+      "including_setup": 25676,
+      "candidate": 5.66,
+      "eager": 7.76,
+      "compiled": 5.91,
+      "speedup": {
+        "eager": 1.3710247349823321,
+        "torch_compile": 1.0441696113074206
+      }
+    },
+    "23": {
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 32768,
+        "bound": 37592
+      },
+      "usage": {
+        "charged": 33856,
+        "confirmed": true,
+        "steps": [
+          {
+            "inputTokens": 1088,
+            "outputTokens": 32768,
+            "totalTokens": 33856
+          }
+        ]
+      },
+      "status": "output_limit",
+      "run_tokens": 33856,
+      "including_setup": 33856
+    },
+    "23-supplement": {
+      "request": {
+        "model": "DeepSeek-V4.1-Flash-1017-Event",
+        "effort": "low",
+        "limit": 11000,
+        "bound": 15893
+      },
+      "usage": {
+        "charged": 4757,
+        "confirmed": true,
+        "steps": [
+          {
+            "inputTokens": 1106,
+            "outputTokens": 3651,
+            "totalTokens": 4757
+          }
+        ]
+      },
+      "status": "passed",
+      "run_tokens": 4757,
+      "including_setup": 4757
+    }
+  },
+  "formal_tokens": 73957,
+  "including_setup_and_supplement": 97343,
+  "remaining": 102657
+}

@@ -30,7 +30,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from operator_agent.app._harness_controls import enable_for_harness
+from operator_agent.core._harness_controls import enable_for_harness
 enable_for_harness()
 os.environ.setdefault("OPERATOR_AGENT_KERNEL_DB", "off")
 os.environ.setdefault("OPERATOR_AGENT_FAILURE_DB", "off")
@@ -39,7 +39,7 @@ os.environ.setdefault("OPERATOR_AGENT_LOG_KEEP", "100")
 import numpy as np  # noqa: E402
 import yaml  # noqa: E402  (本地依赖, 只为读 config.yaml; 仓内只有 example)
 
-from operator_agent import Conductor, LLMClient, RemoteExecutor  # noqa: E402
+from operator_agent.execute.llm_client import LLMClient  # noqa: E402
 from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec,  # noqa: E402
                                     TaskSchema, TaskComplexity, TaskType, TargetSpec)
 
@@ -57,6 +57,7 @@ def _llm_from_config():
                      temperature=llm_cfg.get("temperature", 0.3),
                      max_tokens=llm_cfg.get("max_tokens", 4096),
                      timeout=llm_cfg.get("timeout", 120))
+from benchmarks._retired import LegacyInnerLoopRetired
 
 
 def main() -> int:
@@ -85,63 +86,12 @@ def main() -> int:
     inputs = {"A": rng.standard_normal((4096, 4096)).astype(np.float32),
               "B": rng.standard_normal((4096, 4096)).astype(np.float32)}
 
-    conductor = Conductor(backend=RemoteExecutor(mode="ssh"), llm=llm,
-                          max_optimize_rounds=args.rounds)
-    t1 = time.monotonic()
-    art = conductor.execute(task, inputs, target_gflops=0.0)
-    wall = time.monotonic() - t1
-
-    meta = art.metadata or {}
-    hist = art.iteration_history
-    rounds = [{
-        "round": h.get("round", i + 1),
-        "action": h.get("action"),
-        "candidates": h.get("generation_candidates"),
-        "levels": h.get("levels_passed"),
-        "gflops": h.get("gflops"),
-        "l2_runs": h.get("real_l2_runs"),
-    } for i, h in enumerate(hist)]
-    # llm_cost: result.json 落在**顶层** (ArtifactStore 把 metadata.llm_cost 提升),
-    # 进程内则在 artifact.metadata —— 两个口径都看; 分解的键形 (扁平/嵌套) 不猜,
-    # 原样进 RESULT, 判据只用「有量」这种结构事实。
-    cost = (getattr(art, "metadata", None) or {}).get("llm_cost") or {}
-    if not cost:
-        top = getattr(art, "llm_cost", None)
-        cost = top if isinstance(top, dict) else {}
-    any_level = lambda lv: any(lv in (r["levels"] or {}) for r in rounds)
-    deepest = ("L3" if any_level("L3") else "L2" if any_level("L2")
-               else "L1" if any_level("L1") else "无")
-    out = {"wall_s": round(wall, 1), "preflight_s": preflight_s,
-           "stop": meta.get("stop"), "llm_cost": cost, "rounds": rounds}
-    print("RESULT " + json.dumps(out, ensure_ascii=False, default=str), flush=True)
-
-    def _calls(*tags):
-        # 兼容两种分解形状: {tag: {...}} 或 {by_caller: {tag: {...}}}
-        by_caller = cost.get("by_caller") if isinstance(cost.get("by_caller"), dict) else cost
-        return sum((by_caller.get(t) or {}).get("calls", 0) for t in tags)
-
-    total_calls = cost.get("total_calls") or sum(
-        (v or {}).get("calls", 0) for v in
-        (cost.get("by_caller") or cost).values() if isinstance(v, dict))
-
-    checks = {
-        "C1 端点预检通过": bool(pong.strip()),
-        "C2 生成侧有 LLM 花费 (Designer/Coder/Planner)": total_calls >= 1,
-        "C3 CoderPipeline 走了 (candidates>=1)": any(
-            isinstance(r["candidates"], int) and r["candidates"] >= 1 for r in rounds),
-        "C4 L1 有判定 (真机编译)": any_level("L1"),
-        "C5 L2 有判定": any_level("L2"),
-        "C6 L3 有判定": any_level("L3"),
-        "C7 llm_cost 按 caller_tag 落盘": isinstance(cost, dict) and len(cost) >= 2,
-    }
-    for k, v in checks.items():
-        print(f"  {'✓' if v else '✗'} {k}", flush=True)
-    print(f"  (读数) 走到的最深层级: {deepest or '无'}; stop={meta.get('stop')}; "
-          f"LLM 各环节: {json.dumps({t: (cost.get(t) or {}).get('calls', 0) for t in ('Designer', 'Planner', 'Coder', 'Fixer', 'Search')}, ensure_ascii=False)}",
-          flush=True)
-    ok = all(checks.values())
-    print(f"VERDICT {'PASS' if ok else 'FAIL'}", flush=True)
-    return 0 if ok else 1
+    # 2026-12-08：旧内层循环退役 —— 这里原来是一句 `Conductor(...)` 加
+    # `conductor.execute(...)`。主循环（生成 / 多轮 / 修复 / 决赛选择）**没有**替代
+    # 实现：host 路径是产品面的替代，但它不是这个驱动能直接复用的编排层。于是显式
+    # 停下，而不是静默换一条路 —— 一个真机 harness 在无人察觉的情况下换了实验对象，
+    # 比当场停下更坏。见 benchmarks/_retired.py。
+    raise LegacyInnerLoopRetired("llm_e2e_h20")
 
 
 if __name__ == "__main__":

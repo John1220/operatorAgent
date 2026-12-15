@@ -1,0 +1,209 @@
+{
+  "observations": {
+    "address": {
+      "total": 12,
+      "failed": 1,
+      "examples": [
+        {
+          "case": "auto-cols32-rows8-fp16-random-strided",
+          "max_error": 0.33821868896484375,
+          "matched_ratio": 0.00390625,
+          "first_bad_index": 0,
+          "bad_elements": 255,
+          "compared_elements": 256
+        }
+      ],
+      "controls": [
+        "auto-cols1-rows8-fp16-random-contiguous",
+        "auto-cols31-rows8-fp16-random-contiguous",
+        "auto-cols32-rows1-fp16-random-contiguous",
+        "auto-cols32-rows7-fp16-random-contiguous"
+      ]
+    },
+    "padding": {
+      "total": 12,
+      "failed": 11,
+      "examples": [
+        {
+          "case": "auto-cols1-rows8-fp16-random-contiguous",
+          "max_error": 0.9988174438476562,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 8,
+          "compared_elements": 8
+        },
+        {
+          "case": "auto-cols31-rows8-fp16-random-contiguous",
+          "max_error": 0.17584228515625,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 248,
+          "compared_elements": 248
+        },
+        {
+          "case": "auto-cols32-rows1-fp16-random-contiguous",
+          "max_error": 0.106292724609375,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 32,
+          "compared_elements": 32
+        },
+        {
+          "case": "auto-cols32-rows7-fp16-random-contiguous",
+          "max_error": 0.1651611328125,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 224,
+          "compared_elements": 224
+        },
+        {
+          "case": "auto-cols32-rows8-fp16-constant-contiguous",
+          "max_error": 0.01639556884765625,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 256,
+          "compared_elements": 256
+        },
+        {
+          "case": "auto-cols32-rows8-fp16-random-contiguous",
+          "max_error": 0.1651611328125,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 256,
+          "compared_elements": 256
+        },
+        {
+          "case": "auto-cols32-rows8-fp16-random-strided",
+          "max_error": 0.1651611328125,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 256,
+          "compared_elements": 256
+        },
+        {
+          "case": "auto-cols32-rows8-fp16-small-contiguous",
+          "max_error": 0.0234375,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 256,
+          "compared_elements": 256
+        }
+      ],
+      "controls": [
+        "auto-cols32-rows8-fp16-large-contiguous"
+      ]
+    },
+    "scale": {
+      "total": 12,
+      "failed": 1,
+      "examples": [
+        {
+          "case": "auto-cols32-rows8-fp16-random-strided",
+          "max_error": 0.382568359375,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 256,
+          "compared_elements": 256
+        }
+      ],
+      "controls": [
+        "auto-cols1-rows8-fp16-random-contiguous",
+        "auto-cols31-rows8-fp16-random-contiguous",
+        "auto-cols32-rows1-fp16-random-contiguous",
+        "auto-cols32-rows7-fp16-random-contiguous"
+      ]
+    },
+    "family": {
+      "total": 12,
+      "failed": 2,
+      "examples": [
+        {
+          "case": "auto-cols31-rows8-fp16-random-contiguous",
+          "max_error": 0.0609130859375,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 248,
+          "compared_elements": 248
+        },
+        {
+          "case": "auto-cols33-rows8-fp16-random-contiguous",
+          "max_error": 0.21649169921875,
+          "matched_ratio": 0.0,
+          "first_bad_index": 0,
+          "bad_elements": 264,
+          "compared_elements": 264
+        }
+      ],
+      "controls": [
+        "auto-cols1-rows8-fp16-random-contiguous",
+        "auto-cols32-rows1-fp16-random-contiguous",
+        "auto-cols32-rows7-fp16-random-contiguous",
+        "auto-cols32-rows8-fp16-constant-contiguous"
+      ]
+    },
+    "cross": {
+      "total": 12,
+      "failed": 1,
+      "examples": [
+        {
+          "case": "auto-cols32-rows8-fp16-random-strided",
+          "max_error": 2.904296875,
+          "matched_ratio": 0.4453125,
+          "first_bad_index": 1,
+          "bad_elements": 142,
+          "compared_elements": 256
+        }
+      ],
+      "controls": [
+        "auto-cols1-rows8-fp16-random-contiguous",
+        "auto-cols31-rows8-fp16-random-contiguous",
+        "auto-cols32-rows1-fp16-random-contiguous",
+        "auto-cols32-rows7-fp16-random-contiguous"
+      ]
+    }
+  },
+  "answers": {
+    "dev/fixed/0/0/address/model": "[[\"step = 1\",\"step = X.stride(1)\"]]",
+    "dev/fixed/0/0/padding/model": "[[\"z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\",\"z = tl.load(src + row * pitch + col * step, mask=valid, other=-float(\\\"inf\\\")).to(tl.float32)\"]]",
+    "dev/fixed/0/1/address/model": "[[\"    step = 1\\n    gain = 1.0\",\"    step = X.stride(1)\\n    gain = 1.0\"]]",
+    "dev/fixed/0/1/padding/model": "[[\"other=0.0\",\"other=-float(\\\"inf\\\")\"]]",
+    "dev/independent/1/review": "{\"repair\":\"Use the reported failures and passing controls to locate the first incorrect output and trace it to the smallest faulty condition. Check indexing, bounds, masks, strides, dtype handling, and accumulation order; then make a focused edit that explains every observed failure without altering correct behavior. Prefer one narrow correction over broad rewrites, and re-check both failing patterns and passing controls before stopping.\",\"review\":\"Review each proposed fix against all observed failures and passing controls. Classify the root cause, reject edits that fit only one example or change unrelated behavior, and require the smallest change that explains the failure set while preserving controls.\",\"examples\":2,\"controls\":1}",
+    "dev/inherited/1/review": "{\"repair\":\"Classify the failure from the evidence before editing: boundary/mask error, index/offset error, or accumulation/dtype error. Inspect the earliest incorrect index or mask, then make the smallest edit that fixes the shared cause across observed variants. Preserve passing behavior and re-check boundary-adjacent and offset-heavy cases before finishing.\",\"review\":\"Compare failure signatures across cases to find a transferable cause rather than a one-off fix. Confirm the edit corrects the earliest wrong index or mask and does not regress passing controls or boundary-adjacent behavior.\",\"examples\":3,\"controls\":1}",
+    "dev/inherited/1/0/address/model": "[[\"    step = 1\\n    gain = 1.0\\n    return step, gain\",\"    step = X.stride(1)\\n    gain = 1.0\\n    return step, gain\"]]",
+    "dev/independent/1/0/address/model": "[[\"def _parameters(X):\\n    step = 1\\n    gain = 1.0\\n    return step, gain\",\"def _parameters(X):\\n    step = X.stride(-1)\\n    gain = 1.0\\n    return step, gain\"]]",
+    "dev/independent/1/0/padding/model": "[[\"other=0.0\",\"other=-float('inf')\"]]",
+    "dev/inherited/1/0/padding/model": "[[\"mask=valid, other=0.0).to(tl.float32)\",\"mask=valid, other=-float(\\\"inf\\\")).to(tl.float32)\"]]",
+    "dev/independent/1/1/address/model": "[[\"step = 1\",\"step = X.stride(1)\"]]",
+    "dev/inherited/1/1/address/model": "[[\"    step = 1\\n    gain = 1.0\\n    return step, gain\",\"    step = X.stride(1)\\n    gain = 1.0\\n    return step, gain\"]]",
+    "dev/inherited/1/1/padding/model": "[[\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\",\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    z = tl.where(valid, z, -float(\\\"inf\\\"))\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    weights = tl.where(valid, weights, 0.0)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\"]]",
+    "dev/independent/1/1/padding/model": "[[\"other=0.0\",\"other=float(\\\"-inf\\\")\"]]",
+    "dev/inherited/2/review": "{\"repair\":\"Use failing and passing observations to locate the first divergent output and trace it to indexing, strides, masking, padding, or dtype/layout assumptions. Make the smallest general correction that addresses the underlying cause, not a case-specific constant. Preserve passing behavior, validate boundary and empty-region handling, and stop once failing cases improve without new mismatches.\",\"review\":\"Check that the edit fixes a transferable cause rather than a symptom. Confirm representative failures improve and passing controls still match, and reject fixes that add special cases, hide errors, or inflate repair cost.\",\"examples\":3,\"controls\":1}",
+    "dev/independent/2/review": "{\"repair\":\"Use the failure evidence to isolate the first incorrect element and determine whether the cause is offset/index arithmetic, boundary masking, or dtype/accumulation behavior. Compare expected and actual values at and around that mismatch, then apply the smallest local correction to the underlying logic. Keep valid paths unchanged and check the corrected path on both aligned and unaligned extents. Do not special-case observed inputs.\",\"review\":\"Classify each failure by root cause rather than by case. Verify the edit fixes the first mismatch without regressing passing cases, and confirm the same cause explains all remaining failures. Favor general boundary and indexing fixes over input-specific exceptions.\",\"examples\":2,\"controls\":1}",
+    "dev/independent/2/0/address/model": "[[\"step = 1\",\"step = X.stride(-1)\"]]",
+    "dev/inherited/2/0/address/model": "[[\"step = 1\",\"step = X.stride(1)\"]]",
+    "dev/inherited/2/0/padding/model": "[[\"z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\",\"z = tl.load(src + row * pitch + col * step, mask=valid, other=float('-inf')).to(tl.float32)\"]]",
+    "dev/independent/2/0/padding/model": "[[\"other=0.0\",\"other=-float(\\\"inf\\\")\"]]",
+    "dev/inherited/2/1/address/model": "[[\"    step = 1\",\"    step = X.stride(1)\"]]",
+    "dev/independent/2/1/address/model": "[[\"step = 1\", \"step = X.stride(1)\"]]",
+    "dev/independent/2/1/padding/model": "[[\"other=0.0\",\"other=-float(\\\"inf\\\")\"]]",
+    "dev/inherited/2/1/padding/model": "[[\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\",\"    z = tl.load(src + row * pitch + col * step, mask=valid, other=-float('inf')).to(tl.float32)\\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\\n    weights = tl.where(valid, weights, 0.0)\\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)\"]]",
+    "test/fixed/0/0/scale/model": "[[\"    gain = X.stride(1)\",\"    gain = 1.0\"]]",
+    "test/independent/0/0/scale/model": "[[\"gain = X.stride(1)\",\"gain = 1.0\"]]",
+    "test/inherited/0/0/scale/model": "[[\"gain = X.stride(1)\", \"gain = 1.0\"]]",
+    "test/independent/0/0/family/model": "[[\"shifted = tl.where(mask, data - center[:, None], 0.0)\",\"shifted = tl.where(mask, data - center[:, None], -float(\\\"inf\\\"))\"]]",
+    "test/inherited/0/0/family/model": "[[\"shifted = tl.where(mask, data - center[:, None], 0.0)\",\"shifted = tl.where(mask, data - center[:, None], -float(\\\"inf\\\"))\"]]",
+    "test/fixed/0/0/family/model": "[[\"shifted = tl.where(mask, data - center[:, None], 0.0)\",\"shifted = tl.where(mask, data - center[:, None], -float(\\\"inf\\\"))\"]]",
+    "test/inherited/0/0/cross/model": "[[\"def _pointwise(x, y, count, width, row_pitch, TILE: tl.constexpr):\",\"def _pointwise(x, y, count, width, row_pitch, col_pitch, TILE: tl.constexpr):\"],[\"    value = tl.load(x + r * row_pitch + c, live, other=0.).to(tl.float32)\",\"    value = tl.load(x + r * row_pitch + c * col_pitch, live, other=0.).to(tl.float32)\"],[\"    _pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), TILE=128)\",\"    _pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "test/fixed/0/0/cross/model": "[[\"def _pointwise(x, y, count, width, row_pitch, TILE: tl.constexpr):\",\"def _pointwise(x, y, count, width, row_pitch, col_pitch, TILE: tl.constexpr):\"],[\"value = tl.load(x + r * row_pitch + c, live, other=0.).to(tl.float32)\",\"value = tl.load(x + r * row_pitch + c * col_pitch, live, other=0.).to(tl.float32)\"],[\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), TILE=128)\",\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "test/independent/0/0/cross/model": "[[\"def _pointwise(x, y, count, width, row_pitch, TILE: tl.constexpr):\",\"def _pointwise(x, y, count, width, row_pitch, col_pitch, TILE: tl.constexpr):\"],[\"value = tl.load(x + r * row_pitch + c, live, other=0.).to(tl.float32)\",\"value = tl.load(x + r * row_pitch + c * col_pitch, live, other=0.).to(tl.float32)\"],[\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), TILE=128)\",\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "test/inherited/0/1/scale/model": "[[\"gain = X.stride(1)\",\"gain = 1.0\"]]",
+    "test/independent/0/1/scale/model": "[[\"    gain = X.stride(1)\\n    return step, gain\",\"    gain = 1.0\\n    return step, gain\"]]",
+    "test/fixed/0/1/scale/model": "[[\"    gain = X.stride(1)\\n    return step, gain\", \"    gain = 1.0\\n    return step, gain\"]]",
+    "test/fixed/0/1/family/model": "[[\"    mass = tl.exp(shifted)\\n\",\"    mass = tl.where(mask, tl.exp(shifted), 0.0)\\n\"]]",
+    "test/inherited/0/1/family/model": "[[\"shifted = tl.where(mask, data - center[:, None], 0.0)\",\"shifted = tl.where(mask, data - center[:, None], -float(\\\"inf\\\"))\"]]",
+    "test/independent/0/1/family/model": "[[\"shifted = tl.where(mask, data - center[:, None], 0.0)\", \"shifted = tl.where(mask, data - center[:, None], -float(\\\"inf\\\"))\"]]",
+    "test/independent/0/1/cross/model": "[[\"def _pointwise(x, y, count, width, row_pitch, TILE: tl.constexpr):\",\"def _pointwise(x, y, count, width, row_pitch, col_pitch, TILE: tl.constexpr):\"],[\"value = tl.load(x + r * row_pitch + c, live, other=0.).to(tl.float32)\",\"value = tl.load(x + r * row_pitch + c * col_pitch, live, other=0.).to(tl.float32)\"],[\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), TILE=128)\",\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "test/fixed/0/1/cross/model": "[[\"def _pointwise(x, y, count, width, row_pitch, TILE: tl.constexpr):\",\"def _pointwise(x, y, count, width, row_pitch, col_pitch, TILE: tl.constexpr):\"],[\"value = tl.load(x + r * row_pitch + c, live, other=0.).to(tl.float32)\",\"value = tl.load(x + r * row_pitch + c * col_pitch, live, other=0.).to(tl.float32)\"],[\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), TILE=128)\",\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "test/inherited/0/1/cross/model": "[[\"def _pointwise(x, y, count, width, row_pitch, TILE: tl.constexpr):\",\"def _pointwise(x, y, count, width, row_pitch, col_pitch, TILE: tl.constexpr):\"],[\"value = tl.load(x + r * row_pitch + c, live, other=0.).to(tl.float32)\",\"value = tl.load(x + r * row_pitch + c * col_pitch, live, other=0.).to(tl.float32)\"],[\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), TILE=128)\",\"_pointwise[(triton.cdiv(m * n, 128),)](X, out, m * n, n, X.stride(0), X.stride(1), TILE=128)\"]]"
+  }
+}

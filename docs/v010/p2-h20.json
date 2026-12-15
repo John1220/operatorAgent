@@ -1,0 +1,240 @@
+{
+  "date": "2026-12-12",
+  "hardware": "H20",
+  "nsys": "NVIDIA Nsight Systems version 2025.3.2.367-253236224375v0",
+  "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+  "ranges": [
+    {
+      "attribution": "matched",
+      "cpu_ns": 224902676,
+      "gpu_union_ns": 6626367,
+      "kernel_count": 0,
+      "kernels": [],
+      "memcpy_bytes": 67108864,
+      "memcpy_count": 2,
+      "memset_count": null,
+      "range": "input_prepare",
+      "sync_count": 2,
+      "sync_offsets_ns": [
+        221250274,
+        224841199
+      ]
+    },
+    {
+      "attribution": "matched",
+      "cpu_ns": 26676355,
+      "gpu_union_ns": 1856,
+      "kernel_count": 2,
+      "kernels": [
+        "vectorized_elementwise_kernel",
+        "vectorized_elementwise_kernel"
+      ],
+      "memcpy_bytes": 0,
+      "memcpy_count": 0,
+      "memset_count": null,
+      "range": "decoy",
+      "sync_count": 1,
+      "sync_offsets_ns": [
+        26628536
+      ]
+    },
+    {
+      "attribution": "matched",
+      "cpu_ns": 1355154,
+      "gpu_union_ns": 1026533,
+      "kernel_count": 1,
+      "kernels": [
+        "_matmul_kernel"
+      ],
+      "memcpy_bytes": 0,
+      "memcpy_count": 0,
+      "memset_count": null,
+      "range": "candidate",
+      "sync_count": 1,
+      "sync_offsets_ns": [
+        329348
+      ]
+    },
+    {
+      "attribution": "matched",
+      "cpu_ns": 67116,
+      "gpu_union_ns": 1088,
+      "kernel_count": 1,
+      "kernels": [
+        "vectorized_elementwise_kernel"
+      ],
+      "memcpy_bytes": 0,
+      "memcpy_count": 0,
+      "memset_count": null,
+      "range": "decoy",
+      "sync_count": 1,
+      "sync_offsets_ns": [
+        60636
+      ]
+    }
+  ],
+  "capture_s": 31.81576108932495,
+  "report_sha256": "9b266981fc75b1849c0ea4f05fb9c4af232393a28f365f581f225a514ea95fbe",
+  "sqlite_sha256": "012bc8dfec963a1994fde399174170f56bfde3b2ac302bf92bce6c38487882ae",
+  "verification": [
+    [
+      {
+        "L1": true,
+        "L2": true,
+        "L3": true
+      },
+      1.032384,
+      "valid",
+      1.0049
+    ],
+    [
+      {
+        "L1": true,
+        "L2": true,
+        "L3": true
+      },
+      1.0304,
+      "valid",
+      1.0042
+    ]
+  ],
+  "tools": [
+    "operator_resume",
+    "operator_profile",
+    "profile_detail",
+    "optimize",
+    "operator_verify",
+    "operator_resume"
+  ],
+  "replay": [
+    {
+      "range": "candidate",
+      "cpu_ns": 213894,
+      "sync_count": 0,
+      "sync_offsets_ns": [],
+      "kernel_count": 1,
+      "memcpy_count": 0,
+      "memset_count": 0,
+      "kernels": [
+        "_probe_attention"
+      ],
+      "memcpy_bytes": 0,
+      "memset_bytes": 0,
+      "gpu_union_ns": 26688,
+      "attribution": "matched"
+    },
+    {
+      "range": "dy_copy",
+      "cpu_ns": 146292,
+      "sync_count": 1,
+      "sync_offsets_ns": [
+        140788
+      ],
+      "kernel_count": 1,
+      "memcpy_count": 0,
+      "memset_count": 0,
+      "kernels": [
+        "elementwise_kernel"
+      ],
+      "memcpy_bytes": 0,
+      "memset_bytes": 0,
+      "gpu_union_ns": 1408,
+      "attribution": "matched"
+    }
+  ],
+  "defect": {
+    "ranges": [
+      {
+        "range": "dy_copy",
+        "cpu_ns": 26556,
+        "sync_count": 0,
+        "sync_offsets_ns": [],
+        "kernel_count": 1,
+        "memcpy_count": 0,
+        "memset_count": null,
+        "kernels": [
+          "elementwise_kernel"
+        ],
+        "memcpy_bytes": 0,
+        "gpu_union_ns": 1216,
+        "attribution": "matched"
+      },
+      {
+        "range": "candidate",
+        "cpu_ns": 168118,
+        "sync_count": 0,
+        "sync_offsets_ns": [],
+        "kernel_count": 2,
+        "memcpy_count": 0,
+        "memset_count": null,
+        "kernels": [
+          "causal_conv1d_bwd_kernel",
+          "reduce_kernel"
+        ],
+        "memcpy_bytes": 0,
+        "gpu_union_ns": 4256,
+        "attribution": "matched"
+      }
+    ],
+    "median_ms": [
+      0.0180479995906353,
+      0.1998720020055771,
+      0.21824000030755997
+    ],
+    "n_bad": [
+      0,
+      0
+    ],
+    "kernel_ns": [
+      [
+        "causal_conv1d_bwd_kernel",
+        2400
+      ],
+      [
+        "reduce_kernel",
+        1856
+      ]
+    ],
+    "sqlite_sha256": "2ed8b761dd2d52673259da4412535d28e44f707a8812a74effa111e3bbeb4e4c"
+  },
+  "fix": {
+    "ranges": [
+      {
+        "range": "candidate",
+        "cpu_ns": 176844,
+        "sync_count": 0,
+        "sync_offsets_ns": [],
+        "kernel_count": 2,
+        "memcpy_count": 0,
+        "memset_count": null,
+        "kernels": [
+          "causal_conv1d_bwd_kernel",
+          "reduce_kernel"
+        ],
+        "memcpy_bytes": 0,
+        "gpu_union_ns": 4096,
+        "attribution": "matched"
+      }
+    ],
+    "median_ms": [
+      0.0,
+      0.19895999878644943,
+      0.2075039967894554
+    ],
+    "n_bad": [
+      0,
+      0
+    ],
+    "kernel_ns": [
+      [
+        "causal_conv1d_bwd_kernel",
+        2304
+      ],
+      [
+        "reduce_kernel",
+        1792
+      ]
+    ],
+    "sqlite_sha256": "da8c34344d8f3293342f938dd2f6d5ae7aeb336537c84e4aa0a64cdfb421a410"
+  }
+}

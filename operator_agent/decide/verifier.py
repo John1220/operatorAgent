@@ -57,9 +57,12 @@ def _l1_guard_metrics(lang) -> dict:
 from ..core.interface_contract import check_kernel_interface, input_key_sets
 from ..core import tolerance
 from ..decide import measurement
+from ..decide import timing_policy
 from ..decide.measurement import (GATE_PARAM_KEYS, PERF_CRITERION_ABSOLUTE_GFLOPS,
                           PERF_CRITERION_SPEEDUP, TRANSPORT_KEY, TRANSPORT_UNKNOWN, TRANSPORT_ANSWERED, aggregate_l2_readings,
-                          aggregate_note, single_ruler, transport_outcome_of_result)
+                          aggregate_note, single_ruler, transport_outcome_of_result,
+                          HAP_KEY_ATT, HAP_KEY_GFLOPS, HAP_KEY_SOURCE, HAP_SOURCE,
+                          hap_attainment_pct, hap_ceiling_gflops)
 from ..core.hardware_caps import (
     detect_hardware_caps, device_key_of, measured_peak_record,
     measured_peaks_for, remember_reference_lower_bound, spec_row,
@@ -77,6 +80,10 @@ from ..execute.exec_guard import GuardRefusal
 #: 名单抽成模块级常量有两个读者, 各写一遍就会各自漂:
 #:   * 本模块 L3 判据要的那几个（下面 metrics 的组装，§10.3 条件 2 的真源）；
 #:   * §21.3 的「相关 profiler 指标」（`agent_runtime` 的上下文里给模型看的那一段）。
+#: 2026-12-09: §10.3 的升级门 (`decide/escalation.py`) 随旧内层循环退役, 但这份名单
+#: **仍然是活事实**: 远端 runner 照旧发布这些编译产物键 (`_triton_compile_metadata`),
+#: 控制端照旧把它们组装进 L3 metrics。判据没了, 事实还在 —— 事实是「关于被测量那份码」
+#: 的真源, 它的读者是产物与报告, 不只是那道门。
 COMPILE_FACT_KEYS: tuple = ("num_warps", "num_stages", "n_regs", "n_spills",
                             "n_max_threads", "shared_bytes_per_cta")
 IEEE_FP32_BASELINE = "pytorch_eager_fp32_ieee"
@@ -288,6 +295,18 @@ def baseline_plan(kernel_type: str, precision: str, *, ieee_fp32: bool = False) 
     return ["pytorch_eager", "torch_compile"]
 
 
+def _matmul_repair_hint(kind, code, ratio, first):
+    """Suggest a reversible diagnostic change, never infer a failure cause from ratio alone."""
+    if (kind != "matmul" or not isinstance(ratio, (int, float)) or not 0 <= ratio < 0.95
+            or not isinstance(first, int) or first < 0
+            or not re.search(r"\btl\.program_id\s*\(", code)):
+        return ""
+    return ("排查输出块漏写或重复写（待验证）：先移除分组、swizzle 和持久化调度，"
+            "每块一个 program，grid=(ceil(M/BM)*ceil(N/BN),)，"
+            "row_tile, col_tile = pid // ceil(N/BN), pid % ceil(N/BN)。"
+            "分别掩码 M/N/K 尾块，保持精度与容差不变。")
+
+
 def _bad_mask_as_2d(mask):
     """把坏点掩码看成二维 (除最后一维外全部折叠) ⇒ `(二维掩码, rows, cols)`; 判不了 ⇒ None
 
@@ -309,6 +328,45 @@ def _bad_mask_as_2d(mask):
 #: 一个 case 因「传输结果未知」被重发的次数上限。它只管**已确认未知**之后的补发，
 #: 不改变「在飞请求不重试」那条规矩；上限 1 是为了不让一次抖动变成无限退避循环。
 _TRANSPORT_RETRIES = 1
+
+
+#: 输入身份词表：**计时用的那份输入**与「判过的那份」是什么关系。远端按 shape+dtype+seed
+#: 重生成数组，除非契约拥有输入并按字节回读核过 —— 回执必须说清自己是哪一种，否则
+#: 「计时输入 ≠ 判过输入」这条漂移到回执里看不见。
+INPUTS_SAME_PROCESS = "same_process"        # 本地/mock/fixture：同一进程里判过又计时
+INPUTS_BYTES = "exact_bytes"                # v2 契约拥有输入，按字节回读核过
+INPUTS_SEED_VERIFIED = "seed_verified"      # 远端按 seed 重生成，digest 核过
+INPUTS_SEED_UNVERIFIED = "seed_unverified"  # 远端按 seed 重生成，未核 digest / 发生回退
+
+
+def _remote_inputs_identity(payload, seed_spec, task) -> str:
+    """从远端回执读出输入身份。v2 精确输入 ⇒ BYTES；seed 回退或无 digest ⇒ UNVERIFIED。
+
+    `seed_verified` 需要**正面凭据** `input_seed_used`（内层后端确实发了 `inputs_spec`
+    且远端没报 digest 不匹配时才盖）。旧写法只看控制端手里有没有 `seed_spec` —— 于是
+    「请求其实传了字节、只是没人盖回退标记」也会被标成 `seed_verified`（2026-12-08 修）。
+    """
+    if getattr(getattr(task, "constraints", None), "reference_contract", None) is not None:
+        return INPUTS_BYTES
+    if isinstance(payload, dict) and payload.get("input_seed_fallback"):
+        return INPUTS_SEED_UNVERIFIED
+    if (isinstance(payload, dict) and payload.get("input_seed_used")
+            and isinstance(seed_spec, dict) and seed_spec.get("digest")):
+        return INPUTS_SEED_VERIFIED
+    return INPUTS_SEED_UNVERIFIED
+
+
+def _tag_timing(payload, policy, backend_kind) -> dict:
+    """把采样协议身份贴进测量回执。本地/fixture 同进程 ⇒ 输入身份 SAME_PROCESS。
+
+    远端的协议身份由**远端自己报**（它知道自己的时间预算常量），控制端只搬运；
+    这里只负责本地/mock/fixture 这几条控制端亲自采样的路。
+    """
+    tagged = dict(payload)
+    tagged["timing_policy"] = policy
+    if backend_kind in ("fixture", "mock", "local"):
+        tagged["inputs_identity"] = INPUTS_SAME_PROCESS
+    return tagged
 
 
 class Verifier:
@@ -384,18 +442,17 @@ class Verifier:
 
         `environment_drift`: 本次运行的环境指纹与上一次相比变了哪些项
         (`environment.compare_fingerprints` 的输出)。它是 L3 有效性判定的一个输入,
-        所以必须由**拿着产物库的那一层** (Conductor) 传进来 —— Verifier 自己不知道
+        所以必须由**拿着产物库的那一层** 传进来 —— Verifier 自己不知道
         「上一次」是谁。None = 没做比较, 与「比过了没变」(空列表) 是两件事。
 
-        `stop_after`: 在该级**通过**后停止, 不再往下跑 (P1-1)。读者是 Conductor 的
-        候选选择: 对多个决赛候选只跑到 L2 (正确性), 用真机结果定胜负; L3 只跑
-        胜者, 机时不随候选数翻倍。None = 完整三级 (默认, 旧行为不变)。
+        `stop_after`: 在指定级通过后停止。`operator_verify` 用它在探索时只跑到 L1 或 L2，
+        正确性评估用它止于 L2。None 表示前两级通过后继续执行 L3。
 
         `heartbeat` / `heartbeat_expected`: 标定心跳 (设计 §10.5-1)。前者是**本窗口**
         的一对已知参照读数, 后者说「这次到期了」—— 到期而 `heartbeat is None` 时收口点
         按 RULER_BROKEN 处理 (spine-review P1-5: 「没做心跳」不许读成「心跳通过」)。
-        两个都由**拿着测量计数的那一层** (Conductor) 传进来: Verifier 不知道这是第几次
-        真值测量。
+        两个都由**拿着测量计数的那一层** 传进来: Verifier 不知道这是第几次真值测量。
+        2026-12-08：那一层（旧内层循环）已退役 ⇒ 心跳这一格现在**没有生产调用点**。
         """
         # 一次 verify 之内，参考身份只查一次远端（32 条 case 共享）；跨 verify 调用、
         # 以及「生成前 vs 生成后」这类跨阶段检查仍然各查一次，漂移不会被缓存吃掉。
@@ -458,7 +515,7 @@ class Verifier:
         `correctness_verified`: 这份候选的**正确性凭据** (设计 §14-10 / §20.4)。本方法是
         **唯一能绕开 L2 产出 L3 观测的入口** —— 一个没验过正确性的候选在这里同样能拿到
         gflops 与资格位, 而那正是"错误候选不得产生可用于晋级的性能观测"的缺口。
-        凭据必须由调用方按**它手里那份 L2 结果**给出 (`Conductor._correctness_credential`),
+        凭据必须由调用方按**它手里那份 L2 结果**给出,
         不由本方法假设、也不看实例状态。三态: `None` = 没带凭据 (回放/脚本) ⇒ 不写键、
         不追溯改判; **`False` ⇒ 该读数全资格 False** (规则 3 那一族: 这个数没有指称对象)。
         """
@@ -736,7 +793,9 @@ class Verifier:
                 rows.append(dict(row, verdict="unknown", reason=reason))
                 continue
             dtypes = {t.dtype for t in case.inputs.tensors}
-            if len(dtypes) != 1 or not dtypes <= {"fp16", "fp32"}:
+            captured = (case.inputs.capture_sha256 and task.source.kernel_type in ('rmsnorm', 'swiglu')
+                        and task.constraints.precision.value == 'bf16' and dtypes == {'bf16'})
+            if not captured and (len(dtypes) != 1 or not dtypes <= {"fp16", "fp32"}):
                 rows.append(dict(row, verdict="unknown",
                                  reason="当前执行协议仅确立同精度 fp16/fp32 输入；不降级 dtype"))
                 continue
@@ -817,7 +876,9 @@ class Verifier:
         _failed = [r for r in rows if r["verdict"] != "passed" and r.get("layout")]
         _passed = [r for r in rows if r["verdict"] == "passed" and r.get("layout")]
         _failing_layouts = {r["layout"] for r in _failed}
-        if _failed and _passed and len(_failing_layouts) == 1:
+        if (len(_failing_layouts) == 1 and "contiguous" not in _failing_layouts
+                and any(r["layout"] == "contiguous" for r in _passed)
+                and not any(r["layout"] in _failing_layouts for r in _passed)):
             _only = _failing_layouts.pop()
             primary.metrics.setdefault("correctness", {})["failing_layouts"] = [_only]
             primary.message += (f" (失败全部落在 layout={_only}: "
@@ -825,6 +886,26 @@ class Verifier:
         if state != "passed":
             primary.metrics["correctness"]["reason"] = (
                 "; ".join(problems) if primary_passed else primary.message)
+        # **套件独有的失败也要有身份** (评审 P2): 主输入过了、套件里的边界形状没过
+        # ⇒ 失败的那条用例是**套件**的 (case_id / shape_key / layout 都在 `rows` 里),
+        # 而主用例的归因是空的 —— 于是这条失败记成「形状未知」, repair 阶段**取不到**
+        # 它 (形状未知 = 不是「形状无关的通用资产」)。
+        #
+        # 只在**主输入过了**时写: 主输入自己失败时, 归因已经在它身上了 (输入集那一路),
+        # 套件的行不该盖掉更具体的那一处。
+        if state != "passed" and primary_passed:
+            identities = [dict(shape_key=str(row.get("shape_key") or ""),
+                               case_id=str(row.get("case_id") or ""),
+                               layout=str(row.get("layout") or ""),
+                               origin="correctness_suite")
+                          for row in rows if isinstance(row, dict)
+                          and row.get("verdict") == "failed"]
+            identities = [row for row in identities if row["shape_key"]]
+            if identities:
+                primary.metrics["failed_cases"] = identities
+                primary.metrics["failed_case_key"] = identities[0]["shape_key"]
+                primary.metrics["failed_case_id"] = identities[0]["case_id"]
+                primary.metrics["failed_case_layout"] = identities[0]["layout"]
         primary.message += (f"; CorrectnessSuite {state} ({len(suite.cases)} case)"
                             + (" —— " + "; ".join(problems) if problems else ""))
         print(f"  [Verifier] CorrectnessSuite {state}: {primary.message}")
@@ -902,6 +983,21 @@ class Verifier:
                     r.metrics["correctness_primary_verdict"] = state
             if not r.passed:
                 r.message = f"[输入集 {idx + 1}/{len(input_sets)}] {r.message}"
+                # **失败的是哪一组**, 结构化地写出来: 归因要用**它**, 不能用「首个
+                # 用例」—— 多形状任务里 32×32 通过、64×64 失败时, 记成 32×32 就
+                # 是把这份失败发给了另一个形状的任务 (评审 P2)。算不出 case 身份 ⇒
+                # 留空 (未知), 不拿别的形状顶。
+                try:
+                    failed_key = case_key(inputs)
+                except Exception:                   # noqa: BLE001 — 判不出身份就是判不出
+                    failed_key = ""
+                r.metrics = dict(r.metrics or {}, failed_input_set=idx + 1,
+                                 failed_case_key=failed_key,
+                                 # **失败身份**的完整清单 (一处生产): 归因、检索、宿主
+                                 # 看到的都是它。`failed_case_key` 只是第一处的便捷写法。
+                                 failed_cases=[dict(shape_key=failed_key,
+                                                    origin="input_set",
+                                                    input_set=idx + 1)])
                 print(f"  [Verifier] L2 FAILED: {r.message}")
                 return r
             m = r.metrics
@@ -1040,6 +1136,8 @@ class Verifier:
 
         带标量/非 ndarray 的输入一律返回 None —— spec 表示不了它们，别硬塞。
         """
+        if task.source.kernel_type in ("rmsnorm", "swiglu") and task.constraints.precision.value == "bf16":
+            return None
         if not isinstance(inputs, dict) or not inputs:
             return None
         if any(not isinstance(v, np.ndarray) for v in inputs.values()):
@@ -1092,6 +1190,8 @@ class Verifier:
         """对单组输入执行功能验证
         metrics 中含 max_error 表示完成了参考比对，否则仅为可执行性验证"""
         max_allowed = task.constraints.max_error
+        frozen_tolerance = (task.constraints.frozen_tolerance
+                            if task.constraints.reference_contract is None else None)
         if task.constraints.reference_contract is not None or task.task_id in self._reference_bindings:
             preflight = self.reference_preflight(task)
             if preflight is not None:
@@ -1123,6 +1223,7 @@ class Verifier:
                 **({"input_seed": seed_spec} if seed_spec is not None else {}),
                 **({"reference_contract": as_reference(task.constraints.reference_contract).content_dict()}
                    if task.constraints.reference_contract is not None else {}),
+                **({"frozen_tolerance": frozen_tolerance} if frozen_tolerance is not None else {}),
             )
             if task.constraints.reference_contract is not None:
                 try:
@@ -1174,6 +1275,10 @@ class Verifier:
                     metrics={k: remote_verify[k] for k in
                              (TRANSPORT_KEY, "session_state", "session_phase", "request_id", "bytes_sent")
                              if k in remote_verify})
+            if (reason := remote_verify.get("correctness_execution_error")):
+                return VerificationResult(VerificationLevel.L2_FUNCTION, False, message=reason,
+                    metrics={"correctness_execution_error": reason,
+                             "correctness": {"verdict": "unknown", "reason": reason}})
             if expected_inputs is not None:
                 fidelity_metrics = check_readback(expected_inputs, remote_verify.get("input_fidelity"))
                 if fidelity_metrics["input_fidelity_verified"] is not True:
@@ -1216,6 +1321,9 @@ class Verifier:
                     _first = remote_verify.get("first_bad_index")
                     if isinstance(_first, int):
                         _extra.append(f"first_bad@{_first}")
+                    hint = _matmul_repair_hint(task.source.kernel_type, kernel_code, _ratio, _first)
+                    if hint:
+                        _extra.append(hint)
                     return VerificationResult(
                         level=VerificationLevel.L2_FUNCTION, passed=False,
                         message=(f"远程功能验证失败: 误差 {remote_verify['max_error']:.2e}"
@@ -1375,8 +1483,8 @@ class Verifier:
             # 让那三个已有的读者第一次能报警; ② 把同一条 AND 判据套在同一窗上的第二个读数
             # 发布成 `and_form_*` 旁证键 —— 判定规则仍只有 `tolerance` 那一份, 这里不调形状。
             passed_abs = max_error <= max_allowed
-            alt_atol, alt_rtol, alt_rho = tolerance.effective_atol(
-                task.constraints.precision.value, max_allowed)
+            alt_atol, alt_rtol, alt_rho = tolerance.l2_ruler(
+                frozen_tolerance, task.constraints.precision.value, max_allowed)
             alt_diff = np.abs(sample[ref_ok] - ref_window[ref_ok])
             alt_bad = int(((alt_diff > alt_atol) &
                            (alt_diff / (np.abs(ref_window[ref_ok]) + tolerance.EPS) > alt_rtol)).sum())
@@ -1411,18 +1519,18 @@ class Verifier:
         if actual.shape != expected.shape:
             return VerificationResult(level=VerificationLevel.L2_FUNCTION, passed=False, message=f"输出形状不匹配: {actual.shape} vs {expected.shape}", metrics=fidelity_metrics)
 
-        # 数值门禁与真机路径 (remote_scripts/run_kernel.py) 共用 tolerance.py 里的
-        # 同一张容差表和同一条判定式: 绝对 + 相对 的 AND 形式, 见该模块 docstring。
-        atol, rtol, rho = tolerance.effective_atol(
-            task.constraints.precision.value, max_allowed)
+        # 本地和 NVIDIA runner 共用冻结容差与 AND 判定式。
+        atol, rtol, rho = tolerance.l2_ruler(
+            frozen_tolerance, task.constraints.precision.value, max_allowed)
         actual_f = np.asarray(actual, dtype=np.float32)
+        comparable = np.isfinite(expected)
         with np.errstate(invalid="ignore", divide="ignore"):
             # 非有限的那几行会在这里发出 "invalid value encountered in divide" 的 RuntimeWarning。
             # 屏蔽它是安全的、也是有条件的: 它们随后就被 `comparable` 掩码挡在分子与分母之外。
             # 不屏蔽的话这条信号会成倍刷屏 (每个坏元素一次), 而它要说的事已经由
             # `reference_nonfinite` 那个**计数**说清了 —— 一次说清, 而不是刷 256 行。
             abs_error = np.abs(actual_f - expected)
-            rel_error = abs_error / (np.abs(expected) + tolerance.EPS)
+            bad, rel_error = tolerance.compare_arrays(abs_error, np.abs(expected), atol, rtol, comparable)
         # 参考自己也可能不是数。外部一手 (arXiv:2609.33074v1 行 147, 逐字):
         #     "Any sample that produces invalid values such as NaN or Inf is filtered out."
         # 他们在**任务侧**做这一步, 我方原来只在候选侧查 (`has_nonfinite` 看的是 `actual_f`)。
@@ -1430,7 +1538,6 @@ class Verifier:
         # `inf/inf = NaN` 让相对项为假 —— AND 形式下**任一侧出非有限值就一票否决坏点**, 于是
         # 那 16 个元素既不算坏点又留在分母里, `compared_elements` 报的是「比了 256 个」而实际
         # 只比上了 240 个。所以这里把「比得上」显式成一侧掩码, 而不是继续靠 NaN 的比较性质。
-        comparable = np.isfinite(expected)
         n_compared = int(comparable.sum())
         n_ref_nonfinite = int(expected.size) - n_compared
         # ⚠️ 分子上那句 `& comparable` **今天是个恒等操作**, 所以变异 R1 撞不红任何用例:
@@ -1438,7 +1545,6 @@ class Verifier:
         # NaN、比较恒假 —— 那些元素在加掩码之前就已经不是坏点了。牙齿在分母与上报那三处
         # (变异 R2/R3/R5/R6 全部拦下)。留着它的理由: 判据形状一改 (AND→任一侧超标) 它立刻
         # 变成承重墙, 而那一步今天由 `tests/unit/test_l2_tolerance.py` 的行为用例把守。
-        bad = (abs_error > atol) & (rel_error > rtol) & comparable
         has_nonfinite = bool((~np.isfinite(actual_f)).any())
         passed, matched_ratio = tolerance.evaluate(
             int(bad.sum()), n_compared, has_nonfinite, rho)
@@ -1656,6 +1762,7 @@ class Verifier:
             # The fixture owns both arms. Never invoke the local Torch baseline,
             # which can probe/select CUDA independently of the fake backend.
             fixture = self.backend.benchmark(kernel_code, inputs, warmup=2, repeat=5)
+            fixture = _tag_timing(fixture, timing_policy.backend_owned(), "fixture")
             return fixture, fixture
         if Cap.SAME_DEVICE_BASELINE in self._caps:
             seed_spec = self._seed_spec_for(task, inputs)
@@ -1694,8 +1801,21 @@ class Verifier:
                     remote_bench = dict(success=False, error=str(exc), reference_error=str(exc), reference_identity_unknown=True,
                         **{k: remote_bench[k] for k in (TRANSPORT_KEY, "session_state", "session_phase", "request_id", "bytes_sent")
                            if isinstance(remote_bench, dict) and k in remote_bench})
-        bench = (self.backend.benchmark(kernel_code, inputs, warmup=2, repeat=5)
-                 if remote_bench is None else remote_bench)
+        if remote_bench is None:
+            # 本地/mock：控制端亲自采样，固定次数协议，输入与判定同进程。
+            bench = _tag_timing(
+                self.backend.benchmark(kernel_code, inputs, warmup=2, repeat=5),
+                timing_policy.local(warmup=2, repeat=5), "local")
+        else:
+            # 远端：采样协议由 runner 自报（携带则保留，不编造）；输入身份按回执核出。
+            bench = dict(remote_bench)
+            bench["inputs_identity"] = _remote_inputs_identity(remote_bench, seed_spec, task)
+            if task.source.kernel_type in ('rmsnorm', 'swiglu') and task.constraints.precision.value == 'bf16':
+                fidelity = check_readback(describe_inputs(inputs), bench.get("input_fidelity"))
+                if fidelity.get("input_fidelity_verified") and bench.get('baseline_selected') == 'pytorch_eager':
+                    bench["inputs_identity"] = INPUTS_BYTES
+                else:
+                    bench.update(success=False, error="Qwen3 exact input or baseline mismatch")
         return bench, remote_bench
 
     def _measure_case_speedup(self, kernel_code: str, inputs: dict, task: TaskSchema,
@@ -1875,6 +1995,11 @@ class Verifier:
             metrics["frozen_contract_hash"] = self._reference_bindings[task.task_id]
         if "timing_receipt" in bench:
             metrics["timing_receipt"] = bench["timing_receipt"]
+        # 采样协议身份与输入身份：bench 报了才带上（三态，缺失 ≠ 默认）。本地/mock 由
+        # _bench_case 贴 fixed_counts + same_process；远端由 runner 自报、控制端搬运。
+        for identity_key in ("timing_policy", "inputs_identity"):
+            if identity_key in bench:
+                metrics[identity_key] = bench[identity_key]
         # 从 benchmark 结果传递额外字段。
         #
         # ⚠️ 必须 bench 优先、candidate 兜底, 两个都要查。远程路径上这两层的分工不同:
@@ -2322,9 +2447,9 @@ class Verifier:
         """写入测量有效性三态判定, 返回 `(追加了原因说明的 msg, assessment)`
 
         缺口 1 的失效方式不是「没算」而是「算了没人读」: `benchmark_contaminated`
-        早就写进 metrics, 但 conductor / fixer / agents 三个文件里 grep 零命中。
+        早就写进 metrics, 但那一代生成侧的文件里 grep 零命中。
         所以这里做两件事:
-          - metrics 里写三个 can_* 布尔, 供 Conductor 决定「这个数字能不能拿去做
+          - metrics 里写三个 can_* 布尔, 供编排层决定「这个数字能不能拿去做
             这个决定」—— 暴露用途而不是档位, 免得调用方各自重新解释一遍分档表;
           - 把结论写进 message。message 会进 Fixer 与 SearchAgent 的 prompt, 是
             唯一保证被下游看到的通道。
@@ -2369,7 +2494,7 @@ class Verifier:
         # 而且同一次调用里传了两遍。真正判过阈值的是 `measurement.assess`,
         # 结论现在以 `dispersion_exceeded` 暴露, 这里只搬运不重推。
         cv_exceeded = bool(assessment.dispersion_exceeded)
-        # 五位资格 (设计 §4.3): 与三个 can_* 并列写进 metrics, 让 Conductor 不必自己
+        # 五位资格 (设计 §4.3): 与三个 can_* 并列写进 metrics, 让编排层不必自己
         # 重新解释分档表 —— 「资格决定这个数被允许造成什么后果」。
         #
         # ⚠️ **唯一来源是收口点** (下面的 oracle 调用), 这里只写 fail-closed 的 all-False:
@@ -2477,7 +2602,7 @@ class Verifier:
                     fresh=not carried,
                     require_real_device=Cap.REAL_DEVICE.value in required,
                     metric="speedup_vs_baseline", unit="x",
-                    # 心跳: 只对**它自己量过的那扇窗**作数 (§13.5) —— Conductor 是为
+                    # 心跳: 只对**它自己量过的那扇窗**作数 (§13.5) —— 编排层是为
                     # 本轮这条读数跑的心跳, 所以本读数记在同一个 window 里。
                     heartbeat=heartbeat,
                     heartbeat_expected=heartbeat_expected,
@@ -2661,7 +2786,14 @@ class Verifier:
             # 每 SM 的线程上界: §10.3 条件 2 的第二把量具 (占用率) 要它。与 smem 同一个
             # 真源、同一条纪律: 取不到时 0 (= 不知道), 由判据显式处理 —— 缺键既不等于
             # 「没有上限」, 也不等于「有硬限制」。
+            # 2026-12-09: 那把量具 (`decide/escalation.py`) 随旧内层循环退役了, 但这个
+            # 硬件事实**仍然发布** —— 它是 caps 表的一份投影, 与 smem 那格同源同纪律。
+            # 「有生产者、有事实、无判据读者」是已登记的覆盖缺口 (退役记录 §9.3),
+            # 不是把发布面删掉的理由: 发布面删了, 这个硬件事实就真的没人知道了。
             "max_threads_per_sm": int(getattr(caps, "max_threads_per_sm", 0) or 0),
+            # L2 容量: 与上面两格同一个来源 (caps), 同一份纪律 —— 取不到就是 0 (= 不知道),
+            # 由下游显式处理。「工作集装不装得进 L2」是可达曲线要分开的一维。
+            "l2_cache_size_kb": int(getattr(caps, "l2_cache_size_kb", 0) or 0),
             "compute_capability": cc, "device": device, "name": name,
         }
         return self._theoretical_peak
@@ -2822,6 +2954,12 @@ class Verifier:
         reference_lower_bound = bool(isinstance(_measured_tflops, (int, float))
                              and not isinstance(_measured_tflops, bool)
                              and _measured_tflops > 0)
+        # HAP 的**算力那一侧**必须是表里的规格峰值, 不能是下面即将替换进来的**实测
+        # 参考下界**: 那个是「这张卡这个精度**至少**能跑这么快」的**按精度标量**
+        # (不论它是哪个形状测出来的), 而 HAP 的整个意义就是「按**这个用例**」。
+        # 拿标量当 HAP 的算力侧, HAP 就退化成那个标量 —— 「每用例解析」这半条白做,
+        # 而这正是要补的那个缺口。
+        spec_peak_gflops = hw_peak_gflops
         if reference_lower_bound:
             hw_peak_gflops = float(_measured_tflops) * 1000.0
         # 设备身份取 `_detect_theoretical_peak` 发布的那两个字段 (name/cc) ——
@@ -2866,6 +3004,22 @@ class Verifier:
         else:
             bound_type = name_bound  # 一致时沿用
 
+        # ── HAP: 这个用例的硬件锚定性能上限 (性能那一轴的**第二个锚**) ──────────
+        #
+        # 口径与三条纪律在 `decide/measurement.py` 的 HAP 段 (那里是唯一的定义处)。
+        # 这里只做**装配**: 两侧输入 (按用例的 AI / 规格峰值 / 规格带宽) 都是上面
+        # 已经算过或查过的量, 不重算 (重算 = 第二个真源)。
+        #
+        # 门槛与 `peak_trusted` 同一个位: 表行口径没核过 (dense/sparse 混过) 时那个
+        # 峰值可能偏小两倍, 拿它算出来的「上限」会把候选的达成率算成几倍 —— 宁可
+        # 不发布 (None), 也不要发布一个看着像上限的假数。
+        _peak_trusted = bool(peak.get("peak_trusted", False)) and compute_used != "unknown"
+        hap_gflops = None
+        hap_att = None
+        if _peak_trusted:
+            hap_gflops = hap_ceiling_gflops(ai, spec_peak_gflops, hw_peak_bandwidth)
+            hap_att = hap_attainment_pct(actual_gflops, hap_gflops)
+
         return {
             "hw_peak_gflops": round(hw_peak_gflops, 1),
             # 分子也要发布: 「基线臂的实测可达值」是拿 `flops / baseline_ms` 算的
@@ -2877,6 +3031,15 @@ class Verifier:
             **({"compute_path_evidence": "triton_ptx"} if compute_path is not None and
                compute_path == compute_used else {}),
             "arithmetic_intensity": round(ai, 4),
+            # 分母的另两个轴: **传输字节数**与 **L2 容量**。它们不是给人看的, 是给
+            # `core/achievable.py` 那个分格聚合器用的 —— 少了它们, 「这个形状的工作集
+            # 装不装得进 L2」这一档永远是 unknown, 而那是「可达上界按形状索引」这条
+            # 曲线最该分开的一维 (doc 51 §六 第 1 条: 分档还没定, 所以不分档 —— 那是
+            # **算术强度**那维; L2 这一维的两个数一直就在这儿, 只是没发布出去)。
+            # 字节数用**算术强度那一份分子分母**里的 bytes (同一份, 不重算)。
+            "bytes_transferred": (round(_ai_inputs["bytes"], 1)
+                                  if _ai_inputs.get("bytes") else None),
+            "l2_cache_size_kb": int(peak.get("l2_cache_size_kb", 0) or 0),
             "ridge_point": round(ridge_point, 2),
             "roofline_bound": roofline_bound,
             "name_bound": name_bound,  # 算子名启发式分类 (对比用)
@@ -2893,13 +3056,24 @@ class Verifier:
             # 分母的出处跟着分母走。缺口 3 的病根不是某个数字错, 而是**用这个数字的人
             # 看不出它有多可信**: 138.2 和 1979 在日志里长得一模一样。
             "peak_source": peak.get("peak_source", ""),
-            "peak_trusted": peak.get("peak_trusted", False) and compute_used != "unknown",
+            "peak_trusted": _peak_trusted,
             # 天花板出口判停**只认这一个位** (设计 §13.5)。发布出去是必要的: 它不在这里,
             # 下游拿到的是一份「核过口径」的记录, 而「实测过没有」这件事实就丢了 ——
             # 与 I45/I46/I48 同族的「算了一处、判在另一处」。
             # **按精度**的那一位: 天花板出口读的就是它 (不是上面那个「任何精度都算」的标量)。
             "reference_lower_bound": reference_lower_bound,
             "peak_key": peak_key or "",
+            # ── HAP 锚 (每用例解析算出的硬件锚定性能上限) ─────────────────────
+            # 键名取自 `measurement` (唯一定义处), 值取自上面那一次装配:
+            # 上限算不出来时是 **None** 而不是 0 —— 缺证据不是「上限是零」。
+            # 达成率的分子是**候选这一轮**的实测 GFLOPS, 分母是 HAP 自己。
+            #
+            # ⚠️ HAP 是**解析**上限 (规格峰值 + 规格带宽), 它**不配开任何判停出口**:
+            # 出口只认实测的 `reference_lower_bound` (设计 §13.5)。它是一根**读数**
+            # 与一个**上界参考**。
+            HAP_KEY_GFLOPS: (round(hap_gflops, 1) if hap_gflops is not None else None),
+            HAP_KEY_SOURCE: HAP_SOURCE,
+            HAP_KEY_ATT: (round(hap_att, 1) if hap_att is not None else None),
             "reference_lower_bound_source": _measured_rec.get("method", ""),
             "reference_lower_bound_evidence": _measured_rec.get("evidence", {}),
             "peak_table_key": peak.get("peak_table_key", ""),
@@ -3008,13 +3182,15 @@ class Verifier:
             if torch_available:
                 import torch.nn.functional as F
                 x = torch.from_numpy(_reference_array(inputs["X"], dtype_np)).to(dtype_torch)
-                return lambda: F.softmax(x, dim=-1), "pytorch_eager"
+                fn = F.log_softmax if kernel_type == "log_softmax" else F.softmax
+                return lambda: fn(x, dim=-1), "pytorch_eager"
             x = np.asarray(inputs["X"], dtype=dtype_np)
 
             def _softmax():
                 mx = np.max(x, axis=-1, keepdims=True)
                 ex = np.exp(x - mx)
-                return ex / np.sum(ex, axis=-1, keepdims=True)
+                den = np.sum(ex, axis=-1, keepdims=True)
+                return (x - mx) - np.log(den) if kernel_type == "log_softmax" else ex / den
             return _softmax, "numpy_reference"
 
         # 不对 Tensor/ndarray 求真值；缺输入先判 None，不能把 np.asarray(None)

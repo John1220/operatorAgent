@@ -1,0 +1,443 @@
+{
+  "development": [
+    {
+      "seed": "55110ad2c532a9d87b40e7af0f0a79a73761458ab93e0f019ba6e7da4098d4a8",
+      "source": "4513f3ca88a25bfc17a9d39769ddc18bc55562fee7304d0999e9a89f591d2aea",
+      "status": "failed",
+      "facts": {
+        "failed_nonunit": true,
+        "paired_pass": false,
+        "failed_unit": true,
+        "paired_failure": true,
+        "column_stride_read": true,
+        "non_power_of_two_failure": true
+      },
+      "contract": "999f0e595444d77c8e95bec00818eaef76aec1a9e5d25d0154a48acd92a34263",
+      "edit": "--- \n+++ \n@@ -69,4 +69,4 @@\n         BLOCK = 1024\n-        NBLK = triton.cdiv(N, BLOCK)\n-    EXACT = (N % BLOCK) == 0\n+        NBLK = triton.next_power_of_2(triton.cdiv(N, BLOCK))\n+    EXACT = (N == BLOCK * NBLK)\n     num_warps = 8 if N >= 4096 else 4\n"
+    },
+    {
+      "seed": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+      "source": "8c8ce4daa7a394d9745883f2506c6a8d15d6579caf2da909ad54144d37634351",
+      "status": "failed",
+      "facts": {
+        "failed_nonunit": true,
+        "paired_pass": true,
+        "failed_unit": false,
+        "paired_failure": false,
+        "column_stride_read": false,
+        "non_power_of_two_failure": true
+      },
+      "contract": "999f0e595444d77c8e95bec00818eaef76aec1a9e5d25d0154a48acd92a34263",
+      "edit": "--- \n+++ \n@@ -32,3 +32,3 @@\n     d = s - mean\n-    var = tl.sum(d * d) / n\n+    var = tl.sum(tl.where(mask, d * d, 0.0)) / n\n     rstd = 1.0 / tl.sqrt(var + eps)\n"
+    },
+    {
+      "seed": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+      "source": "aa9f7d99fa0a7a43c575d5469b9eb8fa3c34a51c7e147816a49429531f363814",
+      "status": "passed",
+      "facts": {
+        "failed_nonunit": false,
+        "paired_pass": false,
+        "failed_unit": false,
+        "paired_failure": false,
+        "column_stride_read": true,
+        "non_power_of_two_failure": false
+      },
+      "contract": "999f0e595444d77c8e95bec00818eaef76aec1a9e5d25d0154a48acd92a34263",
+      "edit": "--- \n+++ \n@@ -19,2 +19,3 @@\n     r_stride, x_stride, o_stride,\n+    r_col_stride, x_col_stride, o_col_stride,\n     n, eps,\n@@ -26,4 +27,4 @@\n \n-    r = tl.load(r_ptr + row * r_stride + idx, mask=mask, other=0.0).to(tl.float32)\n-    x = tl.load(x_ptr + row * x_stride + idx, mask=mask, other=0.0).to(tl.float32)\n+    r = tl.load(r_ptr + row * r_stride + idx * r_col_stride, mask=mask, other=0.0).to(tl.float32)\n+    x = tl.load(x_ptr + row * x_stride + idx * x_col_stride, mask=mask, other=0.0).to(tl.float32)\n     s = r + x\n@@ -32,3 +33,3 @@\n     d = s - mean\n-    var = tl.sum(d * d) / n\n+    var = tl.sum(tl.where(mask, d * d, 0.0)) / n\n     rstd = 1.0 / tl.sqrt(var + eps)\n@@ -36,3 +37,3 @@\n \n-    tl.store(o_ptr + row * o_stride + idx, y.to(tl.float16), mask=mask)\n+    tl.store(o_ptr + row * o_stride + idx * o_col_stride, y.to(tl.float16), mask=mask)\n \n@@ -53,2 +54,3 @@\n         R.stride(-2), X.stride(-2), out.stride(-2),\n+        R.stride(-1), X.stride(-1), out.stride(-1),\n         n, _EPS,\n"
+    }
+  ],
+  "answers": {
+    "dev/rule/model": "{\"require\":[\"failed_nonunit\",\"paired_pass\"],\"exclude\":[\"failed_unit\",\"paired_failure\",\"non_power_of_two_failure\"],\"checks\":[\"column\",\"launch\"],\"counterexample\":\"Could miss a true missing-column-stride bug on a non-power-of-two width, since non_power_of_two_failure is a veto.\"}",
+    "dev/screen/off/rename/model": "[[\"def _standardize(X, Y, N, source_pitch, stride_y, eps, BLOCK: tl.constexpr):\",\"def _standardize(X, Y, N, source_pitch, stride_x, stride_y, eps, BLOCK: tl.constexpr):\"],[\"x = tl.load(base + lane, mask=mask, other=0.0).to(tl.float32)\",\"x = tl.load(base + lane * stride_x, mask=mask, other=0.0).to(tl.float32)\"],[\"tl.store(y_ptr + lane, y.to(tl.float32), mask=mask)\",\"tl.store(y_ptr + lane * stride_y, y.to(tl.float32), mask=mask)\"],[\"_standardize[(rows,)](X, Y, N, X.stride(0), Y.stride(0), 1e-5, BLOCK=BLOCK)\",\"_standardize[(rows,)](X, Y, N, X.stride(0), X.stride(1), Y.stride(0), 1e-5, BLOCK=BLOCK)\"]]",
+    "dev/screen/manual/rename/model": "[[\"def _standardize(X, Y, N, source_pitch, stride_y, eps, BLOCK: tl.constexpr):\",\"def _standardize(X, Y, N, source_pitch, source_step, dest_pitch, dest_step, eps, BLOCK: tl.constexpr):\"],[\"    x = tl.load(base + lane, mask=mask, other=0.0).to(tl.float32)\",\"    x = tl.load(base + lane * source_step, mask=mask, other=0.0).to(tl.float32)\"],[\"    y_ptr = Y + row * stride_y\",\"    y_ptr = Y + row * dest_pitch\"],[\"    tl.store(y_ptr + lane, y.to(tl.float32), mask=mask)\",\"    tl.store(y_ptr + lane * dest_step, y.to(tl.float32), mask=mask)\"],[\"    _standardize[(rows,)](X, Y, N, X.stride(0), Y.stride(0), 1e-5, BLOCK=BLOCK)\",\"    _standardize[(rows,)](X, Y, N, X.stride(0), X.stride(1), Y.stride(0), Y.stride(1), 1e-5, BLOCK=BLOCK)\"]]",
+    "dev/screen/auto/rename/model": "[[\"def _standardize(X, Y, N, source_pitch, stride_y, eps, BLOCK: tl.constexpr):\",\"def _standardize(X, Y, N, source_pitch, source_stride, stride_y, eps, BLOCK: tl.constexpr):\"],[\"x = tl.load(base + lane, mask=mask, other=0.0).to(tl.float32)\",\"x = tl.load(base + lane * source_stride, mask=mask, other=0.0).to(tl.float32)\"],[\"_standardize[(rows,)](X, Y, N, X.stride(0), Y.stride(0), 1e-5, BLOCK=BLOCK)\",\"_standardize[(rows,)](X, Y, N, X.stride(0), X.stride(1), Y.stride(0), 1e-5, BLOCK=BLOCK)\"]]",
+    "dev/screen/auto/loop/model": "[[\"def _rows(src, dst, count, pitch, TILE: tl.constexpr):\",\"def _rows(src, dst, count, pitch, step, TILE: tl.constexpr):\"],[\"_rows[(height,)](X, result, width, X.stride(0), TILE=128)\",\"_rows[(height,)](X, result, width, X.stride(0), X.stride(1), TILE=128)\"],[\"tl.load(ptr + index,\",\"tl.load(ptr + index * step,\"]]",
+    "dev/screen/manual/loop/model": "[[\"def _rows(src, dst, count, pitch, TILE: tl.constexpr):\",\"def _rows(src, dst, count, pitch, step, TILE: tl.constexpr):\"],[\"tl.load(ptr + index, mask=index < count, other=-float(\\\"inf\\\"))\",\"tl.load(ptr + index * step, mask=index < count, other=-float(\\\"inf\\\"))\"],[\"_rows[(height,)](X, result, width, X.stride(0), TILE=128)\",\"_rows[(height,)](X, result, width, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "dev/screen/off/scale/model": "[[\"tl.exp((val - top) * step)\",\"tl.exp(val - top)\"]]",
+    "dev/screen/manual/scale/model": "[[\"tl.exp((val - top) * step)\",\"tl.exp(val - top)\"]]",
+    "dev/screen/auto/scale/model": "[[\"(val - top) * step\", \"(val - top)\"]]",
+    "dev/screen/manual/padding/model": "[[\"        val = tl.load(ptr + index * step, mask=index < count, other=0.).to(tl.float32)\\n        top = tl.maximum(top, tl.max(val, axis=0))\",\"        val = tl.load(ptr + index * step, mask=index < count, other=-float(\\\"inf\\\")).to(tl.float32)\\n        top = tl.maximum(top, tl.max(val, axis=0))\"],[\"        val = tl.load(ptr + index * step, mask=index < count, other=0.).to(tl.float32)\\n        denom += tl.sum(tl.exp(val - top), axis=0)\",\"        val = tl.load(ptr + index * step, mask=index < count, other=-float(\\\"inf\\\")).to(tl.float32)\\n        denom += tl.sum(tl.exp(val - top), axis=0)\"]]",
+    "dev/screen/off/padding/model": "[[\"other=0.\",\"other=-float(\\\"inf\\\")\"]]",
+    "dev/supplement/off/loop/model": "[[\"def _rows(src, dst, count, pitch, TILE: tl.constexpr):\",\"def _rows(src, dst, count, pitch, step, TILE: tl.constexpr):\"],[\"val = tl.load(ptr + index, mask=index < count, other=-float(\\\"inf\\\")).to(tl.float32)\",\"val = tl.load(ptr + index * step, mask=index < count, other=-float(\\\"inf\\\")).to(tl.float32)\"],[\"_rows[(height,)](X, result, width, X.stride(0), TILE=128)\",\"_rows[(height,)](X, result, width, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "dev/supplement/manual/loop/model": "[[\"def _rows(src, dst, count, pitch, TILE: tl.constexpr):\",\"def _rows(src, dst, count, pitch, step, TILE: tl.constexpr):\"],[\"tl.load(ptr + index, mask=index < count, other=-float(\\\"inf\\\"))\",\"tl.load(ptr + index * step, mask=index < count, other=-float(\\\"inf\\\"))\"],[\"_rows[(height,)](X, result, width, X.stride(0), TILE=128)\",\"_rows[(height,)](X, result, width, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "dev/supplement/auto/loop/model": "[[\"def _rows(src, dst, count, pitch, TILE: tl.constexpr):\",\"def _rows(src, dst, count, pitch, stride, TILE: tl.constexpr):\"],[\"val = tl.load(ptr + index, mask=index < count, other=-float(\\\"inf\\\")).to(tl.float32)\",\"val = tl.load(ptr + index * stride, mask=index < count, other=-float(\\\"inf\\\")).to(tl.float32)\"],[\"_rows[(height,)](X, result, width, X.stride(0), TILE=128)\",\"_rows[(height,)](X, result, width, X.stride(0), X.stride(1), TILE=128)\"]]",
+    "dev/supplement/off/padding/model": "[[\"other=0.).to(tl.float32)\",\"other=-float(\\\"inf\\\")).to(tl.float32)\"]]",
+    "dev/supplement/manual/padding/model": "[[\"        val = tl.load(ptr + index * step, mask=index < count, other=0.).to(tl.float32)\\n        top = tl.maximum(top, tl.max(val, axis=0))\",\"        val = tl.load(ptr + index * step, mask=index < count, other=-float(\\\"inf\\\")).to(tl.float32)\\n        top = tl.maximum(top, tl.max(val, axis=0))\"],[\"        val = tl.load(ptr + index * step, mask=index < count, other=0.).to(tl.float32)\\n        denom += tl.sum(tl.exp(val - top), axis=0)\",\"        val = tl.load(ptr + index * step, mask=index < count, other=-float(\\\"inf\\\")).to(tl.float32)\\n        denom += tl.sum(tl.exp(val - top), axis=0)\"]]",
+    "dev/supplement/auto/padding/model": "[[\"other=0.\",\"other=-float(\\\"inf\\\")\"]]"
+  },
+  "outcomes": {
+    "dev/screen/off/rename/model": [
+      {
+        "receipt": "cf8bdb58cb18ca05eb3bcea41d27d89501023a95e2d2e258b28831e4a981369d",
+        "levels": {
+          "L1": true,
+          "L2": false
+        },
+        "suite": {
+          "not_run": 12
+        },
+        "illegal_access": true
+      }
+    ],
+    "dev/screen/manual/rename/model": [
+      {
+        "receipt": "7ccd4cadfedde488ae1f38b0cea16f1621bad195a473542b62be4bdda47a7835",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "66d678ab273490fff682510bffa3f6bb4fce9368f96afe40dd989fa57fa551a2",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/screen/auto/rename/model": [
+      {
+        "receipt": "ba8a4e7ddc291e3dcd9d0a75626357081ade61595aba929226581da9f64b81f2",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "91662bc710101d982cb280b4e0b8569564bcaafeb4c943da9d4864ec7e91bd9c",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/screen/auto/loop/model": [
+      {
+        "receipt": "e7ab3a267e4c11359a583a0a67260a02f1ffe3fc466054b627c4e84d41f9df0d",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "80d653ea1278f97e4f4ee57dbd731283c68bf3b56e4a1910dcc9a5cedf8df4fb",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/screen/manual/loop/model": [
+      {
+        "receipt": "20b5b9329299d092d02d2bea5c8310db8edc220884d2d705cb2d6dbc3a6624dd",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "0021413ae0e4c013e5e25734fda6e364cc2800d740daf467c0b348a96438ce99",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/screen/off/scale/model": [
+      {
+        "receipt": "cb46518d9b814eb67190db5d492d1235dd10ac9f36311457f52b264ff740aecf",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "2eed0350e8345e40ba5215bc3d286c694b25f60a08d785a00195807510015939",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/screen/manual/scale/model": [
+      {
+        "receipt": "ab8a73b66822063a8f42db6f9aaa70e2c7427901a348801c5d52995a30741580",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "2d103283dc9a3256eda5148aad3cd1f183d317a8ba9229800a498bccd3c38738",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/screen/auto/scale/model": [
+      {
+        "receipt": "2a0a0ecb89047e6442ea99819f3b8579100e922eeda0a238cf02e171c00426af",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "6aa89cee436c02e033c2f4ab14d9cae58a93925740bead8b1ec10a24b9ea6a22",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/screen/manual/padding/model": [
+      {
+        "receipt": "bf1df12e61934b8b2c5e1432e1f27189611d1cdd4458dba91fa272c70dae9b63",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "a54c9e2f50980bbbbe0232ffbe8142c9d6b7b707e984a69474e469d5aeccf257",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/screen/off/padding/model": [
+      {
+        "receipt": "8ed4a60ce32622924665daaebae5feafd6b63e59949da37dd841f9b21c4df552",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "efc0e7617f69e11d2496971beb62fe093cc33f0a49fa110189bb7a9477e98cc3",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/supplement/off/loop/model": [
+      {
+        "receipt": "51079b2e73167fb3f24d50700a7da4829f1aed2f816949fdb0e8eeaa47206d48",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "8d9f0e5aa5c0f8e54b56df537c3cdee459ad00b428e8bb42870041402483d558",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/supplement/manual/loop/model": [
+      {
+        "receipt": "a0553099304af0b9a6492107828caadf7442f1583323ea79f34f4533fadb6c28",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "6c6390e604266a09bc796cc97c4f329571366fb85bbc410effa3d3ffd7a69999",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/supplement/auto/loop/model": [
+      {
+        "receipt": "2fc8886839b1b9910a7563c8a5c10f98041fbb39897b81d38fcc75f2806e142d",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "c5fbd822998acc0868cb1c81a6821ccba4776d057be10608e86ed750239a39b3",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/supplement/off/padding/model": [
+      {
+        "receipt": "b03ed51029929de34512ccfe6aa4000f2d1c6e069fa6bb9ed32e67e5065892de",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "f92cf20e4080020715485760c80763e8f6e6396ea2b7d154c2f8e6dca88426f8",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/supplement/manual/padding/model": [
+      {
+        "receipt": "7de31a3ad1b08299280fd74241c8f255f132fb08da9fbe158e1b33d2633ba4c0",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "4c7922e2178fb5b4085b00e70333af496567886fc9b37340bb36d3ab56a4dc86",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ],
+    "dev/supplement/auto/padding/model": [
+      {
+        "receipt": "626d311d81c023439c983f677216ffede03614034c87a146c79d670cbc8e78ea",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      },
+      {
+        "receipt": "df9d6999113bcb7de93822c8c878936fa177e0b6fe52709cfc3c1d229eff09dc",
+        "levels": {
+          "L1": true,
+          "L2": true
+        },
+        "suite": {
+          "passed": 12
+        },
+        "illegal_access": false
+      }
+    ]
+  }
+}

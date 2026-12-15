@@ -210,7 +210,7 @@ def evaluate(contract: FrozenContract,
     hb_window = str(getattr(heartbeat, "window_id", "") or "")
     # 只有**本窗**的心跳才算数 —— §13.5 的两面: 别窗坏了不牵连本次, 别窗好了也不给本次
     # 背书。「检查过」若按「收到过一张心跳」记, 递一张陈旧心跳就能把没被测过的窗口洗成
-    # 已检查。构造上 Conductor 总是传当窗那张, 所以这条只在调用方递错时才响。
+    # 已检查。构造上编排层总是传当窗那张, 所以这条只在调用方递错时才响。
     if hb_checked and candidate_window and hb_window != candidate_window:
         hb_checked = False
     hb_reasons: list = []
@@ -398,8 +398,8 @@ def admit_to_corpus(metrics: Mapping,
 
     ⚠️ **两次确认那道门在生产路径上恒开** (2026-10-03, CHECKLOG I79)。设计 §3.5 把「长期记忆的
     独立确认」列在**不允许配置**那一栏 —— 无开关、无环境变量、不可被任务参数改写 ——
-    所以生产调用方 (`Conductor._save_to_db`) 写死 `requires_remeasure=True`, 而
-    `Conductor` 上那个默认 `False` 的构造参数已经删掉 (它正是「默认关的安全装置等于
+    所以生产调用方（旧内层循环的入库写入）写死 `requires_remeasure=True`, 而
+    那个调用点上默认 `False` 的构造参数已经删掉 (它正是「默认关的安全装置等于
     不存在」那条纪律的反例: 默认配置下单次读数即可入库)。
 
     `requires_remeasure` 这个参数今天只服务**消融臂** (§14-9 要的「关掉这道门会怎样」):

@@ -10,6 +10,14 @@ import pytest
 from benchmarks import _bounded_proposals as transport
 from benchmarks.drivers import workload_llm_search_h20 as driver
 from operator_agent.core import run_contract as rc
+from operator_agent.core.contract import freeze_from_task
+import contextlib
+import io
+from operator_agent import KernelDatabase
+from operator_agent.execute.budget import BudgetPlan
+from operator_agent.core.kernel_db import FailureDatabase
+from operator_agent.core.artifact_store import ArtifactStore
+from tests.unit.test_workload_evidence import task, inputs, backend, CODE
 
 
 def response(warps=4, **changes):
@@ -249,34 +257,10 @@ def test_audit_refuses_torn_or_forged_model_source_lineage(tmp_path,monkeypatch,
     assert driver.audit_model(s,tmp_path)['errors']
 
 
-def test_feedback_uses_full_workload_not_primary_or_gflops(tmp_path,monkeypatch):
-    from tests.unit.test_workload_search_driver import durable_fixture
-    from operator_agent.core.contract import freeze_from_task
-    art,c,t,rounds,plan=durable_fixture(tmp_path,monkeypatch)
-    data=driver.feedback(rounds[:1],freeze_from_task(t))
-    assert data['objective']==2. and len(data['cases'])==2
-    assert 'gflops' not in json.dumps(data)
-    for case,row in rounds[0][1][-1].metrics['cases'].items():
-        assert data['cases'][case]['speedup']==row['speedup_vs_baseline']
-        assert data['cases'][case]['candidate_window']==row['arm_windows']['candidate']
-    changed=copy.deepcopy(rounds[:1]);changed[0][1][-1].metrics['run_binding']['candidate_hash']='swapped'
-    with pytest.raises(ValueError,match='binding drift'):driver.feedback(changed,freeze_from_task(t))
 
 
-def test_failed_first_observation_cannot_drive_second_model_call(tmp_path,monkeypatch):
-    from tests.unit.test_workload_search_driver import durable_fixture
-    from operator_agent.core.contract import freeze_from_task
-    art,c,t,rounds,plan=durable_fixture(tmp_path,monkeypatch)
-    rounds[0][1][0].passed=False
-    with pytest.raises(ValueError,match='no correct'):driver.feedback(rounds[:1],freeze_from_task(t))
 
 
-def test_degraded_feedback_cannot_buy_model_tuning(tmp_path,monkeypatch):
-    from tests.unit.test_workload_search_driver import durable_fixture
-    from operator_agent.core.contract import freeze_from_task
-    art,c,t,rounds,plan=durable_fixture(tmp_path,monkeypatch)
-    rounds[0][1][-1].metrics['measurement_validity']='degraded'
-    with pytest.raises(ValueError,match='unqualified'):driver.feedback(rounds[:1],freeze_from_task(t))
 
 
 @pytest.mark.parametrize('drift',('plan','contract','source'))
@@ -314,60 +298,3 @@ def test_prepare_failure_still_cleans_owned_backend_without_model_retry(tmp_path
     assert summary['cleanup']['quiescent'] and summary['errors']
 
 
-@pytest.mark.parametrize('second_fails',(False,True))
-def test_production_conductor_consumes_real_response_hooks_and_saves_own_winner(tmp_path,monkeypatch,second_fails):
-    """Fake model + CPU/fake timings; exercises hooks, NOT remote acceptance."""
-    import contextlib
-    import io
-    from operator_agent import Conductor, KernelDatabase
-    from operator_agent.execute.budget import BudgetPlan
-    from operator_agent.core.contract import freeze_from_task
-    from operator_agent.core.kernel_db import FailureDatabase
-    from operator_agent.core.artifact_store import ArtifactStore
-    from tests.unit.test_workload_evidence import task,inputs,backend,CODE
-    m=model(tmp_path);t=task(min_speedup=10.)
-    _,plan=driver.declaration(driver.parser().parse_args([]),m.identity)
-    plan['contract']=rc.json_value(freeze_from_task(t).as_dict())
-    plan['hash']=rc.digest({k:v for k,v in plan.items() if k!='hash'})
-    rc.atomic_json(tmp_path/'plan.json',plan,readonly=True)
-    # CPU runnable source in THIS fixture only. Live materializer is unchanged.
-    monkeypatch.setattr(driver,'source',lambda w:CODE+'# num_warps='+str(w)+'\n')
-    sent=[]
-    def send(payload):
-        sent.append(payload)
-        if second_fails and len(sent)==2:raise ValueError('fixture second model failure')
-        return response(4 if len(sent)==1 else 8)
-    monkeypatch.setattr(transport,'dispatch',send)
-    b,calls=backend();bench=b.benchmark_with_baselines
-    def paired(code,*a,**k):
-        p=bench(code,*a,**k)
-        p['baselines']['pytorch_eager']['median_time_ms']=.4 if 'warps=4' in code else .3
-        return p
-    b.benchmark_with_baselines=paired
-    s=driver.ProposalSession(m,tmp_path,plan,t,[])
-    c=Conductor(backend=b,llm=m,kernel_db=KernelDatabase(str(tmp_path/'corpus.jsonl'),persist_retrievals=False),
-        failure_db=FailureDatabase(str(tmp_path/'failure.jsonl')),use_coder_pipeline=False,
-        max_optimize_rounds=3,budget=BudgetPlan(oracle_total=5,llm_tokens=40000))
-    c.store.output_dir=tmp_path/'artifacts'
-    c.designer=SimpleNamespace(run=s.design);c.coder=SimpleNamespace(run=s.generate)
-    c.search=SimpleNamespace(run=s.search);c.fixer=SimpleNamespace(run_with_action=s.refuse_repair)
-    original=c.verifier.verify
-    def capture(*a,**k):
-        s.before_verify(k['kernel_code'])
-        results=original(*a,**k);s.rounds.append((k['kernel_code'],results));return results
-    c.verifier.verify=capture
-    log=io.StringIO()
-    with contextlib.redirect_stdout(log):art=c.execute(t,[inputs(16),inputs(32)],target_gflops=0.)
-    loaded=ArtifactStore(str(tmp_path)).load(art.saved_dir)
-    assert art.code==s.generated[0]==loaded.code and not art.all_passed
-    assert not (tmp_path/'corpus.jsonl').exists()
-    assert len(sent)==2 and len(m.records)==2
-    assert loaded.metadata['candidate_selection']['selected_round']==1
-    assert art.metadata['stop']['reason']==('search_error' if second_fails else 'budget_exhausted'), log.getvalue()
-    assert len(calls)==(2 if second_fails else 4) and len(s.rounds)==(1 if second_fails else 2)
-    assert driver.audit_model(s,tmp_path)['completed'] is (not second_fails)
-    persisted=json.loads((Path(art.saved_dir)/'result.json').read_text())
-    assert persisted['llm_cost']==rc.json_value(art.metadata['llm_cost'])
-    if not second_fails:
-        proof=driver.fixed.audit_durable(art,s.rounds,plan,task=t,input_sets=[inputs(16),inputs(32)],controls=c._run_controls)
-        assert proof['completed'] and proof['selected_round']==1

@@ -17,6 +17,10 @@ Thumbs.db
 .idea/
 .vscode/
 .pytest_cache/
+# 2026-12-07: `pytest --basetemp=.pytest_tmp`（xdist 在沙箱里建不了系统临时目录时的绕行）
+# 会在仓库根留下这个目录。与 `.pytest_cache` 同处置：忽略它，并且同步登记进
+# tests/hygiene/test_repo_layout.py 的 ALLOWED_ROOT，否则 `os.listdir(根目录)` 那条会红。
+.pytest_tmp/
 .mypy_cache/
 .ruff_cache/
 .uploads/
@@ -63,6 +67,21 @@ config.yaml
 # 光写这里不够 —— 布局守卫扫的是 os.listdir(根目录), 所以必须同时进
 # tests/hygiene/test_repo_layout.py 的 ALLOWED_ROOT「被 .gitignore 覆盖的运行期目录」那一组。
 /.workbuddy/
+
+# 2026-12-06 15:13 根目录冒出 `.claude/settings.local.json`：编码工具的**本机**权限白名单
+# （形如 `Bash(python3 *)`），是这台机器的会话配置，不是仓库内容 —— 公开仓里等同于把
+# 「谁在这台机器上跑过什么」带出去。与 `.workbuddy` 同一处置：这里忽略，布局守卫的
+# ALLOWED_ROOT 同步登记，否则 `os.listdir(根目录)` 那条会红。
+/.claude/
+
+# ─── 本地调研笔记 (不入库) ───
+# 2026-12-11：`docs/昇腾/` 是这台机器上攒的昇腾/CANN 文献笔记（15 个文件、100 KB：
+# 逐篇记录 + BibTeX + 一篇综述）。它是**个人阅读笔记**，不是仓库资产：没有第二个人
+# 会读它，也没有代码或已入库文档引用它（`grep -rn 昇腾` 命中的全是别处的设备名词）。
+# 同一层里 `docs/` 根下的昆仑芯 P800、NVIDIA A100 两份是**技术资料**，那一侧要入库；
+# 这一侧是笔记，所以只留本地。
+# 用 / 锚到仓库根：只在仓库根下的这个路径匹配，不会连带匹配别的同名目录。
+/docs/昇腾/
 
 # 账号恢复码等本地凭据文件，永不入库
 PyPI-Recovery-Codes-*

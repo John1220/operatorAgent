@@ -1,7 +1,10 @@
-"""Exercise installed CLI/MCP with a scripted model and CPU FakeBackend.
+"""Exercise the installed CLI/MCP on the host path with a CPU FakeBackend.
 
 Run with the Python environment that has operator-agent and NumPy installed.
 The output directory must be new. This never selects SSH or a live model.
+
+2026-12-08：旧内层循环退役，写核回到**外层模型** —— 于是这个例子自己就是那个外层：
+它准备任务、提交一份手写的核、读回判定。工具面上不再有 `operator_run`。
 """
 import argparse
 import hashlib
@@ -14,6 +17,10 @@ import subprocess
 import sys
 import threading
 import time
+
+
+#: 外层模型写的候选（不是本脚本生成的 —— 这正是退役后的分工）。
+CANDIDATE = 'import numpy as np\ndef kernel(X):\n    return np.maximum(X, 0)\n'
 
 
 def save(path, value):
@@ -43,11 +50,15 @@ class Client:
             self.reader.start()
             try:
                 self.rpc('initialize', dict(protocolVersion='2024-11-05', capabilities={},
-                    clientInfo=dict(name='v07-offline-example', version='1')))
+                    clientInfo=dict(name='v09-offline-example', version='1')))
                 tools = self.rpc('tools/list', {})
-                required = {'operator_run', 'operator_status', 'operator_cancel'}
-                if not required <= {t['name'] for t in tools['tools']}:
+                names = {t['name'] for t in tools['tools']}
+                required = {'operator_prepare', 'operator_verify', 'operator_status'}
+                if not required <= names:
                     raise RuntimeError('installed MCP server lacks required tools')
+                retired = {'operator_run', 'operator_repair', 'operator_bench'} & names
+                if retired:
+                    raise RuntimeError('installed MCP still exposes retired tools: '+repr(sorted(retired)))
             except Exception:
                 self.close()
                 raise
@@ -79,10 +90,7 @@ class Client:
             return value
         command = [sys.executable, '-I', '-m', 'operator_agent', action]
         for key, value in args.items():
-            if key == 'fake':
-                command.extend(['--fake-scenario', value['scenario'], '--fake-profile', value['profile'],
-                                '--llm-mode', value['llm']])
-            elif key == 'shapes':
+            if key == 'shapes':
                 for shape in value:
                     command.extend(['--shapes', ','.join(map(str, shape))])
             else:
@@ -112,66 +120,45 @@ class Client:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--entry', choices=('cli', 'mcp'), default='cli')
-    parser.add_argument('--scenario', choices=('success', 'correctness-repair', 'cancel'), default='success')
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()
     output = args.output.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=False)
     run = output/'run'
+    candidate = output/'candidate.py'
+    candidate.write_text(CANDIDATE, encoding='utf-8')
     client = Client(args.entry, output)
-    started = None
     try:
-        started = client.call('run', dict(operator='relu', precision='fp32', request='relu', shapes=[[4, 8]], dsl='python',
-            run_dir=str(run), backend='fake', fake=dict(scenario='timeout' if args.scenario=='cancel'
-                else args.scenario, profile='small', llm='fake'), max_rounds=2,
-            wall_clock_s=30, max_llm_calls=8, oracle_total=20))
-        invocation = started['invocation_id']
-        status_args = dict(run_dir=str(run), invocation_id=invocation)
-        end = time.monotonic()+40
-        cancelled = False
-        while time.monotonic() < end:
-            status = client.call('status', status_args)
-            if status.get('phase') in ('done', 'failed', 'cancelled', 'lost'):
-                break
-            if args.scenario == 'cancel' and not cancelled:
-                events = run/'fake-events.jsonl'
-                if events.exists() and any(json.loads(line).get('operation')=='blocked'
-                                          for line in events.read_text().splitlines()):
-                    client.call('cancel', status_args)
-                    cancelled = True
-            time.sleep(.1)
-        else:
-            raise RuntimeError('example deadline expired')
-        save(output/'status.json', status)
-        if status.get('execution_context', {}).get('test_only') is not True:
+        prepared = client.call('prepare', dict(operator='relu', precision='fp32', request='relu',
+            shapes=[[4, 8]], dsl='python', run_dir=str(run)))
+        if not prepared.get('ok'):
+            raise RuntimeError('prepare refused: '+json.dumps(prepared))
+        verified = client.call('verify', dict(run_dir=str(run), code_file=str(candidate),
+            backend='fake'))
+        if verified.get('levels') != dict(L1=True, L2=True, L3=False):
+            raise RuntimeError('unexpected fake correctness/performance result: '
+                               +json.dumps(verified.get('levels')))
+        context = verified.get('execution_context') or {}
+        if context.get('test_only') is not True or context.get('gpu_acceptance') is not False:
             raise RuntimeError('missing test_only provenance')
-        expected = 'cancelled' if args.scenario == 'cancel' else 'done'
-        if status.get('phase') != expected:
-            raise RuntimeError('unexpected terminal phase: '+str(status.get('phase')))
+        status = client.call('status', dict(run_dir=str(run)))
+        save(output/'status.json', status)
+        latest = status.get('latest_verification') or {}
+        if latest.get('full_l2_passed') is not True:
+            raise RuntimeError('the task ledger does not record a full L2 pass')
+        source = Path(latest['source']).resolve()
+        if run.resolve() not in source.parents:
+            raise RuntimeError('result is outside its run directory')
         exported = output/'export'
         exported.mkdir()
         shutil.copyfile(output/'status.json', exported/'status.json')
-        if args.scenario != 'cancel':
-            summary = status['summary']
-            if summary['levels'] != dict(L1=True, L2=True, L3=False) or summary['all_passed'] is not False:
-                raise RuntimeError('unexpected fake correctness/performance result')
-            source = Path(summary['path']).resolve()
-            if run.resolve() not in source.parents:
-                raise RuntimeError('result is outside its run directory')
-            for name in ('code.py', 'report.md'):
-                shutil.copyfile(source/name, exported/name)
+        shutil.copyfile(source, exported/'code.py')
+        shutil.copyfile(Path(latest['report']), exported/'report.md')
         hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(exported.iterdir())}
         save(exported/'manifest.json', dict(test_only=True, gpu_acceptance=False,
-            entry=args.entry, scenario=args.scenario, invocation_id=invocation, files=hashes))
-        print(json.dumps(dict(ok=True, phase=status['phase'], test_only=True,
+            entry=args.entry, contract_hash=verified.get('contract_hash'), files=hashes))
+        print(json.dumps(dict(ok=True, phase=status.get('phase'), test_only=True,
             gpu_acceptance=False, export=str(exported)), ensure_ascii=False))
-    except Exception:
-        if started:
-            try:
-                client.call('cancel', dict(run_dir=str(run), invocation_id=started['invocation_id']))
-            except Exception:
-                pass
-        raise
     finally:
         client.close()
 

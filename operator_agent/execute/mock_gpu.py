@@ -63,6 +63,33 @@ def _has_cuda() -> bool:
         return False
 
 
+def _load_kernel_from_source(kernel_code: str, ns: dict):
+    """把源码落成文件再导入，而不是 `exec`。
+
+    triton 3.x 起，`@jit` 函数必须在**真实文件**里定义：`exec` 出来的 `@triton.jit`
+    会在编译期抛 `ValueError: @jit functions should be defined in a Python file`。
+    远端 runner 一直是写文件的做法；mock 这边沿用了旧的 `exec`，于是在新版 triton 下
+    每次都静默回退到 NumPy 模拟 —— 产物里看不出区别，回读证据也一并消失。
+    """
+    import importlib.util
+    import os
+    import tempfile
+    handle = tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8")
+    try:
+        handle.write(kernel_code)
+        handle.close()
+        spec = importlib.util.spec_from_file_location(f"_kernel_{os.path.basename(handle.name)}", handle.name)
+        module = importlib.util.module_from_spec(spec)
+        module.__dict__.update({k: v for k, v in ns.items() if k not in module.__dict__})
+        spec.loader.exec_module(module)
+        return module.kernel
+    finally:
+        try:
+            os.unlink(handle.name)
+        except OSError:
+            pass
+
+
 class MockGPU(Backend):
     """
     Mock GPU 运行时
@@ -105,7 +132,15 @@ class MockGPU(Backend):
         延迟计算: `_has_cuda()` 要 import torch, 不该在构造时就付这笔钱。
         """
         if self._caps is None:
-            base = {Cap.REAL_DEVICE} if _has_cuda() else {Cap.EMULATED, Cap.SIMULATED_PERF}
+            # **不再声明 REAL_DEVICE**（2026-12-03）。理由不是"它跑不到卡上"，而是能力是
+            # 后端级的、执行设备却是按 DSL 变的：同一后端下 triton 走 CUDA、python 走
+            # `exec`。用后端级布尔覆盖两种路径，必然出现「声明 REAL_DEVICE 而载荷写
+            # device=cpu」的自相矛盾，资格层据此把整轮降为 uninformative（实测：全量
+            # 63 项失败里有 22 项由此而来）。
+            # `mock_gpu` 本就不是可入库的证据来源（`can_persist` 早已为 False），
+            # 去掉这条声明不改变任何判据的严格度，只让"这一轮到底测在哪"由**载荷**说。
+            # 精度改进（按 DSL 拆能力）留给后续；此处是最小改动，回退只需恢复这一行。
+            base = {Cap.EMULATED, Cap.SIMULATED_PERF}
             self._caps = frozenset(base | {Cap.FULL_OUTPUT_TENSOR})
         return self._caps
 
@@ -294,11 +329,21 @@ class MockGPU(Backend):
                 result.metrics["input_fidelity_error"] = str(e)
                 return result
             except Exception as e:
-                # CUDA 执行失败, 回退到 NumPy 参考实现
+                # CUDA 执行失败, 回退到 NumPy 参考实现。
+                # **必须留下原因**：静默回退会让「在 CUDA 机器上跑」与「跑了个 NumPy 模拟」
+                # 在产物里长得一模一样 —— 那正是本仓最贵的误读。回读证据也随之消失，
+                # 调用方只能看到 metrics 为空。
                 result.device = "cuda (fallback)"
+                result.metrics["cuda_fallback_reason"] = f"{type(e).__name__}: {e}"
+                fell_back = dict(result.metrics)
 
         # 无 CUDA 环境, 使用 NumPy 参考实现
-        return self._execute_triton_simulated(kernel_code, inputs)
+        simulated = self._execute_triton_simulated(kernel_code, inputs)
+        try:
+            simulated.metrics.update(fell_back)          # 把回退原因带进最终产物
+        except (NameError, UnboundLocalError):
+            pass
+        return simulated
 
     def _execute_triton_cuda(self, kernel_code: str, inputs: dict) -> ExecutionResult:
         """在真实 CUDA 环境中执行 Triton kernel"""
@@ -316,8 +361,7 @@ class MockGPU(Backend):
             torch_inputs = to_torch_inputs(inputs, device)
             result.metrics["input_fidelity"] = torch_input_readback(torch_inputs)
             with shield_torch():
-                exec(kernel_code, ns)
-                kernel_func = ns["kernel"]
+                kernel_func = _load_kernel_from_source(kernel_code, ns)
 
                 # Warmup
                 for _ in range(3):

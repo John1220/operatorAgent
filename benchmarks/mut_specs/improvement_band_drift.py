@@ -20,7 +20,6 @@ from benchmarks.calibration.mutation_calibrate import Row
 
 FILES = {
     "ms": "operator_agent/decide/measurement.py",
-    "cond": "operator_agent/app/conductor.py",
     "hpr": "benchmarks/drivers/harness_pass_rate.py",
 }
 
@@ -76,11 +75,6 @@ ROWS = [
         "元素都从 `None` 变成 0.02 —— 那一支判决在查表之前就返回 AMBIGUOUS，把从没参与决定的数"
         "记进血缘就是给产物造证据 (#81 那一族的反面)", True),
 
-    Row("B6 conductor 忘了在判决现场写这一格（产它的与读它的断链）",
-        "cond", "                    _round_rec[LINEAGE_BAND_KEY] = used_band", "",
-        "存在具体条件可观察: 真跑一场三轮任务后血缘里没有这一项 ⇒ `TestThroughARealRun` 那三条"
-        "全红 (键缺席 ≠ 各轮同带宽)，报表那栏退成「测不到」。P7 那一课: 纯规则用例对这条无感，"
-        "只有从真实循环里查这一格才杀得掉", True),
 
     Row("B7 报表把 tier_explained 与 spec_drift 合成一个数",
         "hpr",
@@ -107,16 +101,6 @@ ROWS = [
         "的同一句话 ⇒ 那条测**出处**的用例 (逐字比较 `band_note(agg)` 是否原样出现在报表里) 红。"
         "只改措辞不改数, 但两处两种说法以后就会长成两件事 (I22 那一族)", True),
 
-    Row("B10 conductor 不用判决返回的带宽、自己再查一次表",
-        "cond",
-        "                    _round_rec[LINEAGE_BAND_KEY] = used_band",
-        "                    from .measurement import noise_band_for as _nb\n"
-        "                    _round_rec[LINEAGE_BAND_KEY] = (\n"
-        "                        None if v is Verdict.AMBIGUOUS else _nb(_validity))",
-        "存在具体条件可观察: 这就是本片第一版的真红法 —— 真跑一场、在第 1 次与第 2 次判决之间"
-        "改一次表，落盘的是 `[0.1234, 0.1234]` 而判决实际用过 `[0.001, 0.1234]` ⇒ "
-        "`test_a_table_changed_between_two_verdicts_shows_up_as_spec_drift` 红 (改成从判决返回之后"
-        "这条才绿)。记下的数与用过的数不是同一个, 跨轮那栏就整栏失去意义", True),
 
     Row("B11 判决没用过带宽的两支也返回表里的值",
         "ms",
@@ -141,3 +125,6 @@ ROWS = [
         "后写的浮点覆盖 ⇒ `tests/unit/test_perf_ruler_across_rounds.py` 那批真跑用例红。留这一行是因为"
         "它证明跨表覆盖真实存在: 两个读者共用一个键名时, 只有另一个读者会响 (与 P6 同一条, 方向反过来)", True),
 ]
+
+#: 2026-12-08：旧内层循环退役 —— 指向 cond 的变异行已删除（源文件不存在了，
+#: 变异无法再施加）。同一张表里其余指向活文件的行保留。

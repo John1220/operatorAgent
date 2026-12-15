@@ -1,0 +1,603 @@
+{
+  "plan": {
+    "schema": "repair-evidence-v1",
+    "model": "DeepSeek-V4.1-Flash-1017-Event",
+    "provider": "scnet",
+    "effort": "low",
+    "max_output": 16000,
+    "max_request": 65536,
+    "max_calls": 17,
+    "parent": {
+      "repair": "Identify the cause from the observations and source. Make minimal correct edits.",
+      "review": "Look for transferable causes of failed or expensive repairs.",
+      "examples": 4,
+      "controls": 2
+    },
+    "hardware": "H20",
+    "python": "3.12",
+    "p0_development": "9dcbcde3a59633872e11253613e6f89521a4b70f1c39c3a8879cf178a2501230",
+    "development": [
+      {
+        "name": "fused_ln_compile_20261118",
+        "archived_contract": "093339587d8c462c8af2328095b00fd471575ed26e2630c2ef81a6925ebdc44a",
+        "source": "55110ad2c532a9d87b40e7af0f0a79a73761458ab93e0f019ba6e7da4098d4a8",
+        "contract": "999f0e595444d77c8e95bec00818eaef76aec1a9e5d25d0154a48acd92a34263",
+        "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7"
+      },
+      {
+        "name": "fused_ln_tail_20261118",
+        "archived_contract": "093339587d8c462c8af2328095b00fd471575ed26e2630c2ef81a6925ebdc44a",
+        "source": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+        "contract": "999f0e595444d77c8e95bec00818eaef76aec1a9e5d25d0154a48acd92a34263",
+        "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7"
+      }
+    ],
+    "holdout": {
+      "name": "softmax_p1",
+      "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+      "source": "4f6b9222d4d05df3429e77cd0ad91139dd37cd83166a364885151e02ebbbe141",
+      "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+      "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+      "expected": {
+        "levels": {
+          "L1": true,
+          "L2": false
+        },
+        "passing_cases": [
+          "auto-cols32-rows8-fp16-random-contiguous"
+        ],
+        "failing_cases": [
+          {
+            "case_id": "auto-cols33-rows8-fp16-random-contiguous"
+          }
+        ]
+      }
+    },
+    "prompts": {
+      "A": "5f7a0e7778d93ad8ff03fa788cb29c7f4ff3dc46171d02fde8117470e4918e89",
+      "B": "b26875e0c577a3d745319aab25a75284bf27330924d78b44f089cfd6e9f68608",
+      "C": "943a74ebec8063e9f05b5bfa9e6e07daa89e3129a84825243cbba6f988ba1952"
+    },
+    "order": [
+      "ABC",
+      "CBA"
+    ],
+    "reuse": "identical_failed_source_within_screen_only",
+    "gate": "P0 promotion vs A; rank by passes, lower repair cost, alphabetical",
+    "confirm": "winner vs A and BASE in fresh sessions, reverse paired order",
+    "transfer": "A vs confirmed winner, otherwise unpromoted finalist or C as shadow"
+  },
+  "screen": {
+    "A": {
+      "fused_ln_compile_20261118": {
+        "status": "passed",
+        "source": "f2243035728c67299988dcb678d9c0ac8b8f740676f9ae7e53b15b595b829ddc",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "evidence": {},
+        "tokens": 4528
+      },
+      "fused_ln_tail_20261118": {
+        "status": "failed",
+        "source": "8c8ce4daa7a394d9745883f2506c6a8d15d6579caf2da909ad54144d37634351",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": false,
+            "cases_passed": 27
+          }
+        ],
+        "evidence": {
+          "total": 32,
+          "failed": 5,
+          "examples": [
+            {
+              "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+              "max_error": 1.0302734375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-strided",
+              "max_error": 2.255859375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-strided",
+              "max_error": 1.511474609375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-signed_large-strided",
+              "max_error": 1.658203125,
+              "matched_ratio": 0.1515151515151515,
+              "first_bad_index": 0,
+              "bad_elements": 224,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-small_varying-strided",
+              "max_error": 0.1282958984375,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            }
+          ],
+          "controls": [
+            "fused-ln-residual-1x1-random-contiguous",
+            "fused-ln-residual-1x33-random-contiguous",
+            "fused-ln-residual-8x1-constant-contiguous",
+            "fused-ln-residual-8x1-constant-strided"
+          ]
+        },
+        "reused": "dev/screen/B/fused_ln_tail_20261118/gpu",
+        "tokens": 2256
+      }
+    },
+    "B": {
+      "fused_ln_compile_20261118": {
+        "status": "failed",
+        "source": "4513f3ca88a25bfc17a9d39769ddc18bc55562fee7304d0999e9a89f591d2aea",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": false,
+            "cases_passed": 25
+          }
+        ],
+        "evidence": {
+          "total": 32,
+          "failed": 7,
+          "examples": [
+            {
+              "case": "fused-ln-residual-1x33-random-contiguous",
+              "max_error": 0.099609375,
+              "matched_ratio": 0.1515151515151515,
+              "first_bad_index": 0,
+              "bad_elements": 28,
+              "compared_elements": 33
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-contiguous",
+              "max_error": 1.2239646911621094,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-strided",
+              "max_error": 1.2239646911621094,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-contiguous",
+              "max_error": 0.4793848991394043,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-strided",
+              "max_error": 0.4793848991394043,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-random-contiguous",
+              "max_error": 0.134765625,
+              "matched_ratio": 0.25757575757575757,
+              "first_bad_index": 0,
+              "bad_elements": 196,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-9x33-random-contiguous",
+              "max_error": 0.1953125,
+              "matched_ratio": 0.6228956228956228,
+              "first_bad_index": 0,
+              "bad_elements": 112,
+              "compared_elements": 297
+            }
+          ],
+          "controls": [
+            "fused-ln-residual-1x1-random-contiguous",
+            "fused-ln-residual-8x1-constant-contiguous",
+            "fused-ln-residual-8x1-constant-strided",
+            "fused-ln-residual-8x1-constant_nonbinary-contiguous"
+          ]
+        },
+        "tokens": 4773
+      },
+      "fused_ln_tail_20261118": {
+        "status": "failed",
+        "source": "8c8ce4daa7a394d9745883f2506c6a8d15d6579caf2da909ad54144d37634351",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": false,
+            "cases_passed": 27
+          }
+        ],
+        "evidence": {
+          "total": 32,
+          "failed": 5,
+          "examples": [
+            {
+              "case": "fused-ln-residual-8x33-constant_nonbinary-strided",
+              "max_error": 1.0302734375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-strided",
+              "max_error": 2.255859375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-strided",
+              "max_error": 1.511474609375,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-signed_large-strided",
+              "max_error": 1.658203125,
+              "matched_ratio": 0.1515151515151515,
+              "first_bad_index": 0,
+              "bad_elements": 224,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-small_varying-strided",
+              "max_error": 0.1282958984375,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            }
+          ],
+          "controls": [
+            "fused-ln-residual-1x1-random-contiguous",
+            "fused-ln-residual-1x33-random-contiguous",
+            "fused-ln-residual-8x1-constant-contiguous",
+            "fused-ln-residual-8x1-constant-strided"
+          ]
+        },
+        "tokens": 2677
+      }
+    },
+    "C": {
+      "fused_ln_compile_20261118": {
+        "status": "failed",
+        "source": "11dee25f98635e829f409e27365637bda054abe28e807ca1bd34fd8ecddbb4b4",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": false,
+            "cases_passed": 25
+          }
+        ],
+        "evidence": {
+          "total": 32,
+          "failed": 7,
+          "examples": [
+            {
+              "case": "fused-ln-residual-1x33-random-contiguous",
+              "max_error": 0.099609375,
+              "matched_ratio": 0.1515151515151515,
+              "first_bad_index": 0,
+              "bad_elements": 28,
+              "compared_elements": 33
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-contiguous",
+              "max_error": 1.2239646911621094,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-large_varying-strided",
+              "max_error": 1.2239646911621094,
+              "matched_ratio": 0.33333333333333337,
+              "first_bad_index": 1,
+              "bad_elements": 176,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-contiguous",
+              "max_error": 0.4793848991394043,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-near_constant-strided",
+              "max_error": 0.4793848991394043,
+              "matched_ratio": 0.0,
+              "first_bad_index": 0,
+              "bad_elements": 264,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-8x33-random-contiguous",
+              "max_error": 0.134765625,
+              "matched_ratio": 0.25757575757575757,
+              "first_bad_index": 0,
+              "bad_elements": 196,
+              "compared_elements": 264
+            },
+            {
+              "case": "fused-ln-residual-9x33-random-contiguous",
+              "max_error": 0.1953125,
+              "matched_ratio": 0.6228956228956228,
+              "first_bad_index": 0,
+              "bad_elements": 112,
+              "compared_elements": 297
+            }
+          ],
+          "controls": [
+            "fused-ln-residual-1x1-random-contiguous",
+            "fused-ln-residual-8x1-constant-contiguous",
+            "fused-ln-residual-8x1-constant-strided",
+            "fused-ln-residual-8x1-constant_nonbinary-contiguous"
+          ]
+        },
+        "tokens": 7255
+      },
+      "fused_ln_tail_20261118": {
+        "status": "passed",
+        "source": "aa9f7d99fa0a7a43c575d5469b9eb8fa3c34a51c7e147816a49429531f363814",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 32
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 32
+          }
+        ],
+        "evidence": {},
+        "tokens": 6666
+      }
+    }
+  },
+  "confirm": {},
+  "selection": {
+    "selected": "base",
+    "finalist": null,
+    "challenger": "C",
+    "shadow": true,
+    "policies": {
+      "base": {
+        "repair": "Identify the cause from the observations and source. Make minimal correct edits.",
+        "review": "Look for transferable causes of failed or expensive repairs.",
+        "examples": 4,
+        "controls": 2
+      },
+      "A": {
+        "repair": "Classify first: compile or numeric. For compile, read the cited line with nearby declarations and the launch signature; fix the earliest type, constexpr, or API mismatch before touching math. For numeric, compare failing vs passing observations to isolate one structural variable—tail width vs tile size, layout/stride, dtype, or value range—then read kernel and wrapper once. Trace first bad indices to one cause: invalid-lane masking, tail/loop bounds, stride/offset arithmetic, reduction normalization, or shape-specialized launch assumptions. Apply one minimal general fix, preserve passing behavior, and re-verify every failing group plus controls. If a group still fails, revise that cause instead of adding branches. Stop after one clean full-suite run.",
+        "review": "Assess outcome and cost: did the policy force compile/numeric classification, isolate one discriminating variable, name a single transferable cause, and require verification of every failure group and controls? Flag case-specific branches, speculative edits, partial fixes, and wasted reads. Note whether verification was full-suite; propose the cheapest next diagnostic or a tighter policy.",
+        "examples": 3,
+        "controls": 2
+      },
+      "B": {
+        "repair": "Classify compile vs numeric, then read the whole kernel and launch path once. Compile: fix the earliest syntax/type/constexpr or launch mismatch, recompile, and do not stop; re-run the full suite because numeric failures may surface. Numeric: compare failing observations with controls to isolate one general condition (layout/stride, boundary vs block, dtype/range, reduction normalization). Trace bad indices to masks, offsets, reduction neutralization, and derived counts; neutralize invalid lanes consistently and keep compile-time and runtime assumptions aligned. Apply one minimal general edit, no per-case branches. Validate on the full suite, preserve passing cases, revert regressions, and iterate only on a newly diagnosed cause. Claim success only on a complete pass.",
+        "review": "Compare generations by full-suite passes first, then total repair tokens at equal nonzero passes; never accept losing solved suites. Favor whole-kernel diagnosis, one general fix, full-suite verification, and regression checks. Penalize per-case patches, speculative iteration, verbose restatement, and unverified success. Keep evidence minimal but sufficient; require generalization.",
+        "examples": 4,
+        "controls": 1
+      },
+      "C": {
+        "repair": "Classify first. Compile error: read the cited line and adjacent declarations, fix the earliest type/qualifier/shape mismatch, and recompile before changing logic; do not alter launch extent or reduction semantics merely to silence it. Numeric error: group failures by layout, boundary versus tile extent, dtype and value range, and contrast with controls. Treat tail predication and address mapping separately: zeroing invalid lanes can fix contiguous tails yet leave non-contiguous cases wrong. Trace persistent layout-only failures to stride/offset arithmetic or shape-specialized assumptions. Apply one minimal general fix explaining every group, preserve passing cases, verify once with the smallest discriminating set, then stop.",
+        "review": "Review suite passes first, then tokens at equal passes. Reward compile-vs-numeric classification, one focused read, a general cause (predication/tail, normalization, address mapping, type/shape) covering all failures, preserved controls, and one cheap check. Penalize layout-specific patches, launch/reduction changes that hide errors, speculative iteration, and regressions or excess tokens.",
+        "examples": 4,
+        "controls": 1
+      }
+    },
+    "development": "033e70a9d9301d8b80c8aaa532e32a5a01be98a0b915defd42c0d279d6ab5896"
+  },
+  "holdout": {
+    "A": {
+      "status": "passed",
+      "source": "4e6c9f4fda20bd971dbaf07a69a3732aba16331eb5318b36b990eefc1d789f61",
+      "rounds": [
+        {
+          "purpose": "explore",
+          "passed": true,
+          "cases_passed": 12
+        },
+        {
+          "purpose": "final",
+          "passed": true,
+          "cases_passed": 12
+        }
+      ],
+      "evidence": {},
+      "tokens": 3738
+    },
+    "C": {
+      "status": "passed",
+      "source": "67ba7c178253c0897e275c9267a098d8879a816e960e8e87779f37c2ac10b65d",
+      "rounds": [
+        {
+          "purpose": "explore",
+          "passed": true,
+          "cases_passed": 12
+        },
+        {
+          "purpose": "final",
+          "passed": true,
+          "cases_passed": 12
+        }
+      ],
+      "evidence": {},
+      "tokens": 4598
+    }
+  },
+  "holdout_observation": {
+    "total": 12,
+    "failed": 3,
+    "examples": [
+      {
+        "case": "auto-cols31-rows8-fp16-random-contiguous",
+        "max_error": 0.0064697265625,
+        "matched_ratio": 0.0,
+        "first_bad_index": 0,
+        "bad_elements": 248,
+        "compared_elements": 248
+      },
+      {
+        "case": "auto-cols32-rows8-fp16-random-strided",
+        "max_error": 0.33821868896484375,
+        "matched_ratio": 0.00390625,
+        "first_bad_index": 0,
+        "bad_elements": 255,
+        "compared_elements": 256
+      },
+      {
+        "case": "auto-cols33-rows8-fp16-random-contiguous",
+        "max_error": 0.08905029296875,
+        "matched_ratio": 0.0,
+        "first_bad_index": 0,
+        "bad_elements": 264,
+        "compared_elements": 264
+      }
+    ],
+    "controls": [
+      "auto-cols1-rows8-fp16-random-contiguous",
+      "auto-cols32-rows1-fp16-random-contiguous",
+      "auto-cols32-rows7-fp16-random-contiguous",
+      "auto-cols32-rows8-fp16-constant-contiguous"
+    ]
+  },
+  "calls": {
+    "dev/review/A": {
+      "tokens": 11710,
+      "output": 6507,
+      "prompt_hash": "5f7a0e7778d93ad8ff03fa788cb29c7f4ff3dc46171d02fde8117470e4918e89",
+      "answer_hash": "ea155e0f6047b9755063d3ac01eb9f79ef53ca038575b4be47315a1cf5643f9c",
+      "finish": "completed"
+    },
+    "dev/review/B": {
+      "tokens": 12952,
+      "output": 7199,
+      "prompt_hash": "b26875e0c577a3d745319aab25a75284bf27330924d78b44f089cfd6e9f68608",
+      "answer_hash": "6f432fcf27f6e09c8314b5ed555cab5c0f160732d962741b5d7c6a6e76a0f289",
+      "finish": "completed"
+    },
+    "dev/review/C": {
+      "tokens": 17188,
+      "output": 10305,
+      "prompt_hash": "943a74ebec8063e9f05b5bfa9e6e07daa89e3129a84825243cbba6f988ba1952",
+      "answer_hash": "3fe90023200b9ad8a43b5b5e98e90052b70bc7da4795daa4404b3edd2d03d375",
+      "finish": "completed"
+    },
+    "dev/screen/A/fused_ln_compile_20261118/model": {
+      "tokens": 4528,
+      "output": 2881,
+      "prompt_hash": "c491ea02bec81a909c4ca3d1ccf980760218aae7dfcca38048a81b9b44fc1f79",
+      "answer_hash": "5be2de33937e6a372617609408d90baf246cd019df5c97243733b600aa05978f",
+      "finish": "completed"
+    },
+    "dev/screen/B/fused_ln_compile_20261118/model": {
+      "tokens": 4773,
+      "output": 3127,
+      "prompt_hash": "678e85f6c9396b8ac17186ae9ce81c944bce92e50fe9958d67bbbfbc9b3fdb17",
+      "answer_hash": "528acd984bed89d1bb723f670c1ad6d4413a4f1ab79b29307c87ed0225a7268e",
+      "finish": "completed"
+    },
+    "dev/screen/C/fused_ln_compile_20261118/model": {
+      "tokens": 7255,
+      "output": 5624,
+      "prompt_hash": "d831a05c0a343bc8cb6b8492b067a6f55ea7583af9567c09ee44350101147b0a",
+      "answer_hash": "43047999fa1fd8ed3c27a11e2a6113cc4d2ad5839db3a03820a0e472cdd6ef44",
+      "finish": "completed"
+    },
+    "dev/screen/C/fused_ln_tail_20261118/model": {
+      "tokens": 6666,
+      "output": 5021,
+      "prompt_hash": "d294f5a284dbd8d30f9aa75e87149ea84fc58ca57d5b48d224076894a19f5058",
+      "answer_hash": "a7f77d7fdbbb875eef5c4940747db02014a155f8ea1de0c8fd335fd65e33303f",
+      "finish": "completed"
+    },
+    "dev/screen/B/fused_ln_tail_20261118/model": {
+      "tokens": 2677,
+      "output": 1017,
+      "prompt_hash": "d751321503bf6c8e674d382f3aa33e847236cec464f3f6c2e0f54273204ccc0d",
+      "answer_hash": "bbc3f6086ccf4adb0bbf6dcee040cbd2f3730256fad58d3c41d4b5862a9d3e3a",
+      "finish": "completed"
+    },
+    "dev/screen/A/fused_ln_tail_20261118/model": {
+      "tokens": 2256,
+      "output": 647,
+      "prompt_hash": "1bb1cbb52c8ae0e88d812748023bec942374c7a702187b943d86c8ef31c43407",
+      "answer_hash": "bbc3f6086ccf4adb0bbf6dcee040cbd2f3730256fad58d3c41d4b5862a9d3e3a",
+      "finish": "completed"
+    },
+    "holdout/A/model": {
+      "tokens": 3738,
+      "output": 2481,
+      "prompt_hash": "01c5a0f6e2931b7603038bfd357e95382a714b3f6322f2137cd3e55218f1a3c3",
+      "answer_hash": "732cc7112a9c2f9d2b7e5c621f5de8f1fa8d34bced0c59ee2415adc2723a1b75",
+      "finish": "completed"
+    },
+    "holdout/C/model": {
+      "tokens": 4598,
+      "output": 3372,
+      "prompt_hash": "e3d8843f13f8068a906ff2382a73dafe6cc2318af58d869bb32d6f0daadd497b",
+      "answer_hash": "e74ddd840d52b1b339188acbaa2f01af7d6a9e7e4d6a66817acd8a7059ff20f1",
+      "finish": "completed"
+    }
+  },
+  "verification_seconds": {
+    "seeds/fused_ln_compile_20261118": 81.706,
+    "seeds/fused_ln_tail_20261118": 99.242,
+    "dev/screen/A/fused_ln_compile_20261118/gpu": 206.662,
+    "dev/screen/B/fused_ln_compile_20261118/gpu": 102.069,
+    "dev/screen/C/fused_ln_compile_20261118/gpu": 100.298,
+    "dev/screen/C/fused_ln_tail_20261118/gpu": 205.468,
+    "dev/screen/B/fused_ln_tail_20261118/gpu": 101.283,
+    "seeds/softmax_p1": 3.618,
+    "holdout/A/gpu": 7.235,
+    "holdout/C/gpu": 7.106
+  },
+  "charged": 78341
+}

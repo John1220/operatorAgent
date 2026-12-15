@@ -18,7 +18,10 @@ SOURCE = 'def kernel(A, B):\r\n    # 原始源码\r\n    return A @ B\r\n'
 
 def prepared(tmp_path):
     run = tmp_path / 'run'
-    ht.prepare(dict(operator='matmul', precision='fp32', request='matmul fp32', shapes=[[8, 8, 8]]), run)
+    # 2026-12-08 起 `legacy` 工作流模式退役：verify 必须绑定一个**有预算的 host 任务**
+    # （旧模式的无界 verify 没有了）。给足额度 —— 这些用例测的是证据留存，不是预算。
+    ht.prepare(dict(operator='matmul', precision='fp32', request='matmul fp32', shapes=[[8, 8, 8]]),
+               run, host_budget=dict(max_verifications=60, wall_clock_s=60))
     return run
 
 
@@ -73,11 +76,18 @@ def test_two_different_sources_keep_independent_reports_and_full_results(tmp_pat
 
 
 def test_legacy_report_and_noncontiguous_round_numbers_are_never_overwritten(tmp_path, monkeypatch):
+    """旧回执引用的 `report.md` 与非连续的 `verify-*.json` 不许被后来的验证改写。
+
+    2026-12-08：host 任务把「这次调用发生了什么」记在 `journal.jsonl` 里 —— **它本来就该长**
+    （账本是只追加的）。所以这里比的是**证据类**文件：轮次证据、报告、契约与声明。
+    账本本身不在比对的范围内 —— 把「不许改写」套到账本上，等于要求账本不许记账。
+    """
     run = prepared(tmp_path)
     (run / 'report.md').write_text('old report referenced by a legacy receipt')
     (run / 'verify-1.json').write_text('{"report":"legacy"}')
     (run / 'verify-3.json').write_text('{"legacy":3}')
-    before = {p: p.read_bytes() for p in run.iterdir() if p.is_file()}
+    ledger = {'journal.jsonl'}
+    before = {p: p.read_bytes() for p in run.iterdir() if p.is_file() and p.name not in ledger}
     fake_verifier(monkeypatch, [VerificationResult(Level.L1_COMPILE, True)])
     result = ht.verify(run, SOURCE, stop_after='L1')
     assert result['round'] == 4
@@ -136,19 +146,6 @@ def test_backend_error_retains_source_and_never_completes_evidence(tmp_path, mon
     assert not (run / 'verify-1/complete.json').exists()
 
 
-def test_bench_retains_all_candidate_sources_and_full_per_arm_measurements(tmp_path, monkeypatch):
-    run = prepared(tmp_path)
-    results = outcomes()
-    monkeypatch.setattr(ht, 'Verifier', lambda backend: SimpleNamespace(verify_l3_only=lambda *a: results[-1:]))
-    payload = ht.bench(run, [{'name': '../not-a-path', 'code': SOURCE}, {'name': 'other', 'code': SOURCE+'# v2\n'}])
-    full = json.loads(Path(payload['evidence']).read_text())
-    assert payload['grade'] == full['grade'] == 'exploration'
-    assert 'passed' not in payload and 'eligibility' not in payload
-    assert full['arm_evidence'][0]['verdicts'][0]['metrics']['raw_samples'] == [1., 2., 3.]
-    assert Path(full['arm_evidence'][0]['source']).read_bytes() == SOURCE.encode()
-    assert Path(full['arm_evidence'][1]['source']).read_bytes() == (SOURCE+'# v2\n').encode()
-    assert not (tmp_path / 'not-a-path').exists()
-    assert not list(run.glob('verify-*.json'))
 
 
 @pytest.mark.parametrize('surface', ['cli', 'mcp'])
@@ -200,30 +197,6 @@ def test_complete_receipt_covers_full_bytes_and_nonfinite_values_stay_explicit(t
     assert full['verdicts'][-1]['metrics']['raw_nonfinite'] == {'$nonfinite': 'nan'}
 
 
-def test_repair_keeps_initial_final_and_each_verified_source_with_complete_results(tmp_path, monkeypatch):
-    from operator_agent.execute import llm_client
-    from tests.unit.test_fixer_generation_records import FIXED, ORIGINAL, Replies, reply
-    from tests.unit.test_repair_loop import FakeVerifier, bad
-    results = [bad(), [VerificationResult(Level.L1_COMPILE, True),
-        VerificationResult(Level.L2_FUNCTION, True, metrics={'correctness': {'verdict': 'passed'}})]]
-    verifier = FakeVerifier(results)
-    monkeypatch.setattr(ht, 'Verifier', lambda backend: verifier)
-    monkeypatch.setattr(ht, '_llm_problem', lambda: None)
-    monkeypatch.setattr(llm_client, 'LLMClient', lambda **kw: Replies([reply(FIXED)]))
-    run = tmp_path/'layernorm'
-    ht.prepare(dict(operator='layernorm', precision='fp32', request='layernorm fp32', shapes=[[2, 3]]), run)
-    payload = ht.repair(run, ORIGINAL, stop_after='L2')
-    full = json.loads(Path(payload['evidence']).read_text())
-    assert Path(payload['source']).read_text() == ORIGINAL
-    assert (Path(payload['evidence']).parent/'final.py').read_text() == FIXED
-    assert len(full['rounds']) == 2
-    for index, code in enumerate((ORIGINAL, FIXED)):
-        step = full['rounds'][index]['verification_evidence']
-        assert Path(step['source']).read_text() == code
-        saved = json.loads(Path(step['evidence']).read_text())
-        assert saved['verdicts'][0]['message'] == results[index][0].message
-    assert full['rounds'][0]['action'] == 'fixed'
-    assert json.loads((run/'repair-1.json').read_text())['selected_source_hash'] == payload['selected_source_hash']
 
 
 def test_conductor_history_retains_admitted_source_but_refusal_is_hash_only(tmp_path):
@@ -271,14 +244,3 @@ print('recovered two independent rounds')
     assert Path(replies[1]['source']).read_bytes() == (SOURCE+'# second\n').encode()
 
 
-def test_partial_bench_keeps_unmeasured_sources_without_inventing_results(tmp_path, monkeypatch):
-    run = prepared(tmp_path)
-    ticks = iter((0., 0., 121.))
-    monkeypatch.setattr(ht.time, 'monotonic', lambda: next(ticks))
-    monkeypatch.setattr(ht, 'Verifier', lambda backend: SimpleNamespace(
-        verify_l3_only=lambda *args: outcomes()[-1:]))
-    payload = ht.bench(run, [{'code': SOURCE}, {'code': SOURCE+'# unmeasured\n'}])
-    full = json.loads(Path(payload['evidence']).read_text())
-    assert payload['partial'] is True and payload['measured'] == 1 and payload['requested'] == 2
-    assert len(full['candidate_sources']) == 2 and len(full['arm_evidence']) == 1
-    assert Path(full['candidate_sources'][1]['source']).read_bytes() == (SOURCE+'# unmeasured\n').encode()

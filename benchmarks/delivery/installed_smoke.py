@@ -24,6 +24,11 @@ def dump(path,value):
         json.dump(value,stream,ensure_ascii=False,sort_keys=True,indent=2)
 
 
+#: 2026-12-08：旧内层循环退役，写核回到**外层模型** —— 于是冒烟脚本自己就是那个外层，
+#: 它提交给 `operator_verify` 的候选是手写的核（不是本包生成的）。
+DSH_KERNEL='import numpy as np\ndef kernel(A, B):\n    return A @ B\n'
+
+
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -109,9 +114,22 @@ def wait(mcp,run,predicate,timeout=35):
 
 
 def test_only(value):
-    context=value.get('execution_context',{})
+    """fake 边界必须留在**回包**里：`test_only` 与 `gpu_acceptance=False` 缺一不可。
+
+    2026-12-08 起旧内层循环退役，写核回到外层模型；本包只在 host 路径上跑，
+    所以这一格由「验证那一轮」给出（`operator_verify` 的回包与它落下的 result.json）。
+    """
+    context=value.get('execution_context') or {}
     require(context.get('test_only') is True and context.get('gpu_acceptance') is False,
             'fake result missing permanent test-only boundary')
+
+
+def evidence_test_only(path):
+    """同一格边界，在**证据**里再核一遍 —— 状态回包不带这一格，回执带。"""
+    payload=json.loads(Path(path).read_text())
+    context=payload.get('execution_context') or {}
+    require(context.get('test_only') is True and context.get('gpu_acceptance') is False,
+            'fake evidence missing permanent test-only boundary')
 
 
 def _terminal(value):
@@ -119,6 +137,9 @@ def _terminal(value):
         try:return _terminal(json.loads(value))
         except ValueError:return False
     if isinstance(value,dict):
+        task=value.get('host_task')
+        if isinstance(task,dict) and 'terminal' in task:
+            return bool(task['terminal'])
         if 'phase' in value:return value['phase'] in ('done','failed','cancelled')
         return _terminal(value.get('content',value.get('text')))
     return isinstance(value,list) and any(_terminal(v) for v in value)
@@ -140,8 +161,14 @@ def dsh_headless(python,plugin,root,env):
                 require(request.get('model')=='installed-delivery-fixture' and request.get('stream') is True,
                         'DSH fixture model/protocol changed')
                 names={v['function']['name'] for v in request.get('tools',[])}
-                require({'mcp__operator__operator_run','mcp__operator__operator_status'}<=names,
-                        'installed DSH did not expose MCP generation/status tools')
+                require({'mcp__operator__operator_prepare','mcp__operator__operator_verify',
+                         'mcp__operator__operator_status','mcp__operator__operator_repro_observe',
+                         'mcp__operator__operator_repro_export',
+                         'mcp__operator__operator_training_repro_export'}<=names,
+                        'installed DSH did not expose the expected task and repro tools')
+                require(not ({'mcp__operator__operator_run','mcp__operator__operator_repair',
+                              'mcp__operator__operator_bench'} & names),
+                        'installed DSH still exposes the retired inner-loop tools')
                 tool_messages=[m for m in request['messages'] if m.get('role')=='tool']
                 index=len(requests)
                 if index>1 and tool_messages and _terminal(tool_messages[-1].get('content')):
@@ -152,9 +179,17 @@ def dsh_headless(python,plugin,root,env):
                     args=dict(run_dir=str(run_dir))
                     name='mcp__operator__operator_status'
                     if index==1:
-                        name='mcp__operator__operator_run'
-                        args.update(request='matmul fp32',shapes=[[8,8,8]],dsl='python',precision='fp32',
-                            backend='fake',fake=dict(llm='fake'),max_rounds=1,wall_clock_s=35,max_llm_calls=8)
+                        # 2026-12-08：旧内层循环退役，写核回到外层模型 —— 宿主自己准备任务。
+                        name='mcp__operator__operator_prepare'
+                        args.update(request='matmul fp32',shapes=[[8,8,8]],operator='matmul',
+                            precision='fp32',dsl='python')
+                    elif index==2:
+                        name='mcp__operator__operator_verify'
+                        args.update(code=DSH_KERNEL,backend='fake')
+                    elif index==3:
+                        # 独立终评：同一份源码，把这次任务走到终态。
+                        name='mcp__operator__operator_verify'
+                        args.update(code=DSH_KERNEL,backend='fake',verification_purpose='final')
                     delta=dict(tool_calls=[dict(index=0,id='installed-%d'%index,type='function',
                         function=dict(name=name,arguments=json.dumps(args)))])
                     finish='tool_calls'
@@ -199,14 +234,14 @@ def dsh_headless(python,plugin,root,env):
         require(_terminal([m['content'] for m in requests[-1]['messages'] if m.get('role')=='tool']),
                 'actual DSH did not return tool terminal state to the model')
         status=invoke(python,['-m','operator_agent','status','--run-dir',str(run_dir)],root,env)
-        require(status['phase']=='done' and status['summary']['levels']==dict(L1=True,L2=True,L3=False),
-                'installed DSH candidate did not pass full L2')
-        test_only(status)
-        selected=Path(status['summary']['path'])
-        require((selected/'code.py').is_file() and (selected/'report.md').is_file(),
+        require(status['phase']=='final_complete','installed DSH task did not reach its terminal phase')
+        latest=status['latest_verification'] or {}
+        require(latest.get('full_l2_passed') is True,'installed DSH candidate did not pass full L2')
+        evidence_test_only(latest['evidence'])
+        require(Path(latest['source']).is_file() and Path(latest['report']).is_file(),
                 'installed DSH did not retain source/report')
         result=dict(passed=True,test_only=True,gpu_acceptance=False,outer_transport='local_fixture',
-            inner_model='scripted_fake',outer_calls=len(requests),status=status,
+            writer='outer_host',outer_calls=len(requests),status=status,
             dsh_entry=str(entry),dsh_entry_sha256=digest(entry),mcp_client_sha256=digest(client),
             packed_plugin_sha256=digest(plugin/'index.mjs'))
         dump(work/'result.json',result)
@@ -214,20 +249,9 @@ def dsh_headless(python,plugin,root,env):
     finally:
         server.shutdown();server.server_close();thread.join(timeout=1)
         dump(work/'model-requests.json',requests)
-        # If the outer host exits early, cancel only this fixture's owned task.
-        if (run_dir/'launch.json').is_file():
-            try:
-                state=invoke(python,['-m','operator_agent','status','--run-dir',str(run_dir)],root,env)
-                if state.get('phase') in ('running','cancelling'):
-                    invocation=json.loads((run_dir/'launch.json').read_text())['invocation_id']
-                    invoke(python,['-m','operator_agent','cancel','--run-dir',str(run_dir),
-                        '--invocation-id',invocation],root,env)
-                    deadline=time.monotonic()+10
-                    while time.monotonic()<deadline:
-                        state=invoke(python,['-m','operator_agent','status','--run-dir',str(run_dir)],root,env)
-                        if state.get('phase') not in ('running','cancelling'):break
-                        time.sleep(.05)
-            except (OSError,ValueError,KeyError,subprocess.TimeoutExpired):pass
+        # 2026-12-08：旧内层循环退役，host 任务没有「后台跑的 worker」可取消了 ——
+        # 它有**墙钟上限**（默认 600 秒），跑不完自己到期。所以这里只留现场，
+        # 不再有「外层提前退出 ⇒ 取消这次调用」那一段。
 
 
 def run(python,plugin,output,*,dsh=False):
@@ -242,24 +266,27 @@ def run(python,plugin,output,*,dsh=False):
         'import importlib.metadata,json,pathlib,sys,operator_agent;'
         'print(json.dumps(dict(python=sys.version,executable=sys.executable,'
         'module=str(pathlib.Path(operator_agent.__file__).resolve()),'
-        'path=sys.path,package_version=importlib.metadata.version("operator-agent"))))'],root,env)
+        'path=sys.path,package_version=importlib.metadata.version("dsh-operator-agent"))))'],root,env)
     require('site-packages' in Path(provenance['module']).parts,'wheel was not imported from site-packages')
     require(provenance['python'].startswith('3.12.'),'delivery default must be Python 3.12')
     dump(root/'provenance.json',provenance)
     cli=invoke(python,['-m','operator_agent','capabilities'],root,env)
     dump(root/'cli-capabilities.json',cli)
     mcp=MCP(python,root,env)
-    owned=[]
-    receipt=dict(schema='v07-installed-fake-smoke-v1',test_only=True,gpu_acceptance=False,
+    receipt=dict(schema='v09-installed-fake-smoke-v1',test_only=True,gpu_acceptance=False,
         paid_model_calls=0,ssh_executions=0,package_version=provenance['package_version'],
         plugin_version=json.loads((plugin/'package.json').read_text())['version'],passed=False)
     try:
         mcp.rpc('initialize',dict(protocolVersion='2025-11-25',capabilities={},
-            clientInfo=dict(name='v07-installed-delivery',version='1')))
+            clientInfo=dict(name='v09-installed-delivery',version='1')))
         tools=mcp.rpc('tools/list')['tools']
-        required={'operator_capabilities','operator_prepare','operator_verify','operator_run',
-                  'operator_status','operator_cancel'}
-        require(required <= {t['name'] for t in tools},'installed MCP tools incomplete')
+        exposed={t['name'] for t in tools}
+        required={'operator_capabilities','operator_prepare','operator_verify',
+                  'operator_status','operator_cancel','operator_repro_observe','operator_repro_export',
+                  'operator_training_repro_export'}
+        require(required <= exposed,'installed MCP tools incomplete')
+        require(not ({'operator_run','operator_repair','operator_bench'} & exposed),
+                'installed MCP still exposes the retired inner-loop tools')
         cap=mcp.tool('operator_capabilities',{})
         dump(root/'mcp-capabilities.json',cap)
         declaration=dict(operator='relu', request='relu fp32',shapes=[[4,8]],dsl='python',precision='fp32')
@@ -269,28 +296,31 @@ def run(python,plugin,output,*,dsh=False):
         verified=mcp.tool('operator_verify',dict(run_dir=str(verify_dir),code=code,backend='fake'))
         test_only(verified)
         require(verified['levels']==dict(L1=True,L2=True,L3=False),'installed full verifier did not pass L2')
-        run_dir=root/'repair-run'
-        launched=mcp.tool('operator_run',dict(declaration,run_dir=str(run_dir),backend='fake',
-            fake=dict(scenario='correctness-repair'),max_rounds=2,wall_clock_s=30,max_llm_calls=8))
-        owned.append((run_dir,launched['invocation_id']))
-        test_only(launched)
-        status=wait(mcp,run_dir,lambda s:s.get('phase') in ('done','failed','lost','cancelled'))
-        require(status['phase']=='done','installed generation/repair failed: '+repr(status))
-        test_only(status)
-        require(status['summary']['levels']==dict(L1=True,L2=True,L3=False),'repaired candidate incorrect')
-        events=[json.loads(line) for line in (run_dir/'fake-events.jsonl').read_text().splitlines()]
-        require(len({e['source_hash'] for e in events if e['operation']=='compile'})>=2,
-            'repair did not produce and verify a new candidate')
-        journals=[json.loads(p.read_text()) for p in (run_dir/'model-journal').glob('call-*.json')]
-        require(any('Fixer' in str(c.get('caller')) for c in journals),'repair model call was not retained')
-        require(all(c.get('dispatched_monotonic') is None for c in journals),
-            'fixture unexpectedly dispatched a provider request')
-        selected=Path(status['summary']['path'])
+        # 2026-12-08：旧内层循环退役，写核回到外层模型 —— 本包不再自己修核。
+        # 这里守的是**同一个 host 任务里连着验两轮**：错核被 L2 拦住，改对之后同一任务
+        # 接受下一轮并留下两条独立证据。修核这件事由外层模型做，本包只证明接口够用。
+        run_dir=root/'two-round-run'
+        prepared_two=mcp.tool('operator_prepare',dict(declaration,run_dir=str(run_dir)))
+        wrong=mcp.tool('operator_verify',dict(run_dir=str(run_dir),
+            code='import numpy as np\ndef kernel(X):\n    return np.maximum(X,0)*0.9\n',backend='fake'))
+        require(wrong['levels']['L2'] is False,'installed verifier accepted a wrong kernel')
+        second=mcp.tool('operator_verify',dict(run_dir=str(run_dir),code=code,backend='fake'))
+        test_only(second)
+        require(second['levels']==dict(L1=True,L2=True,L3=False),'second round candidate incorrect')
+        require(second['round']>wrong['round'],'the second round did not open a new evidence directory')
+        terminal=mcp.tool('operator_verify',dict(run_dir=str(run_dir),code=code,backend='fake',
+            verification_purpose='final'))
+        test_only(terminal)
+        status=wait(mcp,run_dir,lambda s:bool((s.get('host_task') or {}).get('terminal')))
+        require(status['phase']=='final_complete','installed host task did not reach its terminal phase')
+        latest=status['latest_verification'] or {}
+        require(latest.get('full_l2_passed') is True,'installed final verification did not pass L2')
+        evidence_test_only(latest['evidence'])
+        selected=Path(latest['source'])
         require(root in selected.resolve().parents,'saved result escaped isolated workspace')
         export=root/'export';export.mkdir()
         entries=[]
-        for name in ('code.py','report.md'):
-            source=selected/name
+        for name,source in (('code.py',selected),('report.md',Path(latest['report']))):
             require(source.is_file() and not source.is_symlink(),'missing selected artifact '+name)
             shutil.copyfile(source,export/name)
             entries.append(dict(file=name,sha256=digest(export/name),source=str(source),source_sha256=digest(source)))
@@ -304,38 +334,28 @@ def run(python,plugin,output,*,dsh=False):
         require(final.get('source_hash')==digest(export/'code.py'),'independent final source binding changed')
         require(prepared['contract_hash']==independent_prepared['contract_hash']==final['contract_hash'],
             'independent contract binding changed')
-        dump(export/'manifest.json',dict(schema='v07-delivery-copy-export-v1',test_only=True,
+        dump(export/'manifest.json',dict(schema='v09-delivery-copy-export-v1',test_only=True,
             product_export_command=False,files=entries,contract_hash=final['contract_hash'],
             independent_evidence=final['evidence']))
-        blocked=root/'cancel-run'
-        launched=mcp.tool('operator_run',dict(declaration,run_dir=str(blocked),backend='fake',
-            fake=dict(scenario='timeout'),wall_clock_s=30,max_llm_calls=8))
-        owned.append((blocked,launched['invocation_id']))
-        def started(_):
-            path=blocked/'fake-events.jsonl'
-            return path.is_file() and any(json.loads(l)['operation']=='blocked' for l in path.read_text().splitlines())
-        wait(mcp,blocked,started)
-        cancelled=mcp.tool('operator_cancel',dict(run_dir=str(blocked),invocation_id=launched['invocation_id']))
-        require(cancelled.get('accepted') is True,'cancel request refused')
-        terminal=wait(mcp,blocked,lambda s:s.get('phase') in ('done','failed','lost','cancelled'))
-        test_only(terminal)
-        require(terminal['phase']=='cancelled' and terminal.get('cleanup',{}).get('worker_reaped') is True,
-            'installed cancellation did not reap its worker')
+        # 命令行那条路也得通：CLI 的 verify 走**受监督的 worker**，收工后 worker 必须被回收。
+        cli_dir=root/'cli-run'
+        mcp.tool('operator_prepare',dict(declaration,run_dir=str(cli_dir)))
+        code_file=root/'candidate.py';code_file.write_text(code)
+        cli_verify=invoke(python,['-m','operator_agent','verify','--run-dir',str(cli_dir),
+            '--code-file',str(code_file),'--backend','fake'],root,env)
+        invocation=cli_verify['invocation_id']
+        cli_state=invoke(python,['-m','operator_agent','status','--run-dir',str(cli_dir),
+            '--invocation-id',invocation],root,env)
+        require(cli_state['phase']=='done' and cli_state.get('cleanup',{}).get('worker_reaped') is True,
+            'installed CLI verification did not reap its worker')
         require(not (root/'kernel_db.jsonl').exists(),'control-plane production corpus unexpectedly written')
         require(not (run_dir/'kernel_db.jsonl').exists(),'fake positive candidate entered production corpus')
-        receipt.update(tools=sorted(required),repair_status=status,cancel_status=terminal,
+        receipt.update(tools=sorted(required),two_round_status=status,cli_status=cli_state,
             independent_final=final,export=str(export/'manifest.json'),
             plugin_files={str(p.relative_to(plugin)):digest(p) for p in plugin.rglob('*') if p.is_file()})
         if dsh:receipt['dsh']=dsh_headless(python,plugin,root,env)
         receipt['passed']=True
     finally:
-        for run_dir,invocation in owned:
-            try:
-                state=mcp.tool('operator_status',dict(run_dir=str(run_dir),invocation_id=invocation))
-                if state.get('phase') in ('running','cancelling'):
-                    mcp.tool('operator_cancel',dict(run_dir=str(run_dir),invocation_id=invocation))
-                    wait(mcp,run_dir,lambda s:s.get('phase') not in ('running','cancelling'),timeout=10)
-            except Exception:pass
         mcp.close()
         dump(root/'smoke-result.json',receipt)
     return receipt

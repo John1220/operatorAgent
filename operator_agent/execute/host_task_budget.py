@@ -55,6 +55,7 @@ class HostTaskLimits:
     max_model_calls: int = 12
     max_output_tokens_per_call: int = 8192
     total_output_token_reservations: int = 98304
+    attention_experiments: bool = False
 
     def __post_init__(self):
         if (type(self.wall_clock_s) not in (int, float)
@@ -62,6 +63,9 @@ class HostTaskLimits:
             raise ValueError('wall_clock_s must be finite and positive')
         if type(self.max_verifications) is not int or not 2 <= self.max_verifications <= 1000:
             raise ValueError('max_verifications must be an integer from 2 to 1000')
+        if type(self.attention_experiments) is not bool or (
+                self.attention_experiments and not 3 <= self.max_verifications <= 5):
+            raise ValueError('attention_experiments needs a boolean and 3-5 total verifications when enabled')
         if type(self.final_reserve) is not int or self.final_reserve != 1:
             raise ValueError('exactly one independent final verification must be reserved')
         for name, maximum in (('max_model_calls', 1000),
@@ -72,7 +76,10 @@ class HostTaskLimits:
                 raise ValueError(name+' must be a positive integer no greater than '+str(maximum))
 
     def as_dict(self):
-        return asdict(self)
+        values = asdict(self)
+        if not self.attention_experiments:
+            values.pop('attention_experiments')  # retain existing policy hashes
+        return values
 
     @classmethod
     def from_dict(cls, value=None):
@@ -405,6 +412,48 @@ def _window_group_key(performance):
     return None
 
 
+#: `final_recommended` 的理由词表（闭合）。它回答的**只有一个问题**：
+#: 现在值不值得花掉预留的那一次独立终评额度。“continue_exploration” 是唯一一个
+#: 「还不值得、但也没有新事实」的理由；其余不是「值得」的不同来历，就是「不适用」。
+FINAL_RECOMMENDATION_REASONS = (
+    "final_not_eligible",                    # 连终评额度都没有（未过 L2 / 有在飞 / 已花掉）
+    "correctness_only",                      # 纯正确性任务（目标 <= 1.0），不必等 L3
+    "performance_target_not_established",    # 有性能目标但还没有可用的最好候选
+    "performance_target_met",                # 冻结目标判定成立（l3_passed）
+    "noise_band_converged",                  # 同窗口连续两次噪声带内/更慢
+    "exploration_exhausted_confirm_best",    # 探索额度用尽，确认当前最好
+    "continue_exploration",                  # 未达标、还有额度、也没收敛 ⇒ 继续找
+)
+
+
+def _ptx_duplicates(records):
+    """同一目标上 PTX 指纹相同的**不同源码** = 重复候选。
+
+    只有 `(ptx_sha256, 目标)` 都一样才算：换卡/换 triton 版本后同一份源码编出的
+    PTX 不同，那是有信息的新读数，不是重复。同一份源码重测也不算重复候选
+    （那是同一条候选的第二次测量，由 `verification_dispatches` 计数）。
+    """
+    originals, duplicates = {}, []
+    for record in records or ():
+        fingerprint = record.get('ptx_fingerprint') or {}
+        sha = fingerprint.get('sha256')
+        if not isinstance(sha, str) or not sha:
+            continue
+        target = fingerprint.get('target') or {}
+        key = (sha, tuple(sorted((str(k), str(v)) for k, v in target.items())))
+        original = originals.get(key)
+        if original is None:
+            originals[key] = record
+            continue
+        if record.get('source_hash') == original.get('source_hash'):
+            continue
+        duplicates.append(dict(record_id=record.get('id'), duplicate_of=original.get('id'),
+                               source_hash=record.get('source_hash'),
+                               prior_source_hash=original.get('source_hash'),
+                               ptx_sha256=sha))
+    return duplicates
+
+
 def _selection(records, band_pct, band=None):
     """Fastest eligible L3 median per comparable window group.
 
@@ -540,6 +589,32 @@ def _selection(records, band_pct, band=None):
     return dict(best=best, candidates=rows, formal=formal,
                 active_baseline=(active['baseline'] if active is not None else None),
                 active_group=(list(last_group) if last_group is not None else None))
+
+
+def _final_recommendation(*, can_reserve_final, remaining_exploration, target, best, candidates,
+                          attention_experiments=False):
+    """Recommend when to spend the single independent final reservation."""
+    if not can_reserve_final:
+        return False, 'final_not_eligible'
+    if target is not None and target <= 1.0 and not attention_experiments:
+        return True, 'correctness_only'
+    if target is None or best is None:
+        return False, 'performance_target_not_established'
+
+    performance = best['performance']
+    # L3 already applies the frozen objective, including per-shape regression limits.
+    if performance.get('l3_passed') is True:
+        return True, 'performance_target_met'
+    group = _window_group_key(performance)
+    window = list(group) if group is not None else None
+    recent = candidates[-2:]
+    if len(recent) == 2 and all(
+            row.get('window_group') == window
+            and row['reason'] in ('equal_or_inside_band', 'slower') for row in recent):
+        return True, 'noise_band_converged'
+    if remaining_exploration <= 0:
+        return True, 'exploration_exhausted_confirm_best'
+    return False, 'continue_exploration'
 
 
 def _delivery_formal(records, final_record, band, min_speedup=None):
@@ -725,14 +800,21 @@ def _budget_state(run):
     return dict(state) if isinstance(state, dict) else None
 
 
-def _write_state(run, state, kind):
+def _write_state(run, state, kind, *, derived=None):
     """把整份快照写进账本。**快照，不是增量**：与 `fold` 对 `budget` 的合并语义一致。
 
     调用方必须已经在 `_locked(run)` 里 —— 预算的读-改-写要整段串行，
     否则两个预留者会各自读到「还剩 2」，然后都占掉。
+
+    `derived` 是**由这份状态推出的终态判断**（phase / terminal / terminal_deferred …）。
+    2026-12-07 修：这几格以前只出现在工具回包里，账本里没有 —— DSH 侧 `readHostTask`
+    读的是账本，读不到就退回旧逻辑（有 `final` 记录即终态），于是「顺延封账」在生产里
+    根本没生效，只在我们手塞字段的夹具里生效。
     """
     from ..core import task_journal
     body = {key: value for key, value in state.items() if key != 'state_hash'}
+    if derived:
+        body.update(derived)
     task_journal.append(run, kind, budget={'host_task': body})
 
 
@@ -840,7 +922,124 @@ class HostTaskBudget:
         return (float(value) if type(value) in (int, float)
                 and math.isfinite(value) else None)
 
-    def _snapshot(self, policy, state):
+    def _derived(self, policy, state, *, pending_decision=None):
+        """账本那一格要回答的问题：**这条流现在算不算走到头了**。
+
+        与 `snapshot()` 同源（都走 `_snapshot`），所以两处不可能给出两个答案。
+        """
+        snapshot = self._snapshot(policy, state, pending_decision=pending_decision)
+        return {key: snapshot.get(key) for key in
+                ('phase', 'stop_reason', 'terminal', 'terminal_deferred', 'expired')}
+
+    def journal_body(self, *, pending_decision=None):
+        """账本的 `budget.host_task` 该长什么样：内部状态 + 推导出来的终态判断。
+
+        给「同时要写别的账本事件」的调用方用（例如框架决定入账时一并刷新，否则
+        决定写进去了、终态却还停在上一份快照上，任务永远不封账）。
+        """
+        with _locked(self.run):
+            policy, state = self._load()
+            body = {key: value for key, value in state.items() if key != 'state_hash'}
+            body.update(self._derived(policy, state, pending_decision=pending_decision))
+            return body
+
+    def _framework_pending(self, state=None, pending_decision=None):
+        """契约声明了框架验收、而账本里还没有**终评那一份**的决定 ⇒ 这条流还差最后一步。
+
+        读不出来（没有契约 / 账本坏了）就按「不欠」处理 —— 失败方向选在**能封账**那一侧：
+        封了会由 `task_journal.closure_facts` 把缺口记成一行，不封则这条流可能永远悬着。
+
+        2026-12-08：判据从「决定的源码哈希等于终评那份」收紧成**三格同时对上** ——
+        终评轮次、源码哈希、契约哈希。实测复现过：第 1 轮探索先得到 `keep_reference`，
+        第 2 轮用**同一份源码**做独立终评，任务随即封账，而读回的框架决定来自第 1 轮。
+        只比源码时这两轮分不开（同源码），所以轮次必须进判据；契约哈希一起比是因为
+        换过判据的任务不能拿旧决定封账。
+        """
+        try:
+            frozen = (_optional_json(self.run / 'contract.json') or {}).get(
+                'contract', {}).get('framework_accept')
+        except (AttributeError, TypeError):
+            return False
+        if not frozen:
+            return False
+        binding = self._final_binding(state)
+        if binding is None:
+            # 认不出终评身份 ⇒ 没有任何决定能顶替它。失败方向选「先别封」：
+            # 终态那一格会停在 `framework_accept_pending`，DSH 读得到，不会静默收尾。
+            return True
+        # `pending_decision`：调用方**即将**把这条决定写进账本（与终态同一个事件）。
+        # 不传它的话，这里读到的是「还没有决定」，算出来的终态就还是「待验收」——
+        # 写进去的那份快照于是永远是待验收，DSH 读回来也是，任务永远不封账。
+        if isinstance(pending_decision, dict) and pending_decision.get('decision'):
+            if all(pending_decision.get(key) == value for key, value in binding.items()):
+                decision = pending_decision
+            else:
+                # 即将入账的这条决定不是终评那一份：它**不能**结束等待。但账本里若已经有
+                # 一条绑上的决定，也不能因为多了一条无关轮次的决定就把已成立的终态改回
+                # 「待验收」（评审 2026-12-08：封账后再验收第 1 轮，读回不能因此翻面）。
+                from ..core.task_journal import bound_framework_decision
+                try:
+                    decision = bound_framework_decision(self.run, **binding)
+                except Exception:                            # noqa: BLE001 — 账本坏了照上面那条
+                    return False
+                if decision is None:
+                    return True
+        else:
+            from ..core.task_journal import bound_framework_decision
+            try:
+                decision = bound_framework_decision(self.run, **binding)
+            except Exception:                                # noqa: BLE001 — 账本坏了照上面那条
+                return False
+            if decision is None:
+                return True
+        # 「证据不足以判」不是「走完了」：它的下一步是重测，任务还得开着。
+        if decision.get('decision') == 'insufficient_evidence':
+            return True
+        return False
+
+    def _final_binding(self, state=None):
+        """终评那份候选的身份（轮次 / 源码 / 契约）；没有完成的终评就 None。"""
+        for row in (state or {}).get('records') or []:
+            if row.get('purpose') == 'final' and row.get('status') == 'completed':
+                number = _verification_round(row)
+                source_hash = row.get('source_hash')
+                if type(number) is not int or not isinstance(source_hash, str):
+                    return None
+                return dict(verification_round=number, source_hash=source_hash,
+                            contract_hash=self.contract_hash)
+        return None
+
+    @staticmethod
+    def _final_source_hash(state):
+        """终评那份候选的源码哈希；没有终评就 None。"""
+        for row in (state or {}).get('records') or []:
+            if row.get('purpose') == 'final' and row.get('status') == 'completed':
+                return row.get('source_hash')
+        return None
+
+    def _remote_unconfirmed(self, records, *, dispatch):
+        """A reaped controller alone does not prove that its SSH runner exited."""
+        from .backend_ownership import cleanup_state
+        for record in records:
+            owner = record.get('owner_invocation_id')
+            if not owner or record['status'] == 'reserved':
+                continue
+            directory = self.run/'tool-calls'/owner
+            if not directory.is_dir():
+                continue
+            # The worker can settle credit before its finally block closes SSH.
+            # Do not label the worker's own response terminal during teardown.
+            # A new dispatch must nevertheless wait for the cleanup receipt.
+            receipt = directory/'owned-cleanup.json'
+            ready = any(directory.glob('owned-session-ready-*.json'))
+            if not receipt.exists() and not (ready and (dispatch or (directory/'result.json').exists())):
+                continue
+            state = cleanup_state(directory, owner)
+            if state == 'unknown' or (ready and state == 'not_started'):
+                return True
+        return False
+
+    def _snapshot(self, policy, state, *, pending_decision=None, dispatch=False):
         elapsed = self._elapsed(state)
         records = state['records']
         limits = policy['limits']
@@ -849,7 +1048,8 @@ class HostTaskBudget:
         final = next((r for r in records if r['purpose']=='final'), None)
         band = _noise_band(self.run)
         selection = _selection(records, band['pct'], band)
-        formal_delivery = _delivery_formal(records, final, band, self._min_speedup())
+        target = self._min_speedup()
+        formal_delivery = _delivery_formal(records, final, band, target)
         best = selection['best']
         baseline = selection['active_baseline']
         seed_manifest = _optional_json(self.run/SEED)
@@ -876,7 +1076,10 @@ class HostTaskBudget:
         pending = sum(r['status']=='reserved' for r in records)
         remaining_exploration = limits['max_verifications']-1-sum(r['purpose']=='explore' for r in records)
         expired = elapsed >= limits['wall_clock_s']
-        if final is not None:
+        unconfirmed = self._remote_unconfirmed(records, dispatch=dispatch)
+        if unconfirmed:
+            phase, stop_reason = 'exhausted', 'remote_cleanup_unknown'
+        elif final is not None:
             if final['status']=='reserved':
                 phase, stop_reason = 'finalizing', 'independent_final_in_flight'
             elif (final['status']=='completed' and final.get('full_l2_passed') is True
@@ -895,14 +1098,35 @@ class HostTaskBudget:
                 'exhausted', 'exploration_exhausted_without_correct_candidate')
         else:
             phase, stop_reason = 'awaiting_host', None
-        development_closed = final is not None or expired or remaining_exploration <= 0
+        development_closed = unconfirmed or final is not None or expired or remaining_exploration <= 0
+        can_reserve_final = not unconfirmed and final is None and not expired and bool(correct) and not pending and seed_ready
+        final_recommended, final_recommendation_reason = _final_recommendation(
+            can_reserve_final=can_reserve_final, remaining_exploration=remaining_exploration,
+            target=target, best=best, candidates=selection['candidates'],
+            attention_experiments=limits.get('attention_experiments', False))
+        # 顺延封账（2026-12-07）：契约声明了框架验收的任务，**终评完成不等于这条流结束** ——
+        # 设计的链是 prepare → verify → 独立终评 → 框架验收，最后一步排在终评之后。若在这里
+        # 就报 terminal，宿主会在下一次请求时封账，最后一步的回执便再也进不了账本：跨轮、
+        # 断连、重启都会命中（2026-12-07 的证据就是这么丢的）。
+        # 不会因此多花验证额度 —— 终评一存在 `development_closed` 就为真，
+        # `can_reserve_exploration` 与 `can_reserve_final` 都已经为假；多出来的只是「这条流
+        # 还没封账」的时间和相位，而它由截止时间 / 模型额度兜底。
+        terminal = phase in ('final_complete','final_failed','exhausted')
+        deferred = None
+        if (terminal and phase == 'final_complete'
+                and self._framework_pending(state, pending_decision)):
+            terminal, deferred = False, 'framework_accept_pending'
         return dict(schema=SCHEMA, task_id=state['task_id'], contract_hash=self.contract_hash,
             run_dir=str(self.run),
             phase=phase, stop_reason=stop_reason, development_closed=development_closed,
-            terminal=phase in ('final_complete','final_failed','exhausted'),
+            terminal=terminal,
+            terminal_deferred=deferred,
             terminal_scope='task_budget_only_not_worker_or_provider_stop',
             can_reserve_exploration=not development_closed,
-            can_reserve_final=final is None and not expired and bool(correct) and not pending and seed_ready,
+            can_reserve_final=can_reserve_final,
+            final_recommended=final_recommended,
+            final_recommendation_reason=final_recommendation_reason,
+            ptx_duplicates=_ptx_duplicates(records),
             limits=limits, elapsed_s=elapsed, remaining_s=max(0.0, limits['wall_clock_s']-elapsed),
             deadline_epoch=state['started_epoch']+limits['wall_clock_s'],
             expired=expired, reserved=len(records),
@@ -1056,7 +1280,10 @@ class HostTaskBudget:
         with _locked(self.run):
             policy, state = self._load()
             elapsed = self._elapsed(state)
-            snapshot = self._snapshot(policy, state)
+            snapshot = self._snapshot(policy, state, dispatch=True)
+            if snapshot['stop_reason'] == 'remote_cleanup_unknown':
+                raise HostTaskBudgetError('remote_cleanup_unknown',
+                    'Previous SSH runner exit is unconfirmed. Inspect ownership before retrying.')
             if snapshot['final_verification'] is not None:
                 raise HostTaskBudgetError('host_task_finalized',
                     'independent final was reserved; no further verification dispatches are permitted')
@@ -1106,7 +1333,8 @@ class HostTaskBudget:
                 if final_selection is not None:
                     state['final_selection'] = dict(final_selection)
                 state['max_elapsed_s'] = elapsed
-                _write_state(self.run, state, 'budget_reserved')
+                _write_state(self.run, state, 'budget_reserved',
+                             derived=self._derived(policy, state))
                 return dict(record, remaining_s=snapshot['remaining_s'])
             except BaseException:
                 from .gpu_lease import release as release_lease
@@ -1186,7 +1414,8 @@ class HostTaskBudget:
             state['max_elapsed_s'] = self._elapsed(state)
             record.update(status=outcome, finished_epoch=time.time(),
                 finished_after_deadline=state['max_elapsed_s'] >= policy['limits']['wall_clock_s'])
-            _write_state(self.run, state, 'budget_settled')
+            _write_state(self.run, state, 'budget_settled',
+                         derived=self._derived(policy, state))
             from .gpu_lease import release as release_lease
             release_lease(self.run, record.get('gpu_lease_owner') or '')
             return self._snapshot(policy,state)
@@ -1229,7 +1458,8 @@ class HostTaskBudget:
                         settlement_basis='worker_reaped_response_rejected' if reject_completed else 'worker_reaped')
                     settled.append(record['id'])
             state['max_elapsed_s']=elapsed
-            _write_state(self.run, state, 'budget_settled')
+            _write_state(self.run, state, 'budget_settled',
+                         derived=self._derived(policy, state))
             from .gpu_lease import release as release_lease
             for record in state['records']:
                 if record['id'] in settled:

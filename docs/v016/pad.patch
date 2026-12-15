@@ -1,0 +1,5 @@
+--- scale.py
++++ pad.py
+@@ -52,0 +53,2 @@
++        if STAGE == 3:
++            qk = tl.where((start_n + offs_n)[None, :] < N, qk, float("-inf"))

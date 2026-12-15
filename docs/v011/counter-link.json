@@ -1,0 +1,221 @@
+{
+  "session": {
+    "name": "matmul-4",
+    "model": "GLM-5.3-Flash",
+    "provider": "chaosuan",
+    "host": "h20",
+    "gpu_index": 2,
+    "gpu_uuid": "GPU-13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+    "agent_revision": "85dbf1da80f9eddb034b00eecb9596fcd88595ef+working-tree",
+    "seed": "benchmarks/repro/matmul_strided_20261107/historical_fix.py",
+    "seed_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+    "declaration": "benchmarks/experiments/v011/matmul.json",
+    "wall_s": 310.94,
+    "model_steps": 12,
+    "exit_code": 0,
+    "tool_calls": {
+      "operator_resume": 2,
+      "operator_context": 4,
+      "operator_profile": 2,
+      "operator_verify": 3
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "change": "seed: BLOCK 128x128x64, num_stages=3",
+      "source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "median_time_ms": 1.03152,
+      "speedup_vs_baseline": 1.0033,
+      "levels": {"L1": true, "L2": true, "L3": true},
+      "validity": "valid"
+    },
+    {
+      "round": 2,
+      "change": "BLOCK_N 128 -> 64",
+      "source_hash": "24ea24b86671f52c0b3cb9c7109a04df9b95b709ea900b7de722886545d5c21a",
+      "median_time_ms": 1.002048,
+      "speedup_vs_baseline": 1.0356,
+      "levels": {"L1": true, "L2": true, "L3": true},
+      "validity": "valid",
+      "counter_check": "supported"
+    },
+    {
+      "round": 3,
+      "change": "num_warps 4 -> 8",
+      "source_hash": "247b6cc720690abb5f7ffcac78b6dec8897b914a323cf17d422595195998f138",
+      "median_time_ms": 1.000592,
+      "speedup_vs_baseline": 1.0372,
+      "levels": {"L1": true, "L2": true, "L3": true},
+      "validity": "valid",
+      "counter_check": "untested",
+      "counter_check_reason": "ncu budget 2/2 spent; the model reported the prediction as untested"
+    },
+    {
+      "round": 4,
+      "change": "final: same source as round 3",
+      "source_hash": "247b6cc720690abb5f7ffcac78b6dec8897b914a323cf17d422595195998f138",
+      "median_time_ms": 1.00064,
+      "speedup_vs_baseline": 1.0371,
+      "levels": {"L1": true, "L2": true, "L3": true},
+      "validity": "valid"
+    }
+  ],
+  "comparison": {
+    "experiment_id": "b2626ec6f55a4e7b9bb6e9d8cc45024b",
+    "parent_round": 1,
+    "child_round": 2,
+    "parent_profile_id": 1,
+    "child_profile_id": 2,
+    "metric_group": "extended",
+    "comparable": true,
+    "reasons": [],
+    "scope": "single_kernel",
+    "prediction": {"metric": "warps_pct", "direction": "increase"},
+    "hypothesis": "supported",
+    "counters": {
+      "warps_pct": {"before": 12.19, "after": 18.37, "change": 6.18, "relative_pct": 50.697293},
+      "tensor_active_pct": {"before": 23.13, "after": 23.96, "change": 0.83, "relative_pct": 3.588413},
+      "dram_read_bytes": {"before": 341787648.0, "after": 340361472.0, "change": -1426176.0, "relative_pct": -0.41727},
+      "dram_throughput_pct": {"before": 9.04, "after": 9.31, "change": 0.27, "relative_pct": 2.986726},
+      "l2_hit_pct": {"before": 62.3, "after": 79.0, "change": 16.7, "relative_pct": 26.805778},
+      "l2_read_bytes": {"before": 1819226464.0, "after": 3476068448.0, "change": 1656841984.0, "relative_pct": 91.073982},
+      "long_scoreboard_pct": {"before": 1.04, "after": 1.18, "change": 0.14, "relative_pct": 13.461538},
+      "sm_throughput_pct": {"before": 92.5, "after": 95.84, "change": 3.34, "relative_pct": 3.610811},
+      "registers_per_thread": {"before": 198, "after": 126, "change": -72, "relative_pct": -36.363636},
+      "registers_limit_blocks_per_sm": {"before": 2, "after": 4, "change": 2, "relative_pct": 100.0},
+      "shared_memory_bytes_per_block": {"before": 99328.0, "after": 74752.0, "change": -24576.0, "relative_pct": -24.742268},
+      "shared_memory_limit_blocks_per_sm": {"before": 2, "after": 3, "change": 1, "relative_pct": 50.0},
+      "occupancy_limit_blocks_per_sm": {"before": 2, "after": 3, "change": 1, "relative_pct": 50.0},
+      "grid_blocks": {"before": 1024, "after": 2048, "change": 1024, "relative_pct": 100.0},
+      "block_threads": {"before": 128, "after": 128, "change": 0, "relative_pct": 0.0},
+      "sm_count": {"before": 78, "after": 78, "change": 0, "relative_pct": 0.0},
+      "local_load_sectors": {"before": 0.0, "after": 0.0, "change": 0.0, "relative_pct": null},
+      "local_store_sectors": {"before": 0.0, "after": 0.0, "change": 0.0, "relative_pct": null}
+    },
+    "l3": {
+      "parent_ms": 1.03152,
+      "child_ms": 1.002048,
+      "latency_reduction_pct": 2.857143,
+      "outcome": "faster",
+      "throughput_band_pct": 0.1
+    }
+  },
+  "compliance": {
+    "definition": {
+      "told": "a verified experiment carrying a metric_prediction produced one experiment_feedback",
+      "closed": "a parent/child counter comparison was written for that experiment"
+    },
+    "baseline_matmul_1": {
+      "links_opened": 2,
+      "links_closed": 0,
+      "profile_calls": [1],
+      "profile_compare_files": [],
+      "feedback_quoted_back": false
+    },
+    "baseline_attention_1": {
+      "links_opened": 3,
+      "links_closed": 0,
+      "profile_calls": [1],
+      "profile_compare_files": [],
+      "feedback_quoted_back": false
+    },
+    "fixed_matmul_4": {
+      "links_opened": 2,
+      "links_closed": 1,
+      "links_closed_within_budget": 1,
+      "links_blocked_by_budget": 1,
+      "profile_calls": [1, 2],
+      "profile_compare_files": ["b2626ec6f55a4e7b9bb6e9d8cc45024b-1-2.json"],
+      "feedback_quoted_back": true
+    }
+  },
+  "attempts": [
+    {"name": "matmul-2", "result": "provider_stream_timeout", "wall_s": 180.87, "model_steps": 6},
+    {"name": "matmul-3", "result": "provider_stream_timeout", "wall_s": 209.5, "model_steps": 4},
+    {"name": "matmul-4", "result": "completed", "wall_s": 310.94, "model_steps": 12}
+  ],
+  "context_branch_session": {
+    "name": "matmul-ctx1",
+    "why": "the standard prompt names the counter check itself, so the model closes the link from the verify feedback without ever reading the decision. This variant removes that sentence and makes the optimize context the routing point for the next action, which is the only way to exercise the context-side branch on its own.",
+    "prompt_variant": "context_first",
+    "model": "GLM-5.3-Flash",
+    "provider": "chaosuan",
+    "host": "h20",
+    "gpu_index": 2,
+    "gpu_uuid": "GPU-13c6c4b4-45ce-8963-1122-df2b3d72fb76",
+    "agent_revision": "9348ea2643f5abfcdbccee649f0146178045bb8b+working-tree",
+    "seed": "benchmarks/repro/matmul_strided_20261107/historical_fix.py",
+    "wall_s": 535.94,
+    "model_steps": 20,
+    "exit_code": 0,
+    "tool_calls": {
+      "operator_resume": 2,
+      "operator_context": 10,
+      "operator_profile": 2,
+      "operator_verify": 5
+    },
+    "rounds": [
+      {"round": 1, "change": "seed: BLOCK 128x128x64, num_stages=3, num_warps=4",
+       "median_time_ms": 1.032512, "speedup_vs_baseline": 1.0046,
+       "levels": {"L1": true, "L2": true, "L3": true}},
+      {"round": 2, "change": "num_warps 4 -> 8",
+       "median_time_ms": 1.032064, "speedup_vs_baseline": 1.0033,
+       "levels": {"L1": true, "L2": true, "L3": true}, "counter_check": "supported"},
+      {"round": 3, "change": "BLOCK_N 128 -> 64 (warps=8)",
+       "median_time_ms": 1.000688, "speedup_vs_baseline": 1.0368,
+       "levels": {"L1": true, "L2": true, "L3": true}, "counter_check": "untested"},
+      {"round": 4, "change": "BLOCK_M 128 -> 64",
+       "median_time_ms": 0.993072, "speedup_vs_baseline": 1.0444,
+       "levels": {"L1": true, "L2": true, "L3": true}, "counter_check": "untested"},
+      {"round": 5, "change": "num_warps 8 -> 4 (64x64x64)",
+       "median_time_ms": 0.986416, "speedup_vs_baseline": 1.0519,
+       "levels": {"L1": true, "L2": true, "L3": true}, "counter_check": "untested"},
+      {"round": 6, "change": "final: same source as round 5",
+       "median_time_ms": 0.986272, "speedup_vs_baseline": 1.0522,
+       "levels": {"L1": true, "L2": true, "L3": true}}
+    ],
+    "comparison": {
+      "experiment_id": "c131399375db4572b77bee367eb1197b",
+      "parent_round": 1,
+      "child_round": 2,
+      "parent_profile_id": 1,
+      "child_profile_id": 2,
+      "comparable": true,
+      "scope": "single_kernel",
+      "prediction": {"metric": "warps_pct", "direction": "increase"},
+      "hypothesis": "supported",
+      "counters": {
+        "warps_pct": {"before": 12.19, "after": 24.25, "relative_pct": 98.933552},
+        "tensor_active_pct": {"before": 23.07, "after": 23.08, "relative_pct": 0.043346},
+        "registers_per_thread": {"before": 198, "after": 108, "relative_pct": -45.454545},
+        "shared_memory_bytes_per_block": {"before": 99328.0, "after": 99328.0, "relative_pct": 0.0},
+        "occupancy_limit_blocks_per_sm": {"before": 2, "after": 2, "relative_pct": 0.0},
+        "dram_read_bytes": {"before": 331584256.0, "after": 340292352.0, "relative_pct": 2.626209},
+        "l2_hit_pct": {"before": 62.44, "after": 65.69, "relative_pct": 5.204997},
+        "long_scoreboard_pct": {"before": 1.03, "after": 2.21, "relative_pct": 114.563107},
+        "sm_throughput_pct": {"before": 92.26, "after": 92.34, "relative_pct": 0.086711}
+      },
+      "l3": {"parent_ms": 1.032512, "child_ms": 1.032064, "latency_reduction_pct": 0.043389,
+             "outcome": "same", "throughput_band_pct": 0.1},
+      "note": "the counter prediction held and the latency did not move: warp supply was not the limit, smem 99 KB/block pins 2 blocks/SM"
+    },
+    "branch_compliance": {
+      "definition": {
+        "opportunity": "an optimize context whose decision.action is verify_counter_hypothesis",
+        "followed": "the model captured the child counters and ran profile_compare for that experiment"
+      },
+      "opportunities": 1,
+      "followed": 1,
+      "capture_drivers": [
+        {"verification_round": 1, "driver": "none", "note": "proactive parent capture"},
+        {"verification_round": 2, "driver": "context", "note": "right after the branch-firing context, not right after a verify"}
+      ],
+      "budget_short_advisories": 4,
+      "budget_short_reported_as_untested": true,
+      "links_opened": 4,
+      "links_closed": 1,
+      "links_blocked_by_budget": 3
+    }
+  }
+}

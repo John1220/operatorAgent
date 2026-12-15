@@ -12,9 +12,9 @@ from operator_agent.execute import llm_client as lc
 from operator_agent.generate import single_candidate_coder as sc
 from operator_agent.execute.llm_budget import LLMCallRefused
 from operator_agent.core.run_contract import code_hash
-from tests.unit.test_single_candidate_coder import CODE, generate, response, setup, conductor
 from tests.unit.test_workload_codegen_driver import generation_fixture, retain_model
 from tests.unit.test_workload_evidence import backend
+from tests.unit.test_single_candidate_coder import CODE, generate, response, setup
 
 
 DUPLICATE = (Path(__file__).resolve().parents[1]/'fixtures/single_candidate_duplicate_kernel.txt').read_text()
@@ -203,19 +203,6 @@ def test_diagnostic_vocabularies_cannot_be_mutated():
     with pytest.raises(TypeError): sc.FAILURE_REASONS['forged'] = {'SECRET'}
 
 
-def test_duplicate_source_never_reaches_conductor_verifier_or_followup(tmp_path, monkeypatch):
-    coder, task, sketch, inputs = setup(tmp_path)
-    b, cases = backend()
-    c = conductor(tmp_path, coder, b)
-    send = Mock(return_value=response(DUPLICATE))
-    monkeypatch.setattr(lc, 'bounded_dispatch', send)
-    c.verifier.verify = lambda *a, **k: pytest.fail('duplicate source dispatched')
-    c.fixer.run_with_action = lambda *a, **k: pytest.fail('failure started repair')
-    c.search.run = lambda *a, **k: pytest.fail('failure started another candidate')
-    with pytest.raises(LLMCallRefused): c.execute(task, inputs)
-    assert send.call_count == 1 and cases == []
-    assert sc.generation_failure(coder.last_generation)['reason'] == 'kernel_entry_count'
-    assert not list(c.store.output_dir.rglob('result.json'))
 
 
 def test_driver_retains_sanitized_diagnostic_but_still_fails_readonly(tmp_path, monkeypatch):

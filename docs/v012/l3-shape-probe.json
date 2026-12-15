@@ -1,0 +1,169 @@
+{
+  "gpu": "NVIDIA H20",
+  "torch": "2.11.0+cu130",
+  "floors": {
+    "no_flush": {
+      "median_us": 12.35199999064207,
+      "min_us": 11.136000044643879,
+      "p95_us": 13.407999649643898
+    }
+  },
+  "shapes": [
+    {
+      "shape": [
+        1,
+        2048
+      ],
+      "agent": {
+        "median_ms": 0.006016000173985958,
+        "median_us": 6.016000173985958,
+        "p25_us": 5.95200015231967,
+        "p95_us": 6.271999794989824,
+        "runs": 842,
+        "warmup": 421,
+        "repeat": 842,
+        "dispersion_iqr_over_median": 0.031914903498357725,
+        "max_over_median": 2.6648933971615407
+      },
+      "eager": {
+        "median_ms": 0.02252800017595291,
+        "median_us": 22.52800017595291,
+        "p25_us": 22.336000576615334,
+        "p95_us": 23.903999477624893,
+        "runs": 532,
+        "warmup": 266,
+        "repeat": 532,
+        "dispersion_iqr_over_median": 0.04119316443631007,
+        "max_over_median": 1.0965908996953027
+      },
+      "speedup": 3.744680772013138,
+      "max_abs": 0.0,
+      "dominance_legacy": 0.7708714147577391
+    },
+    {
+      "shape": [
+        1024,
+        2048
+      ],
+      "agent": {
+        "median_ms": 0.009216000325977802,
+        "median_us": 9.216000325977802,
+        "p25_us": 9.184000082314014,
+        "p95_us": 9.568000212311745,
+        "runs": 1218,
+        "warmup": 609,
+        "repeat": 1218,
+        "dispersion_iqr_over_median": 0.01388889309951236,
+        "max_over_median": 2.0729166129812175
+      },
+      "eager": {
+        "median_ms": 0.05564799904823303,
+        "median_us": 55.64799904823303,
+        "p25_us": 55.10399863123894,
+        "p95_us": 56.73599988222122,
+        "runs": 609,
+        "warmup": 304,
+        "repeat": 609,
+        "dispersion_iqr_over_median": 0.017251291614294277,
+        "max_over_median": 1.039102963362444
+      },
+      "speedup": 6.038194127595029,
+      "max_abs": 0.015625,
+      "dominance_legacy": 0.687126554047121
+    },
+    {
+      "shape": [
+        8192,
+        2048
+      ],
+      "agent": {
+        "median_ms": 0.029311999678611755,
+        "median_us": 29.311999678611755,
+        "p25_us": 29.152000322937965,
+        "p95_us": 30.17600066959858,
+        "runs": 914,
+        "warmup": 457,
+        "repeat": 914,
+        "dispersion_iqr_over_median": 0.01746725501310308,
+        "max_over_median": 1.0665938859078998
+      },
+      "eager": {
+        "median_ms": 0.3381440043449402,
+        "median_us": 338.1440043449402,
+        "p25_us": 337.40800619125366,
+        "p95_us": 339.4240140914917,
+        "runs": 145,
+        "warmup": 72,
+        "repeat": 145,
+        "dispersion_iqr_over_median": 0.003596084338145798,
+        "max_over_median": 1.6865713104705264
+      },
+      "speedup": 11.536026475589638,
+      "max_abs": 0.03125,
+      "dominance_legacy": 0.40845980245548474
+    },
+    {
+      "shape": [
+        16384,
+        2048
+      ],
+      "agent": {
+        "median_ms": 0.05183999985456467,
+        "median_us": 51.83999985456467,
+        "p25_us": 51.29599943757057,
+        "p95_us": 52.89600044488907,
+        "runs": 652,
+        "warmup": 326,
+        "repeat": 652,
+        "dispersion_iqr_over_median": 0.019135804509642133,
+        "max_over_median": 1.0382716090192843
+      },
+      "eager": {
+        "median_ms": 0.6460480093955994,
+        "median_us": 646.0480093955994,
+        "p25_us": 645.5039978027344,
+        "p95_us": 647.5520133972168,
+        "runs": 76,
+        "warmup": 38,
+        "repeat": 76,
+        "dispersion_iqr_over_median": 0.0020803796552173667,
+        "max_over_median": 1.0029223480233718
+      },
+      "speedup": 12.462345895217299,
+      "max_abs": 0.0625,
+      "dominance_legacy": 0.28079911266423574
+    },
+    {
+      "shape": [
+        32768,
+        2048
+      ],
+      "agent": {
+        "median_ms": 0.09865599870681763,
+        "median_us": 98.65599870681763,
+        "p25_us": 98.04800152778625,
+        "p95_us": 99.80800002813339,
+        "runs": 411,
+        "warmup": 205,
+        "repeat": 411,
+        "dispersion_iqr_over_median": 0.010703866000714124,
+        "max_over_median": 1.0249757125086019
+      },
+      "eager": {
+        "median_ms": 1.2530879974365234,
+        "median_us": 1253.0879974365234,
+        "p25_us": 1252.4479627609253,
+        "p95_us": 1255.4240226745605,
+        "runs": 39,
+        "warmup": 19,
+        "repeat": 39,
+        "dispersion_iqr_over_median": 0.000970445782894126,
+        "max_over_median": 1.0018897103255964
+      },
+      "speedup": 12.701589501520385,
+      "max_abs": 0.03125,
+      "dominance_legacy": 0.17023281035646337
+    }
+  ],
+  "note": "dominance_legacy is the column production uses (H20 launch_floor_us = 20.24 us constant from hardware_caps). dominance_flush and floors.flush are INVALID: that measurement never zeroed the L2 flush buffer, so it repeats the no-flush reading. The card-measured idle dispatch floor at that moment was ~12.35 us, lower than the constant; production L3 reads the constant unless a versioned CUDA ruler profile is explicitly enabled."
+}

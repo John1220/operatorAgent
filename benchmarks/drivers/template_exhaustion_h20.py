@@ -27,7 +27,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from operator_agent.app._harness_controls import enable_for_harness
+from operator_agent.core._harness_controls import enable_for_harness
 enable_for_harness()
 os.environ.setdefault("OPERATOR_AGENT_KERNEL_DB", "off")
 os.environ.setdefault("OPERATOR_AGENT_FAILURE_DB", "off")
@@ -35,11 +35,10 @@ os.environ.setdefault("OPERATOR_AGENT_LOG_KEEP", "100")
 
 import numpy as np  # noqa: E402
 
-from operator_agent.app.conductor import Conductor  # noqa: E402
 from operator_agent.execute.remote_executor import RemoteExecutor  # noqa: E402
 from operator_agent.core.schemas import (ConstraintSpec, Precision, SourceSpec,  # noqa: E402
                                     TaskSchema, TaskComplexity, TaskType, TargetSpec)
-from operator_agent.generate.triton_matmul_template import TritonTemplateSSHExecutor  # noqa: E402
+from benchmarks.templates.triton_matmul_template import TritonTemplateSSHExecutor  # noqa: E402
 
 #: 32 KiB ⇒ BM=BN=64 (128 的 tile 放不下), BK 32/64 都留 ⇒ 1×1×2×3×2 = 12 点
 SMEM_LIMIT = 32 * 1024
@@ -59,6 +58,7 @@ class _DesignerOnlyLLM:
         return {"algorithm": "matmul",
                 "tiling": {"block_m": 64, "block_n": 64, "block_k": 32},
                 "memory_plan": {}, "pipeline": [], "optimization_hints": []}
+from benchmarks._retired import LegacyInnerLoopRetired
 
 
 def main() -> int:
@@ -84,57 +84,12 @@ def main() -> int:
     inputs = {"A": rng.standard_normal((4096, 4096)).astype(np.float32),
               "B": rng.standard_normal((4096, 4096)).astype(np.float32)}
 
-    conductor = Conductor(backend=backend, llm=llm, max_optimize_rounds=args.rounds,
-                          heartbeat_interval=999)   # 隔离观测变量, 边界见 docstring
-    t0 = time.monotonic()
-    art = conductor.execute(task, inputs, target_gflops=0.0)
-    wall = time.monotonic() - t0
-
-    hist = art.iteration_history
-    meta = art.metadata or {}
-    stop = meta.get("stop") or {}
-    coverage = meta.get("coverage") or {}
-    rounds = [{
-        "round": h.get("round", i + 1),
-        "point": (h.get("template_selection") or {}).get("chosen"),
-        "arm": json.dumps(h.get("bandit_arm"), default=str),
-        "gflops": h.get("gflops"),
-        "phase": h.get("phase"),
-        "cov": (h.get("coverage") or {}).get("state"),
-        "threshold": (h.get("coverage") or {}).get("threshold_reached"),
-    } for i, h in enumerate(hist)]
-    distinct = {r["arm"] for r in rounds}
-    out = {"wall_s": round(wall, 1), "space": space_size, "rounds_run": len(rounds),
-           "distinct_points": len(distinct), "stop": stop,
-           "llm_chat": llm.chat_calls,
-           "coverage_ledger": coverage, "rounds": rounds}
-    print("RESULT " + json.dumps(out, ensure_ascii=False, default=str), flush=True)
-
-    # ---- 判据: 每条独立报 ----
-    checks = {
-        f"C1 全部 {space_size} 点都被试过 (distinct==space)":
-            len(distinct) == space_size,
-        "C2 停在设计的出口 (stagnant/converged), 不是轮数用尽":
-            stop.get("reason") in ("stagnant", "converged"),
-        "C3 探索期出现过 declined 停滞 (阈值到但未穷尽 ⇒ 继续)":
-            any(r["threshold"] and r["cov"] not in ("exhausted", None)
-                for r in rounds),
-        "C4 LLM chat 零调用 (升级门评估点是纯判据)":
-            llm.chat_calls == 0,
-    }
-    if stop.get("reason") == "stagnant":
-        checks["C2b 停机理由点名两半 (穷尽 + N/N)"] = (
-            "穷尽" in (stop.get("detail") or "")
-            and f"{space_size}/{space_size}" in (stop.get("detail") or ""))
-    for k, v in checks.items():
-        print(f"  {'✓' if v else '✗'} {k}", flush=True)
-    # 报告不设门: 收敛出口与升级门的读数
-    best = max((r["gflops"] or 0) for r in rounds) if rounds else 0
-    print(f"  (读数) 最优 {best:.0f} GFLOPS ≈ {best / 70800 * 100:.0f}% of 参考下界"
-          f" 70.8T —— §13.5 收敛出口预期不 fire", flush=True)
-    ok = all(checks.values())
-    print(f"VERDICT {'PASS' if ok else 'FAIL'}", flush=True)
-    return 0 if ok else 1
+    # 2026-12-08：旧内层循环退役 —— 这里原来是一句 `Conductor(...)` 加
+    # `conductor.execute(...)`。主循环（生成 / 多轮 / 修复 / 决赛选择）**没有**替代
+    # 实现：host 路径是产品面的替代，但它不是这个驱动能直接复用的编排层。于是显式
+    # 停下，而不是静默换一条路 —— 一个真机 harness 在无人察觉的情况下换了实验对象，
+    # 比当场停下更坏。见 benchmarks/_retired.py。
+    raise LegacyInnerLoopRetired("template_exhaustion_h20")
 
 
 if __name__ == "__main__":

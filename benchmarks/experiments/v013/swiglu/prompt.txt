@@ -1,0 +1,1 @@
+在 H20 自主开发 Qwen3 SwiGLU 激活融合。仅用 swiglu_verify 提交完整源码，必须调用。接口 kernel(gate, up)，同形连续 BF16 CUDA Tensor [1,M,6144]，M=1/128/1024/4096，返回同形同设备 BF16。单个 Triton kernel 融合 torch.nn.functional.silu(gate)*up，保持 SiLU 输出先舍入 BF16 再乘，PyTorch 仅用于分配和启动，禁止拷贝和其他库。简短推理立即提交。根据真实测量决定是否修复，最多两次。最后简报所选源码 SHA256。

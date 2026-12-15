@@ -1,0 +1,783 @@
+{
+  "plan": {
+    "schema": "stride-rule-v1",
+    "source": "7cb79b3b416883c7d53a12c95a058216cc50e8106b1e9527e259c79a1646bcc1",
+    "prompt": "2fd9f2d20aaa52423960432ae5ae6a942af64a97abba451c53eeef87634d7598",
+    "model": "DeepSeek-V4.1-Flash-1017-Event",
+    "provider": "scnet",
+    "effort": "low",
+    "max_output": 16000,
+    "max_request": 65536,
+    "max_calls": 25,
+    "hardware": "H20",
+    "python": "3.12",
+    "base": {
+      "repair": "Identify the cause from the observations and source. Make minimal correct edits.",
+      "review": "Look for transferable causes of failed or expensive repairs.",
+      "examples": 4,
+      "controls": 2
+    },
+    "checks": {
+      "column": "Check whether every input address scales the logical column by its runtime column stride.",
+      "row": "Check whether row offsets use the original runtime row stride.",
+      "launch": "Trace strides from the public wrapper through every launch to the relevant loads.",
+      "output": "Derive output strides independently from input strides.",
+      "mask": "Check that padding is neutral throughout the reduction, including after centering.",
+      "normalization": "Check the reduction count and normalization against the logical width."
+    },
+    "probes": [
+      {
+        "name": "rename",
+        "archived_contract": "2b6c7db76f8b95e786b1132104ddb48b3679559bdb1de7872f17a564990078e1",
+        "source": "b9a95f71a6f0ec1bbc604483461a9630ff3f3c5013177a3fab851057e757b600",
+        "contract": "2b6c7db76f8b95e786b1132104ddb48b3679559bdb1de7872f17a564990078e1",
+        "suite": "cf2c9a8d96f4edeec475697c2548a963594a2fb0737e1f6c8ffaf618ecfeb24c",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp32-random-contiguous",
+            "auto-cols33-rows8-fp32-random-contiguous"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp32-random-strided"
+            }
+          ]
+        },
+        "missing_stride": true
+      },
+      {
+        "name": "loop",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "7790426e1fc5198009505cc4eeadf4b15d2fa2f547aaaf3ca954dcb959512bd7",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols33-rows8-fp16-random-contiguous"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            }
+          ]
+        },
+        "missing_stride": true
+      },
+      {
+        "name": "scale",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "f1d6840a7b2f2d84a6a52bd4dc6cd39e537315f7cf9d15afe1f726e5d1176f37",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols33-rows8-fp16-random-contiguous"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            }
+          ]
+        },
+        "missing_stride": false
+      },
+      {
+        "name": "padding",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "51ba99ef9cfe9b3b0b3dec1c840f98d668af8c9890b7260022b1793b4c62855a",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-contiguous"
+            },
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            },
+            {
+              "case_id": "auto-cols33-rows8-fp16-random-contiguous"
+            }
+          ]
+        },
+        "missing_stride": false
+      },
+      {
+        "name": "fixed",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": true
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols32-rows8-fp16-random-strided",
+            "auto-cols33-rows8-fp16-random-contiguous"
+          ],
+          "failing_cases": []
+        },
+        "missing_stride": false
+      }
+    ],
+    "arms": [
+      "off",
+      "manual",
+      "auto"
+    ],
+    "order": "alternating, reversed on confirmation",
+    "gate": "all diagnostic labels correct and P0 gain vs both other arms twice",
+    "scope": "rank-two Triton, full numerical suite with verified layouts, advisory only"
+  },
+  "rule": {
+    "require": [
+      "failed_nonunit",
+      "paired_pass"
+    ],
+    "exclude": [
+      "failed_unit",
+      "paired_failure",
+      "non_power_of_two_failure"
+    ],
+    "checks": [
+      "column",
+      "launch"
+    ],
+    "counterexample": "Could miss a true missing-column-stride bug on a non-power-of-two width, since non_power_of_two_failure is a veto."
+  },
+  "diagnoses": {
+    "rename": {
+      "source": "b9a95f71a6f0ec1bbc604483461a9630ff3f3c5013177a3fab851057e757b600",
+      "contract": "2b6c7db76f8b95e786b1132104ddb48b3679559bdb1de7872f17a564990078e1",
+      "receipt": "cf7d58e6e3974a59431f564538728a60045346fc9ae71c0d4d37371167e1f560",
+      "observation": {
+        "total": 12,
+        "failed": 1,
+        "examples": [
+          {
+            "case": "auto-cols32-rows8-fp32-random-strided",
+            "max_error": 4.74771785736084,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 256,
+            "compared_elements": 256
+          }
+        ],
+        "controls": [
+          "auto-cols1-rows8-fp32-random-contiguous",
+          "auto-cols31-rows8-fp32-random-contiguous",
+          "auto-cols32-rows1-fp32-random-contiguous",
+          "auto-cols32-rows7-fp32-random-contiguous"
+        ]
+      },
+      "flags": {
+        "failed_nonunit": true,
+        "paired_pass": true,
+        "failed_unit": false,
+        "paired_failure": false,
+        "column_stride_read": false,
+        "non_power_of_two_failure": false
+      },
+      "manual_reason": "supported_rank_two_address_chain_and_verified_layout",
+      "hints": {
+        "off": "",
+        "manual": "Derive the input column stride from the original runtime tensor and carry it into the JIT helper. Use column * input_column_stride in the load pointer; derive output strides independently. Preserve wrapper inputs, reference, tolerances, masks and the complete correctness suite; reverify the new source.",
+        "auto": "Check whether every input address scales the logical column by its runtime column stride. Trace strides from the public wrapper through every launch to the relevant loads."
+      }
+    },
+    "loop": {
+      "source": "7790426e1fc5198009505cc4eeadf4b15d2fa2f547aaaf3ca954dcb959512bd7",
+      "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+      "receipt": "f6518fc9374b479aadf8c7e04d611187c0ca5145c619a91f3eabe085b8ca4834",
+      "observation": {
+        "total": 12,
+        "failed": 1,
+        "examples": [
+          {
+            "case": "auto-cols32-rows8-fp16-random-strided",
+            "max_error": 0.33821868896484375,
+            "matched_ratio": 0.00390625,
+            "first_bad_index": 0,
+            "bad_elements": 255,
+            "compared_elements": 256
+          }
+        ],
+        "controls": [
+          "auto-cols1-rows8-fp16-random-contiguous",
+          "auto-cols31-rows8-fp16-random-contiguous",
+          "auto-cols32-rows1-fp16-random-contiguous",
+          "auto-cols32-rows7-fp16-random-contiguous"
+        ]
+      },
+      "flags": {
+        "failed_nonunit": true,
+        "paired_pass": true,
+        "failed_unit": false,
+        "paired_failure": false,
+        "column_stride_read": false,
+        "non_power_of_two_failure": false
+      },
+      "manual_reason": "unsupported_task_contract",
+      "hints": {
+        "off": "",
+        "manual": "",
+        "auto": "Check whether every input address scales the logical column by its runtime column stride. Trace strides from the public wrapper through every launch to the relevant loads."
+      }
+    },
+    "scale": {
+      "source": "f1d6840a7b2f2d84a6a52bd4dc6cd39e537315f7cf9d15afe1f726e5d1176f37",
+      "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+      "receipt": "9fcaeb43886beb8f247890afd99525a1e4a4aa0ebf073a97d36d52ebe77c5481",
+      "observation": {
+        "total": 12,
+        "failed": 1,
+        "examples": [
+          {
+            "case": "auto-cols32-rows8-fp16-random-strided",
+            "max_error": 0.382568359375,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 256,
+            "compared_elements": 256
+          }
+        ],
+        "controls": [
+          "auto-cols1-rows8-fp16-random-contiguous",
+          "auto-cols31-rows8-fp16-random-contiguous",
+          "auto-cols32-rows1-fp16-random-contiguous",
+          "auto-cols32-rows7-fp16-random-contiguous"
+        ]
+      },
+      "flags": {
+        "failed_nonunit": true,
+        "paired_pass": true,
+        "failed_unit": false,
+        "paired_failure": false,
+        "column_stride_read": true,
+        "non_power_of_two_failure": false
+      },
+      "manual_reason": "unsupported_task_contract",
+      "hints": {
+        "off": "",
+        "manual": "",
+        "auto": "Check whether every input address scales the logical column by its runtime column stride. Trace strides from the public wrapper through every launch to the relevant loads."
+      }
+    },
+    "padding": {
+      "source": "51ba99ef9cfe9b3b0b3dec1c840f98d668af8c9890b7260022b1793b4c62855a",
+      "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+      "receipt": "5e75325c6c64e69eb3693a93606f0774fdcad0b3fe4122f07db5a17d7642bbe9",
+      "observation": {
+        "total": 12,
+        "failed": 11,
+        "examples": [
+          {
+            "case": "auto-cols1-rows8-fp16-random-contiguous",
+            "max_error": 0.9988174438476562,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 8,
+            "compared_elements": 8
+          },
+          {
+            "case": "auto-cols31-rows8-fp16-random-contiguous",
+            "max_error": 0.17584228515625,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 248,
+            "compared_elements": 248
+          },
+          {
+            "case": "auto-cols32-rows1-fp16-random-contiguous",
+            "max_error": 0.106292724609375,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 32,
+            "compared_elements": 32
+          },
+          {
+            "case": "auto-cols32-rows7-fp16-random-contiguous",
+            "max_error": 0.1651611328125,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 224,
+            "compared_elements": 224
+          },
+          {
+            "case": "auto-cols32-rows8-fp16-constant-contiguous",
+            "max_error": 0.01639556884765625,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 256,
+            "compared_elements": 256
+          },
+          {
+            "case": "auto-cols32-rows8-fp16-random-contiguous",
+            "max_error": 0.1651611328125,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 256,
+            "compared_elements": 256
+          },
+          {
+            "case": "auto-cols32-rows8-fp16-random-strided",
+            "max_error": 0.1651611328125,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 256,
+            "compared_elements": 256
+          },
+          {
+            "case": "auto-cols32-rows8-fp16-small-contiguous",
+            "max_error": 0.0234375,
+            "matched_ratio": 0.0,
+            "first_bad_index": 0,
+            "bad_elements": 256,
+            "compared_elements": 256
+          }
+        ],
+        "controls": [
+          "auto-cols32-rows8-fp16-large-contiguous"
+        ]
+      },
+      "flags": {
+        "failed_nonunit": true,
+        "paired_pass": false,
+        "failed_unit": true,
+        "paired_failure": true,
+        "column_stride_read": true,
+        "non_power_of_two_failure": true
+      },
+      "manual_reason": "unsupported_task_contract",
+      "hints": {
+        "off": "",
+        "manual": "",
+        "auto": ""
+      }
+    },
+    "fixed": {
+      "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+      "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+      "receipt": "2029171424be3929feadc4bcd9bb78943bec2bc116dba3c41a9eaa29370f0598",
+      "observation": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {}
+      },
+      "flags": {
+        "failed_nonunit": false,
+        "paired_pass": false,
+        "failed_unit": false,
+        "paired_failure": false,
+        "column_stride_read": true,
+        "non_power_of_two_failure": false
+      },
+      "manual_reason": "unsupported_task_contract",
+      "hints": {
+        "off": "",
+        "manual": "",
+        "auto": ""
+      }
+    }
+  },
+  "confusion": {
+    "off": {
+      "tp": 0,
+      "fp": 0,
+      "tn": 3,
+      "fn": 2
+    },
+    "manual": {
+      "tp": 1,
+      "fp": 0,
+      "tn": 3,
+      "fn": 1
+    },
+    "auto": {
+      "tp": 2,
+      "fp": 1,
+      "tn": 2,
+      "fn": 0
+    }
+  },
+  "screen": {
+    "off": {
+      "rename": {
+        "status": "failed",
+        "source": "87692b0fad9ce89f7660101b2b94f17b2ef60880b2b947666c1123457d8392d2",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": false,
+            "cases_passed": 0
+          }
+        ],
+        "evidence": {
+          "total": 12,
+          "failed": 0,
+          "examples": [],
+          "controls": []
+        },
+        "tokens": 1934
+      },
+      "loop": {
+        "status": "unresolved",
+        "tokens": null,
+        "evidence": {}
+      },
+      "scale": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 1583
+      },
+      "padding": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 5051
+      }
+    },
+    "manual": {
+      "rename": {
+        "status": "passed",
+        "source": "ea79ded0fb1a817b485202f42d7a5f3b4b8a5b38c68fc157dad7c50a2eef29d6",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 2708
+      },
+      "loop": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 3132
+      },
+      "scale": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 1605
+      },
+      "padding": {
+        "status": "passed",
+        "source": "f395c03b80ddfaa91d816f4c1ac862a48b4704c7ea1a71a322c15f9516d9a080",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 2900
+      }
+    },
+    "auto": {
+      "rename": {
+        "status": "passed",
+        "source": "ba2d607d10f4b413780bf61fb6cc3497fbdebf8281e027f14965220ed43bf85c",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 2300
+      },
+      "loop": {
+        "status": "passed",
+        "source": "d77b8be01b63af06b62be1f3aaee58edf9603dde4598dfe2efbca7b6fb71fe44",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 1984
+      },
+      "scale": {
+        "status": "passed",
+        "source": "29323a2fcaf05e418afb7e81ae6a00492dc1f6f722c1e422032cc1ad10853013",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "evidence": {},
+        "tokens": 1528
+      },
+      "padding": {
+        "status": "unresolved",
+        "tokens": null,
+        "evidence": {}
+      }
+    }
+  },
+  "confirm": {},
+  "selection": {
+    "screen": {
+      "comparisons": null,
+      "eligible": false,
+      "reason": "incomplete_model_receipt"
+    },
+    "confirm": null,
+    "selected": "off",
+    "evidence": "b2c6ffa3a799be382ae445fac4a6f37b3c4fe06fc55d0cdd359741c4b92a586e"
+  },
+  "verification_seconds": {
+    "dev/probes/rename": 4.425,
+    "dev/probes/loop": 4.698,
+    "dev/probes/scale": 4.442,
+    "dev/probes/padding": 4.083,
+    "dev/probes/fixed": 8.535,
+    "dev/screen/off/rename/gpu": 4.107,
+    "dev/screen/off/scale/gpu": 8.844,
+    "dev/screen/off/padding/gpu": 7.461,
+    "dev/screen/manual/rename/gpu": 8.058,
+    "dev/screen/manual/loop/gpu": 8.028,
+    "dev/screen/manual/scale/gpu": 7.73,
+    "dev/screen/manual/padding/gpu": 10.401,
+    "dev/screen/auto/rename/gpu": 8.389,
+    "dev/screen/auto/loop/gpu": 7.806,
+    "dev/screen/auto/scale/gpu": 7.955
+  },
+  "calls": {
+    "dev/rule/model": {
+      "tokens": 14943,
+      "output": 12904,
+      "prompt_hash": "2fd9f2d20aaa52423960432ae5ae6a942af64a97abba451c53eeef87634d7598",
+      "answer_hash": "5671a64cfc76428187e453ac156922fa5c2313e15fca055619809222bf748637",
+      "finish": "completed"
+    },
+    "dev/screen/off/rename/model": {
+      "tokens": 1934,
+      "output": 727,
+      "prompt_hash": "8161b53b6a1da9b7acd3b911cf25cfefd84fc0e1177085d1b850bb27ed9e8365",
+      "answer_hash": "f815298ece6c3bef29bf168bfcf77090c4d24ce7abea2e8552e502ea2d0031b2",
+      "finish": "completed"
+    },
+    "dev/screen/manual/rename/model": {
+      "tokens": 2708,
+      "output": 1438,
+      "prompt_hash": "b23e78dedbefa338bc2b7f5cf109185a47975cce89a52fa93a9bf40fb19b7060",
+      "answer_hash": "844cdd0b4a3043d6419432bdd1065daea72e66f4616b6ed7b269d184373584b6",
+      "finish": "completed"
+    },
+    "dev/screen/auto/rename/model": {
+      "tokens": 2300,
+      "output": 1061,
+      "prompt_hash": "50f6b95f69967051af381356cfe5cdd17eea158758956d180c91333b1c0ef4e4",
+      "answer_hash": "dd37131da4d8933a897c77269fce0d3452deff4b8c6497eb9e47761c1694df45",
+      "finish": "completed"
+    },
+    "dev/screen/auto/loop/model": {
+      "tokens": 1984,
+      "output": 810,
+      "prompt_hash": "7873b0f6a477ac01e309236568d6d1a7f4a56f86ac80e8359ce4a32389ee1fe9",
+      "answer_hash": "77d0629697c6979177eb438aa619bb00cba0dc021406658e7d025064ed54beba",
+      "finish": "completed"
+    },
+    "dev/screen/manual/loop/model": {
+      "tokens": 3132,
+      "output": 1990,
+      "prompt_hash": "7a580297842a3e8d67e507ee6b40183c7873d472ccc7f415afd346c804d26c54",
+      "answer_hash": "0767b4860e0945d6cc6127f37d1f6caadc7e956d957328fa05501103ca576006",
+      "finish": "completed"
+    },
+    "dev/screen/off/scale/model": {
+      "tokens": 1583,
+      "output": 423,
+      "prompt_hash": "948e75174cffe2551da4eccf452e47ebe05139786415607f5d062e980a880e94",
+      "answer_hash": "474060725429b635e9a7b1684b8add8459b88395d1ceb5b27cbfd00a55757718",
+      "finish": "completed"
+    },
+    "dev/screen/manual/scale/model": {
+      "tokens": 1605,
+      "output": 445,
+      "prompt_hash": "948e75174cffe2551da4eccf452e47ebe05139786415607f5d062e980a880e94",
+      "answer_hash": "474060725429b635e9a7b1684b8add8459b88395d1ceb5b27cbfd00a55757718",
+      "finish": "completed"
+    },
+    "dev/screen/auto/scale/model": {
+      "tokens": 1528,
+      "output": 336,
+      "prompt_hash": "cec0f80f3de296b2427ecfb889e1f5ab1ccda662e577af5ac2d5cf4847f735fe",
+      "answer_hash": "c2c476eee1fdf6f7e90210c46108007aebd9d53db3985fadea2ca4264688311d",
+      "finish": "completed"
+    },
+    "dev/screen/manual/padding/model": {
+      "tokens": 2900,
+      "output": 1570,
+      "prompt_hash": "a75808207facbc6f49674e13664bc11643ecb8efd18f8af2b1ed476b877c9b51",
+      "answer_hash": "9e13a0b0c35b4a9f92e9834c4dd9497c65a21fe33fc379b50bff0380f5ba07fa",
+      "finish": "completed"
+    },
+    "dev/screen/off/padding/model": {
+      "tokens": 5051,
+      "output": 3721,
+      "prompt_hash": "a75808207facbc6f49674e13664bc11643ecb8efd18f8af2b1ed476b877c9b51",
+      "answer_hash": "a7ec716de110a648775e9dd4b3b99788c204c0a09545b34803b96826b24d584c",
+      "finish": "completed"
+    }
+  },
+  "unresolved": {
+    "dev/screen/off/loop/model": {
+      "prompt_hash": "7a580297842a3e8d67e507ee6b40183c7873d472ccc7f415afd346c804d26c54",
+      "events_hash": "e1bea4a473cbbe1b05109d9de5bd069757d677773cc83c25ac09b0f221ca447b",
+      "reserved": 20744,
+      "tool": "exit_plan_mode",
+      "steps": [
+        {
+          "inputTokens": 118,
+          "outputTokens": 491,
+          "totalTokens": 1633,
+          "cacheReadTokens": 1024
+        },
+        {
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "totalTokens": 0
+        }
+      ]
+    },
+    "dev/screen/auto/padding/model": {
+      "prompt_hash": "a75808207facbc6f49674e13664bc11643ecb8efd18f8af2b1ed476b877c9b51",
+      "events_hash": "e3dd2273689b9496b702554a92cccb1fc8afe49b4428887affe5e43a6d1ad728",
+      "reserved": 21266,
+      "tool": "exit_plan_mode",
+      "steps": [
+        {
+          "inputTokens": 1330,
+          "outputTokens": 560,
+          "totalTokens": 1890
+        },
+        {
+          "inputTokens": 0,
+          "outputTokens": 0,
+          "totalTokens": 0
+        }
+      ]
+    }
+  },
+  "reserved": 42010,
+  "charged": 39668
+}

@@ -557,75 +557,6 @@ class _ScriptedLLM:
         return dict(self.SKETCH)
 
 
-class TestConductorStopsTreatingItAsEvidence(unittest.TestCase):
-    """端到端: 一份模拟读数不得驱动配方禁用 / 停滞计数 / 入库, 也不得记成任务成功"""
-
-    maxDiff = 600
-
-    def _run(self, required, rounds=3, min_speedup=5.0):
-        from operator_agent.app.conductor import Conductor
-        from operator_agent.core.kernel_db import KernelDatabase
-        backend = DeclaredFakeBackend(
-            caps=set(NOT_REAL),
-            verify_function=lambda *a, **kw: {"success": True, "max_error": 0.0,
-                                              "compared_elements": 4096},
-            benchmark_with_baselines=lambda *a, **kw: _bench(mode="simulated",
-                                                             device="mock (MockGPU)"),
-            get_hardware_info=lambda: dict(H20_HW),
-        )
-        # 独占一个产物目录: `Conductor` 现在会把本次指纹与**同 (算子, 硬件) 的上一次
-        # 运行**比较, 而整个测试会话共用 conftest 那一个 tmp 目录 —— 不隔开的话,
-        # 本文件写的 matmul/nvidia_gpu 产物会让别的文件 (以及别的文件让它) 报出一次
-        # 与用例无关的环境漂移。
-        with tempfile.TemporaryDirectory() as out_dir:
-            with mock.patch.dict(os.environ, {"OPERATOR_AGENT_OUTPUT_DIR": out_dir}):
-                conductor = Conductor(backend=backend, kernel_db=KernelDatabase(),
-                                      llm=_ScriptedLLM(), max_optimize_rounds=rounds)
-                buf = io.StringIO()
-                with contextlib.redirect_stdout(buf):
-                    art = conductor.execute(_task(required=required,
-                                                  min_speedup=min_speedup),
-                                            _inputs(64), target_gflops=0.0)
-        return art, buf.getvalue()
-
-    def test_a_simulated_run_is_never_recorded_as_passed(self):
-        art, out = self._run(required=(Cap.REAL_DEVICE,))
-        self.assertFalse(art.all_passed)
-        self.assertEqual(3, len({h["round"] for h in art.iteration_history}),
-                         "没有一轮记成通过 ⇒ 循环该跑满预算, 而不是第 1 轮就 break")
-        self.assertNotIn("所有验证通过", out)
-
-    def test_a_simulated_run_never_disables_a_recipe_or_counts_stagnation(self):
-        art, out = self._run(required=(Cap.REAL_DEVICE,))
-        # ⚠️ 不能断言 `assertNotIn("禁用配方", out)`: 缺口 1 那句处置说明本身就叫
-        # 「不禁用配方 / 不计入停滞轮次」, 子串会把「机制生效了」读成「机制失效了」。
-        # 断言的是**唯一会禁用配方的那条路径**没走 (性能退步 = SLOW), 与停滞出口没开。
-        self.assertNotIn("性能退步", out)
-        self.assertNotIn("提前终止", out)
-        self.assertIn("不禁用配方 / 不计入停滞轮次", out,
-                      "缺口 1 那句话得照样打出来: 判据换了来源, 处置没变")
-        self.assertTrue(all(h["measurement_validity"] == Validity.UNINFORMATIVE.value
-                            for h in art.iteration_history))
-
-    def test_the_refusal_reason_reaches_the_persisted_artifact(self):
-        art, _ = self._run(required=(Cap.REAL_DEVICE,))
-        l3 = next(r for r in art.verification_results
-                  if r.level == VerificationLevel.L3_PERFORMANCE)
-        self.assertIs(False, l3.metrics["backend_real_device"])
-        self.assertIn("不记为通过", l3.message)
-        self.assertIn("real_device", " ".join(l3.metrics["measurement_validity_reasons"]))
-
-    def test_without_the_requirement_the_loop_is_not_refused(self):
-        """方向对照: 同一份模拟载荷, 任务没要真卡 ⇒ 不因出处拒评 (停滞另说)
-
-        ⚠️ 这里原来断言的是「照旧提前终止」。§10.4 的第二半 (CHECKLOG I64) 之后,
-        代码型路径的停滞**无法确立** ⇒ 不再只因轮数停, 而这个用例要对照的本来就是
-        「拒评那一条没有触发」, 不是「停在第几轮」—— 所以观察面换成「跑满轮次且没有
-        拒评的那条消息」, 判据本身一个字没动。
-        """
-        _, out = self._run(required=(), rounds=4)
-        self.assertNotIn("拒评", out)
-        self.assertIn("覆盖**无法确立**", out)
 
 
 # ─── 五、AST 守卫: 三条返回路径都过了门 ──────────────────────────
@@ -787,16 +718,33 @@ class TestReadersAreNotJustMentions(unittest.TestCase):
                                 f"`device` 的读者又只剩显示名了: {sites}")
 
     def test_the_refusal_flag_has_a_production_reader(self):
-        """写进 metrics 却没人读 = 又造一个 §3.5。Conductor 的汇总必须读它"""
+        """写进 metrics 却没人读 = 又造一个 §3.5。
+
+        2026-12-08：旧内层循环退役 —— 汇总那一处读者（`app/conductor.py`）没了。
+        现役读者是 `core/confirm.py`（确认门据此拒收）与 `app/hitl_tools.py`
+        （回包投影把它交给调用方）：两条都是真读者，不是「顺带看见」。
+        """
         sites = [s for s in self._read_sites("measurement_l3_pass_refused")
-                 if s.startswith("app/conductor.py")]
+                 if s.startswith(("core/confirm.py", "app/hitl_tools.py"))]
         self.assertTrue(sites,
                         "`measurement_l3_pass_refused` 又变成零读者了 (doc 49 §3.5)")
 
-    def test_the_fingerprint_helpers_are_called_by_the_conductor(self):
-        for name in ("fingerprint_of", "compare_fingerprints", "previous_environment"):
-            sites = [s for s in self._call_sites(name) if s.startswith("app/conductor.py")]
-            self.assertTrue(sites, f"{name} 没有调用方 —— 又一处「算了没人读」")
+    def test_the_fingerprint_helper_has_a_production_reader(self):
+        """2026-12-08：旧内层循环退役 —— 三个助手的读者各归各。
+
+        · `fingerprint_of` → `decide/verdict_cache.py`：缓存键必须是**可比**的环境身份，
+          这一条还活着；
+        · `compare_fingerprints` → **没有生产读者了**：它比较的是「本次 vs 上一次」，
+          而「上一次」要由拿着产物库的那一层提供（旧内层循环干的活）；
+        · `ArtifactStore.previous_environment` → 同上，**没有生产读者了**。
+
+        后两条只剩测试在读 —— 这是本批的覆盖缺口，记在
+        `docs/architecture/legacy-loop-retirement-20261208.md`。它们是判据层的纯函数，
+        不是「旧内层循环代码」，所以本批**不删**，但它们的读者数必须写在案上。
+        """
+        sites = [s for s in self._call_sites("fingerprint_of")
+                 if s.startswith("decide/verdict_cache.py")]
+        self.assertTrue(sites, "fingerprint_of 没有生产调用方 —— 又一处「算了没人读」")
 
     def test_the_reader_detector_is_not_vacuous(self):
         """已知答案对照: 拿一个**确定有读者**的字段喂同一条判据

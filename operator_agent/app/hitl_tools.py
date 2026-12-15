@@ -2,7 +2,8 @@
 
 为什么有这一层（`docs/dsh-plugin-evaluation.md` §7.3 / §9.5）：
 
-本仓的 `Conductor` 是**无人值守**的确定性编排器 —— 一次调用跑完分钟~小时级的整段。
+本仓曾经有过一个 `Conductor` —— **无人值守**的确定性编排器, 一次调用跑完分钟~小时级的整段。
+2026-12-08: 它随旧内层循环退役, 现在只剩 host 一条路（写核由外层模型做）。
 而「前期 HITL（人看得见每一步、能干预）」要的是另一种驱动方式：**外层每一回合只做一件事**，
 人（或外层的模型）看到判定再决定下一步。
 
@@ -13,8 +14,8 @@
 
 三条设计纪律（都是被前面的实测逼出来的，见 §9.5）：
 
-1. **不经过 Conductor**：只用 `IntentParser` / `freeze_from_task` / `Verifier` /
-   `failure_route.classify` / `report.write_report`。`Conductor` 一行都不碰。
+1. **不经过编排层**：只用 `IntentParser` / `freeze_from_task` / `Verifier` /
+   `failure_route.classify` / `report.write_report`。旧内层循环一行都不碰。
 2. **处方与资格必须并列**：`failure_route.classify` 不读资格位（实测接缝），
    所以这里算一个 `conflict` 字段 —— 处方说「去搜索/算一轮」而资格说这个数不能驱动
    任何后果时，`action` 改成 `hold_for_measurement`，并给出人话的下一步。
@@ -55,7 +56,7 @@ from ..core.task_declaration import (ALLOWED_DECLARATION_KEYS, DECLARATION_SCHEM
 from ..decide.failure_route import Route, classify
 from ..generate.generation_spec import generation_spec_identity
 from ..generate.generation_context import candidate_summary
-from ..core.run_contract import code_hash
+from ..core.run_contract import code_hash, protocol_identity
 from ..app.intent_parser import IntentParser
 from ..core.report import build_report
 from ..core.run_layout import write_once_artifact
@@ -88,7 +89,28 @@ from ..execute.host_task_budget import FINAL_SELECTION_SCHEMA
 #: 15: final 默认采用账本推荐源码；显式 override 与选择/交付投影随 journal 快照落账。
 #: 16: 宿主支持 seed_source/preflight_receipt、全形状 L3 与调用感知 GPU 租约。
 #: 17: GPU 通配租约升级为实测 UUID；optimize 上下文固化跨轮实验记录。
-TOOL_VERSION = 17
+#: 工具契约号。**18/19/20 属于已经发出去的三个 npm 工件**（0.2.8/0.2.9/0.2.10，
+#: 见 CHANGELOG 的重建说明）：它们的源码改动在本树里并不存在，所以本树不假装能复现
+#: 那几个身份。21 是本树自己的一版 —— 它新增了 `operator_framework_accept`，
+#: 一个 18/19/20 都没有的工具。
+#: 22: `operator_prepare` 新增可选 `framework_accept` 判据块（声明了 ⇒ 进契约 hash）；
+#:     `operator_framework_accept` 的运行时参数与冻结判据不符 ⇒ `framework_contract_drift`
+#:     拒判。未声明 ⇒ 沿用运行时参数（向后兼容，老契约 hash 一字不变）。
+#: 23: `framework_accept` 块再加 `inputs_sha256`（输入清单哈希，测量前核对）与 `baseline`
+#:     （参考臂实现身份，测量后核对参考回执）；两者声明了同样进 hash、不符同样拒判。
+#: 24: `operator_prepare` 新增可选 `framework_inputs`（把框架输入清单在准备时就封进
+#:     run_dir，声明了 `inputs_sha256` 时必须对得上）；`operator_framework_accept` 改为
+#:     上传/测量**封存那份**字节，并在入账前核对回执报出的输入哈希。
+#: 25: **退役旧内层循环**（2026-12-08）：`operator_run` / `operator_repair` /
+#:     `operator_bench` 从工具面删除，`legacy` 工作流模式退役。写核回到外层模型 ——
+#:     详见 docs/architecture/legacy-loop-retirement-20261208.md。
+#: 26: 增加可选的 `operator_repro_observe` 与 `operator_repro_export`，在原 host 任务
+#:     内按失败验证轮次调查数值差异并导出可复验的回归测试。
+#: 27: 增加 `operator_training_repro_export`，从冻结的训练快照导出单卡梯度回归包。
+#: 30: operator_profile 支持扩展指标，operator_context 支持采样分页、预登记和父子报告比较。
+#: 31: operator_profile 增加独立 NSYS 时间线采集。
+#: 33: operator_prepare 增加 attention_tail 和受预算限制的 attention_experiments。
+TOOL_VERSION = 33
 
 SEED_SCHEMA = 'operator-seed-v1'
 SEED_MAX_BYTES = 256 * 1024
@@ -114,6 +136,7 @@ PREFLIGHT_GPU_UUID = re.compile(
 #:   complexity     默认 medium（**成文默认**，不再是关键词推断的复杂度）
 #:   schema_version 声明版本；认不出的版本直接拒绝
 #:   notes          人给的备注，只进产物不进判据
+#:   framework_accept 可选框架验收判据块；声明了 ⇒ 进契约 hash，accept 运行时参数须与它一致
 ALLOWED_KEYS = ALLOWED_DECLARATION_KEYS
 
 #: 明确禁止的键。列出来是为了让拒绝**可归因**（而不是只说「未知键」）：
@@ -134,7 +157,8 @@ FORBIDDEN_KEYS = {
 #: 已接线的后端。`mock` = 控制机 numpy（最快、最诚实）；`local` = LocalExecutor（本机 CPU，
 #: **没有输入回读协议** ⇒ 带正确性套件的任务 L2 会如实判 unknown，不要读成「候选错了」）；
 #: `ssh` = 真机，需要 host（或 `~/.ssh/config` 别名）与网络。
-_BACKENDS = ("mock", "local", "ssh", "fake")
+#: 后端名词表的唯一真源在执行层（`remote_executor.BACKENDS`）。
+from ..execute.remote_executor import BACKENDS as _BACKENDS
 _STOP_AFTER = {"L1": VerificationLevel.L1_COMPILE,
                "L2": VerificationLevel.L2_FUNCTION,
                "L3": VerificationLevel.L3_PERFORMANCE}
@@ -149,6 +173,17 @@ _STOP_AFTER = {"L1": VerificationLevel.L1_COMPILE,
 CANDIDATE_ORIGINS = ("outer", "inner_fixer", "inner_coder")
 #: 未声明时记进回包与报告的值。
 UNDECLARED_ORIGIN = "undeclared"
+#: 失败**状态**分组里那个「归不出来」的桶名。它**故意**不是 `failure_route` 里的
+#: 任何一档 (compile / numeric / performance / infra / silent): 归不出来是「没归类」,
+#: 不是「某一类」。单点定义, 别处只引用。
+FAILURE_STATE_UNCLASSIFIED = "unclassified"
+#: 一轮最多记多少处**失败身份** (形状 + 套件用例)。
+#:
+#: 为什么要有界: 一份套件可以有很多用例 (边界策略 `max_cases` 上限 512), 而核可能
+#: 在其中**每一个**上都挂 —— 那时这一轮会写出几百条记录, 而工具回包 (钉着 < 12 KB)
+#: 里那几行也会跟着涨 (一行约 190 字节)。默认套件只有 12–15 个用例, 所以 16 覆盖
+#: 了现实里的全部; 超出的**数着但不写**, 并在回包里报出「记了几处、还剩几处」。
+MAX_FAILURE_IDENTITIES_PER_ROUND = 16
 _PROFILE_DTYPE_BYTES = {'fp16': 2, 'float16': 2, 'bf16': 2, 'bfloat16': 2,
                         'fp32': 4, 'float32': 4, 'int8': 1, 'int32': 4, 'int64': 8}
 
@@ -165,10 +200,6 @@ def _origin_of(value: Any) -> str:
     return str(value)
 
 
-def _legacy_task_only(run_dir):
-    from ..execute.host_task_budget import host_task_enabled
-    if host_task_enabled(run_dir):
-        raise ToolError('host_workflow_only', 'Use context and budgeted verify for this host-owned task.')
 
 #: 回给外层的 metrics 只留这几项 —— 把整份 metrics 丢出去会让「读哪个数」变成猜。
 _METRIC_KEYS = (
@@ -308,10 +339,47 @@ def build_task(declaration: dict) -> TaskSchema:
                           required_caps=_required_caps(declaration)),
         constraints=ConstraintSpec(precision=precision_of(decl),
                                    min_speedup=decl.min_speedup,
-                                   max_error=1e-5, shapes=decl.shapes),
+                                   max_error=1e-5, shapes=decl.shapes,
+                                   framework_accept=decl.framework_accept),
     )
+    if decl.operator == 'swiglu':
+        from ..decide.bench_cases import SWIGLU_SAMPLES, swiglu_capture, BenchCaseError
+        from ..decide.correctness import CorrectnessCase, CorrectnessSuite
+        if (decl.dsl != 'triton' or decl.hardware != 'h20' or len(decl.shapes) != 1
+                or tuple(decl.shapes[0]) not in SWIGLU_SAMPLES.values() or decl.shapes[0][1] == 1):
+            raise ToolError('qwen_scope', 'SwiGLU requires H20 Triton and one captured prefill shape')
+        try:
+            checks = tuple(CorrectnessCase(name, swiglu_capture(name), pattern="captured") for name in SWIGLU_SAMPLES)
+        except BenchCaseError as exc:
+            raise ToolError('qwen_capture', str(exc)) from exc
+        task.constraints.correctness_suite = CorrectnessSuite(checks)
+        task.constraints.max_error = 0.001
+        return task
+    if decl.operator == 'rmsnorm' and decl.precision == 'bf16':
+        from ..decide.bench_cases import (QWEN_BATCHED, QWEN_REGRESSIONS, QWEN_REGRESSIONS_V3,
+                                          QWEN_SHAPES, QWEN_TIMING, _rms_capture)
+        from ..decide.correctness import CorrectnessCase, CorrectnessSuite
+        shapes = tuple(tuple(int(v) for v in shape) for shape in decl.shapes)
+        timing = QWEN_TIMING if declaration['request'].endswith('-v3') else QWEN_SHAPES
+        if len(shapes) != 1 or shapes[0] not in timing or decl.dsl != 'triton':
+            raise ToolError('qwen_scope',
+                            'Qwen3 requires Triton and exactly one captured RMSNorm timing shape')
+        checks = [CorrectnessCase(f'qwen-{m}x{n}', _rms_capture((m, n))) for m, n in QWEN_SHAPES]
+        if declaration['request'] in ('qwen3-rmsnorm-bf16-v2', 'qwen3-rmsnorm-bf16-v3'):
+            samples = QWEN_REGRESSIONS_V3 if declaration['request'].endswith('-v3') else QWEN_REGRESSIONS
+            checks.extend(CorrectnessCase(name, _rms_capture(shape, sample=name))
+                          for name, shape in samples.items())
+        if shapes[0] in QWEN_BATCHED:
+            checks.append(CorrectnessCase(f'qwen-{shapes[0][0]}x2048', _rms_capture(shapes[0])))
+        task.constraints.correctness_suite = CorrectnessSuite(tuple(checks))
+        task.constraints.max_error = 0.001
+        return task
     try:
-        return with_default_correctness(task)
+        task = with_default_correctness(task)
+        if decl.attention_tail:
+            from ..decide.correctness_profiles import attention_suite
+            task.constraints.correctness_suite = attention_suite(tail=True).content_dict()
+        return task
     except AttentionScopeError as error:
         raise ToolError("attention_scope", str(error)) from error
 
@@ -418,29 +486,21 @@ def _backend(name: str, *, host: Optional[str] = None, port: Optional[int] = Non
              user: Optional[str] = None, key_path: Optional[str] = None,
              work_dir: Optional[str] = None, timeout: int = 300,
              persistent: bool = False):
-    """按名字造后端。**显式失败，不静默降级**（doc 49 §3.3 S3 的三态语义）。"""
-    if name not in _BACKENDS:
-        raise ToolError("backend_not_wired",
-                        f"backend={name!r} 未接线（已接线：{list(_BACKENDS)}）")
-    if name == "fake":
-        from ..execute.fake_backend import FakeBackend
-        return FakeBackend()
-    if name == "mock":
-        from ..execute.mock_gpu import MockGPU
-        return MockGPU()
-    from ..execute.remote_executor import RemoteExecutor
-    if name == "local":
-        return RemoteExecutor(mode="local")
-    if not host:
-        # `mode="auto"` 会一路降到 CPU —— 那正是「以为在真机上、其实在控制机」的形状。
-        raise ToolError("host_required",
-                        "backend=ssh 需要 host（~/.ssh/config 的别名即可）；"
-                        "本层不提供 auto 降级")
-    from ..execute.backend_ownership import register_backend
-    return register_backend(RemoteExecutor(mode="ssh", host=host, port=port, user=user,
-                          key_path=key_path, work_dir=work_dir,
-                          timeout=int(timeout), persistent=bool(persistent)),
-                          persistent=bool(persistent))
+    """按名字造后端。**显式失败，不静默降级**（doc 49 §3.3 S3 的三态语义）。
+
+    构造逻辑在执行层（`remote_executor.make_backend`，2026-12-08 下沉）；这里只把它的
+    配置异常映射成 `ToolError` —— 工具面的错误码是给宿主读的稳定 token，不该由执行层决定。
+    `_make_backend → _backend` 的调用链不变，测试对 `ht._backend` / `ht._make_backend`
+    的 patch 也照旧生效。
+    """
+    from ..execute.remote_executor import BackendNotWired, HostRequired, make_backend
+    try:
+        return make_backend(name, host=host, port=port, user=user, key_path=key_path,
+                            work_dir=work_dir, timeout=timeout, persistent=persistent)
+    except BackendNotWired as error:
+        raise ToolError("backend_not_wired", str(error)) from error
+    except HostRequired as error:
+        raise ToolError("host_required", str(error)) from error
 
 
 def _make_backend(name: str, **options):
@@ -688,9 +748,44 @@ def _seal_preflight(run, receipt, contract_hash, task):
 
 
 # ── 动作 1: prepare ──────────────────────────────────────────────────────
+def _seal_framework_inputs(run: Path, inputs, declaration: dict) -> Optional[dict]:
+    """把框架输入清单在**准备时**就封进 run_dir（评审 2026-12-08 的 P2）。
+
+    为什么要在 prepare 做：终评之后那一步要「可执行」，就得知道清单在哪。晚到（第一次
+    验收时）才封存的话，首次 `next_context` 只能报 `missing=['inputs']`，宿主得自己
+    记住路径 —— 交接处就又靠记忆了。这里封存的是**字节**，与 `framework_accept`
+    用的是同一套内容寻址，所以之后每次验收量的都是同一份。
+
+    声明里冻结了 `framework_accept.inputs_sha256` 时**必须对得上**，否则拒判：准备时
+    就把「判据」和「输入」绑在一起，比等到验收时才发现清单换了要早。
+    """
+    if inputs is None:
+        return None
+    from .framework_accept import _seal_inputs
+    path = Path(inputs)
+    if not path.is_file():
+        raise ToolError('framework_inputs_missing', f'框架输入清单不存在: {path}')
+    try:
+        data = path.read_bytes()
+    except OSError as error:
+        raise ToolError('framework_inputs_missing', f'读不出框架输入清单: {error}') from error
+    frozen = (declaration.get('framework_accept') or {}).get('inputs_sha256') \
+        if isinstance(declaration.get('framework_accept'), dict) else None
+    digest = hashlib.sha256(data).hexdigest()
+    if isinstance(frozen, str) and frozen != digest:
+        raise ToolError('framework_contract_drift',
+                        '登记的框架输入清单与冻结契约的 inputs_sha256 不一致 —— 拒判',
+                        extra={'drift': {'inputs_sha256': {'frozen': frozen, 'current': digest}}})
+    try:
+        return _seal_inputs(run, data)
+    except OSError as error:
+        raise ToolError('framework_inputs_unsealed', f'输入清单封不进 run_dir：{error}') from error
+
+
 def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = None,
             host_budget: Optional[dict] = None, seed_source: Optional[str] = None,
-            preflight_receipt: Optional[dict | str] = None) -> dict:
+            preflight_receipt: Optional[dict | str] = None,
+            framework_inputs: Optional[str] = None) -> dict:
     from ..decide.correctness_profiles import AttentionScopeError
     from ..execute.host_task_budget import (HostTaskBudget, HostTaskBudgetError,
         HostTaskLimits, host_task_enabled, initialize_host_task)
@@ -700,10 +795,15 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
         if seed_source is not None or preflight_receipt is not None:
             raise ToolError('host_seed_requires_host_workflow',
                             'seed_source/preflight_receipt require a bounded host task.')
+        if framework_inputs is not None:
+            raise ToolError('host_task_required',
+                            'framework_inputs 需要一个有界宿主任务（它封存到该任务的 run_dir）。')
         return _prepare_unlocked(declaration, run, now=now)
     from .host_workflow import prepare_lock, prepared_task
     try:
         limits = HostTaskLimits.from_dict(host_budget) if host_budget is not None else None
+        if limits and limits.attention_experiments and declaration.get('operator') != 'attention':
+            raise ValueError('attention_experiments requires an attention declaration')
         with prepare_lock(run):
             if (run/'declaration.json').exists():
                 _, _, existing = prepared_task(run)
@@ -719,6 +819,7 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
             result['seed'] = _seal_seed(run, seed_source, result['contract_hash'])
             result['preflight'] = _seal_preflight(run, preflight_receipt, result['contract_hash'],
                                                   build_task(declaration))
+            result['framework_inputs'] = _seal_framework_inputs(run, framework_inputs, declaration)
             if result['seed'] is not None:
                 result['next_action'] = 'verify_seed'
             result['host_task'] = (initialize_host_task(run, result['contract_hash'], limits)
@@ -885,8 +986,34 @@ def _recommended_final(snapshot, run, submitted_code, override_reason):
 
 
 # ── 动作 2: verify ───────────────────────────────────────────────────────
+def _pinned_target(host, port, user):
+    gpu = os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID', '').strip()
+    if gpu and host:
+        return dict(host=host, port=port, user=user, gpu=gpu)
+
+
+def _guard_host_retry(run, contract_hash, code, purpose, options):
+    """Reject redundant pinned agent submissions before reserving a verification."""
+    if not os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID', '').strip():
+        return
+    if options.get('backend', 'mock') in ('mock', 'fake'):
+        raise ToolError('pinned_backend_required', 'Pinned GPU task: use backend=ssh. No verification spent.')
+    target = _pinned_target(options.get('host'), options.get('port'), options.get('user'))
+    if purpose != 'explore' or options.get('backend') != 'ssh' or not target:
+        return
+    failure = verdict_cache.failed_sources(
+        run, target=target, contract_hash=contract_hash, implementation=protocol_identity()
+    ).get(code_hash(code))
+    level = _level_of(options.get('stop_after'))
+    if failure and not (failure['level'] == 'L2' and level == VerificationLevel.L1_COMPILE):
+        raise ToolError('unchanged_failed_candidate',
+                        f"Already failed {failure['level']} in round {failure['round']}. "
+                        f"Use operator_context(phase=repair, verification_round={failure['round']}, "
+                        "backend=ssh) and submit modified code. No verification spent.")
+
+
 def verify(run_dir: str | Path, code: str, *, verification_purpose='explore',
-           override_reason=None, **options) -> dict:
+           override_reason=None, experiment_id=None, **options) -> dict:
     from ..execute.host_task_budget import HostTaskBudget, HostTaskBudgetError, host_task_enabled
     run = Path(run_dir)
     if not host_task_enabled(run):
@@ -909,6 +1036,8 @@ def verify(run_dir: str | Path, code: str, *, verification_purpose='explore',
                 budget.snapshot(readonly=True), run, code, override_reason)
         from .tool_calls import host_context
         owner = host_context(run)
+        if owner:
+            _guard_host_retry(run, contract.hash, code, verification_purpose, options)
         reservation = budget.reserve(code_hash(code), purpose=verification_purpose,
             owner_invocation_id=owner['invocation_id'] if owner else None,
             final_selection=final_selection,
@@ -918,8 +1047,26 @@ def verify(run_dir: str | Path, code: str, *, verification_purpose='explore',
         if final_selection is not None:
             result['final_selection'] = final_selection
         snapshot = budget.finish(reservation['id'], result=result)
-        result['host_task'] = snapshot
         result['verification_purpose'] = verification_purpose
+        if verification_purpose == 'final':
+            _attach_framework_step(run, result, options)
+        if experiment_id is not None:
+            # 实验记录是**记录面**，不是判据：写不进去不能把一次已经跑完的验证变成失败。
+            # 但也不能静默——记账失败会在这里露出来（调用方看得见 result 里没有配对）。
+            from .host_workflow import _record_experiment_verification
+            experiment = _record_experiment_verification(
+                run, experiment_id, code, result, records=snapshot.get('records') or [],
+                contract=contract, backend=options.get('backend'))
+            if experiment and os.environ.get("OPERATOR_AGENT_EXPERIMENT_NO_PROFILE") != "1":
+                from ..generate.optimize_diagnoser import experiment_feedback
+                result['experiment_feedback'] = experiment_feedback(experiment)
+        # 对外只给**预算视图**，不给账本快照（2026-12-08）。
+        # 为什么：外层模型是**直接读**这个 JSON 的，而账本每轮长一条 —— 把快照整本塞进
+        # 回包，回包就随轮次线性长大（第一轮就 13.6 KB），而模型要回答的是「还能不能再验、
+        # 下一步做什么」。逐条回执在 `verify-N/`，账本在 `journal.jsonl`，都可按需查。
+        # 与 `operator_context` / `operator_resume` 用的是同一个投影口径。
+        from .host_workflow import _context_budget
+        result['host_task'] = _context_budget(snapshot)
         return result
     except HostTaskBudgetError as error:
         raise ToolError(error.code, error.detail) from error
@@ -927,6 +1074,27 @@ def verify(run_dir: str | Path, code: str, *, verification_purpose='explore',
         if reservation is not None:
             budget.finish(reservation['id'], outcome='failed')
         raise
+
+
+def _attach_framework_step(run, result, options):
+    """终评之后的下一步：契约声明了框架验收，就给出**可执行**的那一步。
+
+    终评回包与 `resume` 必须给同一份 —— 宿主在终评后读到「可以交付」、恢复后读到另一套
+    参数，这条链就断在交接处（2026-12-08）。给不出下一步不阻断终评：终评本身已经跑完，
+    它的证据与账本事实不依赖这一格。
+    """
+    try:
+        from .framework_accept import plan
+        step = plan(run, target=dict(
+            backend=options.get('backend'), host=options.get('host'),
+            user=options.get('user'), port=options.get('port'),
+            key_path=options.get('key_path'), work_dir=options.get('work_dir'),
+            timeout=options.get('timeout')))
+    except Exception:                                  # noqa: BLE001 — 见 docstring
+        return
+    if step:
+        result['next_action'] = step['action']
+        result['next_context'] = step
 
 
 def _require_full_l2(verification: dict, contract, verification_round: int) -> None:
@@ -969,16 +1137,24 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
             backend: str = 'ssh', host: Optional[str] = None, port: Optional[int] = None,
             user: Optional[str] = None, key_path: Optional[str] = None,
             work_dir: Optional[str] = None, timeout: int = 300,
-            ncu_path: Optional[str] = None) -> dict:
-    """Capture one on-demand NCU profile for an already-L2-passed candidate."""
+            ncu_path: Optional[str] = None, metric_group: str = 'basic', kind: str = 'ncu') -> dict:
+    """Capture one on-demand NCU or NSYS profile for an already-L2-passed candidate."""
     from .host_workflow import _verification_materials, prepared_task
     from ..execute.host_task_budget import HostTaskBudget, host_task_enabled
     from ..execute.profile_budget import ProfileBudget, ProfileBudgetError
     from ..execute.profiling import ncu_profile
-    from ..decide.bench_cases import case_spec
+    from ..decide.bench_cases import profile_case_spec, profile_input_matches
+    if not isinstance(metric_group, str) or metric_group not in ncu_profile.METRIC_GROUPS:
+        raise ToolError('profile_metric_group', 'Choose basic or extended metrics')
+    if os.environ.get('OPERATOR_AGENT_EXPERIMENT_NO_PROFILE') == '1':
+        raise ToolError('profile_disabled', 'Profiling disabled for this control arm')
+    timeline = kind == 'nsys'
+    if kind not in ('ncu', 'nsys') or (timeline and (ncu_path or metric_group != 'basic')):
+        raise ToolError('profile_kind', 'Choose ncu or nsys without NCU options')
+    metric_names = ncu_profile.METRIC_GROUPS[metric_group]
     if backend != 'ssh':
         raise ToolError('profile_backend',
-                        'operator_profile currently requires backend=ssh (real GPU NCU)')
+                        'operator_profile currently requires backend=ssh (real GPU)')
     if not isinstance(host, str) or not host.strip():
         raise ToolError('host_required',
                         'backend=ssh needs host (a ~/.ssh/config alias or hostname)')
@@ -991,19 +1167,21 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
         run, contract, backend, verification_round)
     _require_full_l2(verification, contract, verification_round)
     budget = HostTaskBudget(run, contract.hash).snapshot()
-    if budget['terminal']:
+    # `terminal_deferred` 也算终态：终评已经跑完，只是账本在等框架验收那一步。
+    # 对剖析来说两者是一回事 —— 不再有「还在开发中的候选」可剖。
+    if budget['terminal'] or budget.get('terminal_deferred'):
         raise ToolError('profile_task_terminal', 'the host task already reached a terminal phase')
     if budget['expired'] or budget['remaining_s'] < 1:
         raise ToolError('profile_deadline', 'the host task deadline leaves no room for a profile')
     if budget.get('unfinished'):
         raise ToolError('profile_task_busy',
                         'a verification is in flight on this task; wait for it to settle '
-                        'before starting an NCU replay')
+                        'before starting a profile')
     if type(case_index) is not int or not 0 <= case_index < len(contract.cases):
         raise ToolError('profile_case',
                         f'case_index must be in [0, {len(contract.cases) - 1}]')
     case = contract.cases[case_index]
-    spec = case_spec(case)
+    spec = profile_case_spec(case)
     logical_bytes = _profile_logical_bytes(case)
     l3 = [row for row in verification.get('verdicts') or []
           if isinstance(row, dict) and row.get('level') == 'L3']
@@ -1027,8 +1205,8 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
         raise ToolError(error.code, error.detail) from error
     if profiles['in_flight']:
         raise ToolError('profile_in_flight', 'another profile is still in flight')
-    if profiles['remaining'] <= 0:
-        raise ToolError('profile_budget', 'profile budget exhausted (2 per task)')
+    if profiles['nsys_remaining' if timeline else 'remaining'] <= 0:
+        raise ToolError('profile_budget', f'{kind} profile budget exhausted')
     if float(budget['remaining_s']) < 60:
         raise ToolError('profile_deadline',
                         'the remaining task wall clock is too short for a profile (minimum 60 s)')
@@ -1038,7 +1216,7 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
     owner_context = _tool_calls.profile_context(run)
     owner = owner_context.get('invocation_id') if isinstance(owner_context, dict) else None
     try:
-        reservation = ledger.reserve(timeout_s=wall_cap, owner_invocation_id=owner,
+        reservation = ledger.reserve(timeout_s=wall_cap, kind=kind, owner_invocation_id=owner,
                                      lease_host=host, lease_gpu_uuid=gpu_uuid)
     except ProfileBudgetError as error:
         raise ToolError(error.code, error.detail) from error
@@ -1075,50 +1253,95 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
         (backend_obj, resolution), backend_log = _quiet(
             _make_backend, backend, host=host, port=port, user=user,
             key_path=key_path, work_dir=work_dir, timeout=int(wall_cap))
-        if Cap.NCU_PROFILE not in backend_obj.capabilities:
-            raise failed('profile_backend', 'the selected backend has no NCU profile path')
+        if (Cap.NSYS_PROFILE if timeline else Cap.NCU_PROFILE) not in backend_obj.capabilities:
+            raise failed('profile_backend', 'the selected backend lacks this profiler')
         result = backend_obj.profile(source, spec, artifact_dir=profile_dir,
                                      timeout=int(wall_cap), ncu_path=ncu_path,
-                                     deadline=deadline)
+                                     deadline=deadline,
+                                     **({'kind': kind} if timeline else {}),
+                                     **({'metric_group': metric_group} if metric_group != 'basic' else {}))
         cleanup = result.get('cleanup')
         cleanup_s = result.get('cleanup_s')
         cleanup_grace_s = result.get('cleanup_grace_s')
         if not result.get('ok'):
+            if timeline:
+                raise failed(result.get('error') or 'nsys_capture', result.get('detail') or 'NSYS failed')
             log = ((profile_dir / 'ncu.log').read_text(encoding='utf-8', errors='replace')
                    if (profile_dir / 'ncu.log').is_file() else '')
+            raw = profile_dir / 'raw.csv'
+            if raw.is_file():
+                with raw.open(encoding='utf-8', errors='replace') as stream:
+                    log += stream.read(4096)
             if 'ERR_NVGPUCTRPERM' in log or 'permission' in log.lower():
                 raise failed('ncu_permission', 'NCU cannot read GPU performance counters under this identity')
+            if 'ERR_NVGPUCTR' in log or 'resource is unavailable' in log.lower():
+                raise failed('ncu_busy', 'GPU counters are busy')
+            if 'metric' in log.lower() and any(word in log.lower() for word in
+                                                ('unsupported', 'not found', 'unknown', 'unrecognized')):
+                raise failed('ncu_metric_unsupported', 'NCU does not support this metric group')
+            if 'no kernels were profiled' in log.lower():
+                raise failed('ncu_empty', 'No kernels in the capture range')
             if 'command not found' in log or 'No such file' in log:
                 raise failed('ncu_missing', result.get('detail') or 'ncu executable not found')
             raise failed(result.get('error') or 'profile_failed',
                          result.get('detail') or log[:400] or 'NCU run failed')
-        required_files = ('raw.csv', 'report.ncu-rep', 'reexport.csv', 'result.json', 'rc')
-        missing = [name for name in required_files if not (profile_dir / name).is_file()]
-        if missing:
-            raise failed('profile_report_missing',
-                         'missing NCU artifacts: ' + ', '.join(missing))
-        try:
-            launches = ncu_profile.parse_raw_csv((profile_dir / 'raw.csv').read_text(encoding='utf-8'))
-            reexport = ncu_profile.parse_raw_csv(
-                (profile_dir / 'reexport.csv').read_text(encoding='utf-8'))
-        except (OSError, UnicodeError, ValueError) as error:
-            raise failed('profile_report_unreadable', str(error))
-        summary = ncu_profile.summarize(launches, range_name='candidate',
-                                        logical_bytes=logical_bytes or None)
-        if summary['decoy_seen']:
-            raise failed('profile_decoy_captured',
-                         f'decoy kernels reached the range: {summary["decoy_kernels"]}')
-        if not summary['range_ok']:
-            raise failed('profile_range_mismatch',
-                         'some captured launches are outside the candidate NVTX range')
-        comparison = ncu_profile.compare(launches, reexport)
-        if not comparison['match']:
-            raise failed('profile_reexport_mismatch',
-                         '; '.join(comparison['reasons'][:4]) or 're-export differs')
+        if timeline:
+            import sqlite3
+            from ..execute.profiling.nsys_profile import analyze
+            try:
+                ranges = analyze(profile_dir / 'report.sqlite')
+            except (OSError, ValueError, sqlite3.Error, TypeError) as error:
+                raise failed('nsys_unreadable', str(error))
+            target = [r for r in ranges if r['range'] == 'candidate']
+            if len(target) != 1 or target[0]['attribution'] != 'matched':
+                raise failed('nsys_unattributed', 'Expected one attributed candidate range')
+            summary = dict(launches=ranges, totals=target[0], range_ok=True, decoy_seen=False)
+            comparison = dict(match=None, reasons=[])
+        else:
+            required_files = ('raw.csv', 'report.ncu-rep', 'reexport.csv', 'result.json', 'rc')
+            missing = [name for name in required_files if not (profile_dir / name).is_file()]
+            if missing:
+                raise failed('profile_report_missing',
+                             'missing NCU artifacts: ' + ', '.join(missing))
+            try:
+                launches = ncu_profile.parse_raw_csv(
+                    (profile_dir / 'raw.csv').read_text(encoding='utf-8'), metric_group=metric_group)
+                reexport = ncu_profile.parse_raw_csv(
+                    (profile_dir / 'reexport.csv').read_text(encoding='utf-8'), metric_group=metric_group)
+            except ncu_profile.NcuReportError as error:
+                raise failed('ncu_empty' if error.code in ('no_header', 'no_launches')
+                             else 'profile_report_unreadable', str(error))
+            except (OSError, UnicodeError, ValueError) as error:
+                raise failed('profile_report_unreadable', str(error))
+            summary = ncu_profile.summarize(launches, range_name='candidate',
+                                            logical_bytes=logical_bytes or None)
+            if summary['decoy_seen']:
+                raise failed('profile_decoy_captured',
+                             f'decoy kernels reached the range: {summary["decoy_kernels"]}')
+            if not summary['range_ok']:
+                raise failed('profile_range_mismatch',
+                             'some captured launches are outside the candidate NVTX range')
+            comparison = ncu_profile.compare(launches, reexport)
+            if not comparison['match']:
+                raise failed('profile_reexport_mismatch',
+                             '; '.join(comparison['reasons'][:4]) or 're-export differs')
         runner_path = profile_dir / 'result.json'
         runner = json.loads(runner_path.read_text(encoding='utf-8'))
         if runner.get('success') is not True:
             raise failed('profile_runner_failed', runner.get('error') or 'candidate did not run')
+        if not profile_input_matches(case, runner):
+            raise failed('profile_input_drift', 'Captured BF16 input or device readback differs from contract')
+        capture = result.get('capture_identity') or {}
+        if capture:
+            from ..execute.gpu_lease import full_uuid
+            if (not full_uuid(gpu_uuid) or full_uuid(gpu_uuid) != full_uuid(capture['uuid'])
+                    or full_uuid(gpu_uuid) != full_uuid(runner.get('gpu_uuid'))
+                    or capture['driver'] != runtime.get('driver')
+                    or any(runner.get(k) != runtime.get(k) for k in ('torch', 'triton'))):
+                raise failed('profile_target_drift', 'Capture and verification environments differ')
+        environment = dict(host=host, port=port or 22, uid=capture.get('uid'),
+                           driver=capture.get('driver'), cuda=runtime.get('cuda'),
+                           torch=runner.get('torch'), triton=runner.get('triton'))
         files = {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                  for path in sorted(profile_dir.iterdir()) if path.is_file()}
         receipt = dict(
@@ -1133,7 +1356,9 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
                       digest=spec.get('digest'), logical_bytes=logical_bytes),
             gpu=dict(index=gpu, uuid=gpu_uuid, name=gpu_name),
             ncu=dict(path=result.get('ncu'), version=result.get('ncu_version'),
-                     args=result.get('command'), metrics=list(ncu_profile.METRICS),
+                     args=result.get('command'), metrics=list(metric_names),
+                     metric_group=metric_group, units='bytes-ns-sectors-pct-v1',
+                     environment=environment,
                      replay='kernel', cache_control='none', clock_control='none',
                      nvtx_range='candidate'),
             cache_conditions=cache,
@@ -1144,6 +1369,12 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
                         decoy=runner.get('decoy'), checksum=runner.get('checksum')),
             wall_s=time.time() - started, cleanup=cleanup, cleanup_s=cleanup_s,
             cleanup_grace_s=cleanup_grace_s, profile_id=profile_id, hashes=files)
+        if timeline:
+            receipt.update(schema='operator-nsys-v1', kind=kind,
+                           nsys=dict(version=result['version'], command=result['command'],
+                                     environment=environment))
+            for key in ('ncu', 'cache_conditions', 'reexport', 'decoy_seen'):
+                receipt.pop(key)
         receipt_path = profile_dir / 'receipt.json'
         write_once_artifact(receipt_path, json.dumps(receipt, ensure_ascii=False,
                                                      sort_keys=True).encode('utf-8'))
@@ -1161,6 +1392,11 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
                       wall_s=time.time() - started, cleanup=cleanup, cleanup_s=cleanup_s,
                       cleanup_grace_s=cleanup_grace_s)
         settled = True
+        if timeline:
+            return dict(receipt, ok=True, workflow='host', receipt=str(receipt_path),
+                        evidence=str(complete_path), hashes=members, profiles=ledger.snapshot(),
+                        host_task=HostTaskBudget(run, contract.hash).snapshot(),
+                        backend_resolution=resolution, model_calls=0, context_owner='host')
         return dict(ok=True, workflow='host', run_dir=str(run),
                     contract_hash=contract.hash, verification_round=verification_round,
                     source_hash=code_hash(source), profile_id=profile_id,
@@ -1226,62 +1462,418 @@ def _environment_of(backend_obj) -> dict:
         hw_info, getattr(backend_obj, 'fingerprint_label', ''))
 
 
+def _replay_failure_knowledge(evidence, full: dict, source_hash: str) -> dict:
+    """回放路径的失败知识: 原判定已经记过的那几条 + 此刻的近失清单。
+
+    **不重复写库**: 回放没有产生新的失败, 再写一次只是把同一条更新一遍。
+
+    ⚠️ **它坏了也不能拦住回执落盘** (评审 P1): 这一段是**附加诊断**, 不是回执的前提。
+    它读的是**磁盘上别的轮次**的回执 —— 一份无关的、更早的坏回执 (合法 JSON 但不是
+    对象, 比如 `null`) 就足以让整段炸掉, 而炸掉的后果是**这一轮的回执也没写出来**
+    (实测: 命中缓存的那一轮, result.json 与 complete.json 都没落盘)。
+
+    所以: 出错就降级成一条 `error` 说明, 回执照常落盘 (判决与回执才是主流程)。
+    """
+    original = full.get("failure_knowledge") or {}
+    try:
+        near_miss = verdict_cache.failed_sources(evidence.run).get(source_hash)
+    except Exception as exc:                            # noqa: BLE001 — 附加诊断不该拖垮主流程
+        return dict(recorded=list(original.get("recorded") or []),
+                    near_miss={},
+                    known=list(original.get("known") or []),
+                    error='%s: %s' % (type(exc).__name__, exc))
+    return dict(recorded=list(original.get("recorded") or []),
+                near_miss=near_miss or {},
+                known=list(original.get("known") or []))
+
+
 def _replay_cached(evidence, cached, *, source, contract, backend, resolution,
                    origin, level, environment, backend_log) -> dict:
     """命中缓存：新证据目录 + 原判定逐字回放，标清来源；不执行候选。
 
     预算门要求每次派发独立证据，所以回放也占一个完整证据目录；`cache_hit` 与
     `cached_from` 让审计能走回原始执行。预算照扣（单位是派发，不是 GPU 秒）。
+
+    ⚠️ **先组装, 后落盘** (评审 P1): 组装这一步只读那份命中回执的内容 (裁
+    `message`、裁 `metrics`、拼 payload) —— 它要是结构不对, 这里就会抛。而**落盘是
+    write-once 的**: `report.md` 写出去就收不回来 ⇒ 炸在半路的话, 这一轮既没有回执、
+    也不能重新验证 (同一份 `report.md` 写第二次会撞上 write-once)。所以组装不出来
+    ⇒ 返回 None ⇒ **当作没有缓存命中, 让本轮重新验证**。
     """
     full = cached["payload"]
-    evidence.binding["cached_from"] = dict(
-        round=cached["round"], evidence=cached["evidence"],
-        source_hash=full.get("source_hash"), created_at=full.get("created_at"))
-    verdicts = full.get("verdicts") or []
-    compact = [{"level": v.get("level"), "passed": v.get("passed"),
-                "message": (v.get("message") or "")[:600],
-                "metrics": _selected_metrics(v.get("metrics") or {})} for v in verdicts]
-    # 报告不照抄：归因是**本次提交**的声明，旧报告里的来源/轮次/生成时间属于另一轮。
-    report_path = evidence.write_text("report.md", (
-        "# 判定回放（cache hit）\n\n"
-        f"- 候选来源: `{origin}` (调用方**声明**的归因, 不进判据)\n"
-        f"- 本轮未执行候选；判定逐字回放自 verify-{cached['round']}\n"
-        f"- 原始证据: {cached['evidence']}\n"
-        f"- 原始报告: {full.get('report') or '(无)'}\n"
-        f"- 契约哈希: `{contract.hash}`\n"
-        f"- 源码哈希: `{source['source_hash']}`\n"
-        f"- 判定: {json.dumps(full.get('levels'), ensure_ascii=False)}\n"))
-    log = backend_log + f"[cache] 命中 verify-{cached['round']} 的判定，未执行候选\n"
+    cached_from = dict(round=cached["round"], evidence=cached["evidence"],
+                       source_hash=full.get("source_hash"),
+                       created_at=full.get("created_at"))
+    try:
+        verdicts = full.get("verdicts") or []
+        compact = [{"level": v.get("level"), "passed": v.get("passed"),
+                    "message": (v.get("message") or "")[:600],
+                    "metrics": _selected_metrics(v.get("metrics") or {})} for v in verdicts]
+        # 报告不照抄：归因是**本次提交**的声明，旧报告里的来源/轮次/生成时间属于另一轮。
+        report_text = (
+            "# 判定回放（cache hit）\n\n"
+            f"- 候选来源: `{origin}` (调用方**声明**的归因, 不进判据)\n"
+            f"- 本轮未执行候选；判定逐字回放自 verify-{cached['round']}\n"
+            f"- 原始证据: {cached['evidence']}\n"
+            f"- 原始报告: {full.get('report') or '(无)'}\n"
+            f"- 契约哈希: `{contract.hash}`\n"
+            f"- 源码哈希: `{source['source_hash']}`\n"
+            f"- 判定: {json.dumps(full.get('levels'), ensure_ascii=False)}\n")
+        log = backend_log + f"[cache] 命中 verify-{cached['round']} 的判定，未执行候选\n"
+        payload = {
+            "ok": True,
+            **tool_context(backend),
+            "run_id": evidence.run.name,
+            "round": evidence.index,
+            "contract_hash": contract.hash,
+            "backend": backend,
+            "backend_resolution": resolution,
+            "stop_after": level.value if level else None,
+            "candidate_origin": origin,
+            "levels": full.get("levels"),
+            "passed": full.get("passed"),
+            "verdicts": compact,
+            "route": full.get("route"),
+            "eligibility": full.get("eligibility"),
+            "validity": full.get("validity"),
+            "conflict": full.get("conflict"),
+            "log": str(evidence.run / f"verify-{evidence.index}.log"),
+            "evidence": str(evidence.path / "result.json"),
+            **source,
+            "environment": environment,
+            "notes": [],
+            "cache_hit": True,
+            "cached_from": cached_from,
+            # 回放也要说得出「这份源码已经判死过」: 命中缓存的那一次本身就是一份失败,
+            # 宿主看不到这条就会以为「再验一遍也许能过」—— 而结论不会变。
+            "failure_knowledge": _replay_failure_knowledge(evidence, full, source["source_hash"]),
+        }
+    except Exception as error:            # noqa: BLE001 — 组装不出来 ⇒ 当作没有命中
+        # 说得出它坏在哪 (写进绑定 ⇒ 落进回执): 「静默地不缓存」与「查过了没缓存」
+        # 长得一样, 而后者会让宿主以为「这份判定复现不了」。
+        evidence.binding["cache_replay_error"] = "%s: %s" % (type(error).__name__, error)
+        return None
+    # ── 落盘从这里开始 (write-once: 过了这一段就不许再退回「重新验证」) ──
+    evidence.binding["cached_from"] = cached_from
+    report_path = evidence.write_text("report.md", report_text)
+    payload["report"] = report_path
     evidence.write_text("execution.log", log)
-    payload = {
-        "ok": True,
-        **tool_context(backend),
-        "run_id": evidence.run.name,
-        "round": evidence.index,
-        "contract_hash": contract.hash,
-        "backend": backend,
-        "backend_resolution": resolution,
-        "stop_after": level.value if level else None,
-        "candidate_origin": origin,
-        "levels": full.get("levels"),
-        "passed": full.get("passed"),
-        "verdicts": compact,
-        "route": full.get("route"),
-        "eligibility": full.get("eligibility"),
-        "validity": full.get("validity"),
-        "conflict": full.get("conflict"),
-        "report": report_path,
-        "log": str(evidence.run / f"verify-{evidence.index}.log"),
-        "evidence": str(evidence.path / "result.json"),
-        **source,
-        "environment": environment,
-        "notes": [],
-        "cache_hit": True,
-        "cached_from": evidence.binding["cached_from"],
-    }
     evidence.finish({**payload, "verdicts": verdicts},
                     legacy_payload=payload, legacy_log=log)
     return payload
+
+
+def _bind_prepared_tolerance(task, contract, recorded_payload):
+    frozen = (recorded_payload.get("contract") or {}).get("tolerance")
+    if frozen is None:
+        # 老载荷缺少容差时，运行时判定和证据都按未冻结处理。
+        return replace(contract, tolerance=None), None
+
+    current = contract.tolerance
+    if isinstance(frozen, dict) and current is not None:
+        differing = sorted(key for key in frozen.keys() | current.keys()
+                           if type(frozen.get(key)) not in (int, float)
+                           or frozen[key] != current.get(key))
+        if not differing:
+            task.constraints.bind_frozen_tolerance(frozen)
+            return replace(contract, tolerance=frozen), None
+        frozen = {key: frozen.get(key) for key in differing}
+        current = {key: current.get(key) for key in differing}
+    return contract, {
+        "ok": False, "error": "judge_tolerance_drift",
+        "detail": "prepare 时记录的容差与当前判据不一致，拒绝验证",
+        "frozen": frozen, "current": current,
+    }
+
+
+def _case_shapes(contract) -> tuple:
+    """主用例的输入形状与 dtype ({名字: 形状} / {名字: dtype})。
+
+    它是「这次读数发生在哪个形状上」的身份 —— 曲线按形状索引时靠它把两次读数认成
+    「同一个形状」。契约没声明具体输入 ⇒ 取不到 ⇒ 空 dict (不猜)。
+    """
+    shapes, dtypes = {}, {}
+    for case in (getattr(contract, "cases", None) or ()):
+        for tensor in (getattr(case, "tensors", None) or ()):
+            name = getattr(tensor, "name", "")
+            if not name:
+                continue
+            shapes[name] = [int(d) for d in (getattr(tensor, "shape", None) or ())]
+            dtypes[name] = str(getattr(tensor, "dtype", "") or "")
+        break
+    return shapes, dtypes
+
+
+def _case_rooflines_of(l3_metrics: dict, primary_axes) -> dict:
+    """这一轮里**每个形状**各一条的轴与读数 (逐 case 账本 ⇒ 曲线按形状索引)。
+
+    为什么**不**拆成多条轮次: 轮次表 (`core/report._rounds`) 与跨轮的尺子一致性
+    (`decide/measurement.cross_round_ruler`) 都按**轮**算分母, 多塞几条会改它们的
+    分母 —— 那是判据, 不是这一片的读者。所以逐形状的读数挂在**同一轮**的另一格里。
+
+    为什么**去重主 case**: 账本里主 case 那一行是主读数的**副本**, 连它一起收就是
+    同一次测量数两遍。而「样本够不够」正是那道门 (`core/achievable.MIN_SAMPLES_FOR_PCT`),
+    重复计数会把门提前打开 —— 那是判据被绕过, 不是曲线变厚。
+
+    去重按**读数**判 (轴相同且 gflops 相同 = 同一次测量), 不按 case 键判: 两个不同
+    的形状完全可能给出一样的轴与速率, 那是**两次**测量, 该收两次。
+    """
+    cases = (l3_metrics or {}).get("cases") or {}
+    if not isinstance(cases, dict):
+        return {}
+    primary_gflops = (l3_metrics or {}).get("gflops")
+    out = {}
+    for case_key, row in cases.items():
+        if not isinstance(row, dict):
+            continue
+        axes = row.get("roofline_analysis")
+        if not isinstance(axes, dict) or not axes:
+            continue
+        gflops = row.get("gflops")
+        if primary_axes is not None and axes == primary_axes and gflops == primary_gflops:
+            continue                       # 主 case 的副本: 同一次测量, 不收第二遍
+        out[str(case_key)] = {"roofline": dict(axes), "gflops": gflops,
+                              "measurement_validity": row.get("measurement_validity")}
+    return out
+
+
+def _hardware_constraints(task) -> dict:
+    """目标硬件的结构约束清单 (**同一个生产者**, 生成侧与回执侧共用)。
+
+    为什么回执也要带它: 产物里若只有源码与判决, 事后的人说不清「这个核当时是在
+    什么约束下写的」—— 而约束变了 (换了卡 / 改了档) 时, 同一个核的处境就变了。
+    生产者在 `generate/structural_constraints` (那里才有 smem 上界的同一个口径);
+    这里只引用, 不复制第二份实现。
+    """
+    from ..generate.structural_constraints import structural_constraints
+    return structural_constraints(getattr(task, "target", None))
+
+
+def _backend_kind(backend_obj, requested: str) -> str:
+    """这一轮**实际**用的后端身份 (kind): `'fake'` / `'mock'` / `'local'` / `'ssh'`。
+
+    为什么不能拿 `label` 当身份: label 是**给人看的实例描述**
+    (`SSHExecutor@host (cuda 12.1)` / `LocalExecutor (CPU)` / `NoisyBackend`), 而读侧
+    (生成上下文) 手里只有**请求的后端** (`'ssh'`)。两者逐字不等 ⇒ 资产面按 backend
+    过滤会**永远匹配不上**, 于是隔离「看起来生效了」(其实一条都没发出去); 反过来,
+    哪天 label 恰好撞上, mock 与真机就串了 —— 评审 P2 说的正是这件事。
+
+    ⚠️ `resolution.resolved` 里装的是 **label** (不是种类!) —— `Resolution` 那两个字段
+    的分工是: `requested` = 解析出来的**mode**, `resolved` = 解析到的**显示名**。拿
+    `resolved` 当种类会得到一个永远不匹配的串, 于是过滤静默失效。
+
+    所以身份取 **mode** (`RemoteExecutor.resolution.requested`: 'local' / 'ssh' /
+    'auto'); 认不出 (mock / fake 没有解析记录) ⇒ 退回**请求**的那个 ——
+    `make_backend` 是 name→后端 的一一映射, 两者本来就一致。
+
+    ⚠️ 降级 (`auto` → 本机 CPU) 按**实际跑的**记 `'local'`: 那次读数是本机 CPU 的
+    读数, 把它算进真机的语料就是拿控制机的数冒充现场。
+    """
+    resolved = getattr(backend_obj, "resolution", None)
+    mode = str(getattr(resolved, "requested", "") or "")
+    degraded = bool(getattr(resolved, "degraded", False))
+    if mode in ("fake", "mock", "local", "ssh"):
+        return mode
+    if mode == "auto" and degraded:
+        return "local"
+    name = str(requested or "")
+    return name if name in ("fake", "mock", "local", "ssh") else ""
+
+
+def _failure_knowledge(run: Path, task, contract, results, route, source_hash: str,
+                       source: str = "", backend: str = "") -> dict:
+    """失败知识: 这一次失败被记成了什么, 以及此前已知的同类失败。
+
+    三块, 各有各的来源与门 —— 混在一起就成了「一句说不清的话」:
+
+    * `recorded` —— 这一次写进负样本库的那几条 (性质 / 签名 / 形状)。**写者**:
+      负样本库一直有落盘、有复发门、有检索面, 却没有任何东西往里写 (旧内层循环
+      退役时那个写者跟着没了) —— 于是「同类失败在几个任务上出现过」永远数不到 3,
+      复发门永远不开, 负样本库恒为空。
+    * `near_miss` —— **这份源码**在本次运行里已经决定性失败过的那一次。外部一手
+      (arXiv:2608.02712) 把「编过了但算错了」叫 near-miss, 而那一篇的核心结论是
+      「**修**它, 别**重生成**它」。它是**事实** (不是教训), 所以不受复发门约束。
+    * `known` —— 负样本库里这个算子**已经知道的**失败 (**不含本轮刚写的那几条**,
+      它们已经在 `recorded` 里)。从**磁盘重放**回来的记录过两道门
+      (`FailureDatabase.usable`: 跨任务复发门 + 可复用门), 所以数值容差类的近失
+      不会从这里进来 —— 让语料去教模型放宽数值门是在给 reward hacking 建库。
+      **本进程内新写的记录不过门** (那是本轮自己刚发生的事, 不是「历史教训」)。
+
+    设施类与静默类失败**不记**: 那不是候选的错, 记下来会变成「上次这个算子失败过」
+    的假先验。
+
+    ⚠️ **它坏了也不能拦住回执落盘** (评审 P1): 失败知识是**附加诊断**, 不是回执的
+    前提。语料坏了 (一行 `null` 就能让重放炸掉) 也不能让一次验证白跑 —— 那等于把
+    一次成功的验证变成「什么都没有」。所以这里把错误**说清楚**并返回, 验证照常落盘。
+    """
+    from ..core.kernel_db import (case_identity as kdb_case_identity, failure_db,
+                                  failure_outcome_of, failure_state_of,
+                                  record_verification_failure)
+    from ..core.run_contract import semantics_id as _contract_semantics_id
+    from ..core.run_contract import stable_task_id as _run_stable_task_id
+    try:
+        db = failure_db()
+    except Exception as exc:                            # noqa: BLE001 — 语料读不出来 ≠ 回执落不了盘
+        return dict(recorded=[], near_miss={}, known=[], by_state={},
+                    error='%s: %s' % (type(exc).__name__, exc))
+    kind = getattr(route, "kind", "") or ""
+    outcome = failure_outcome_of(kind)
+    # 契约冻结后只剩 kernel_type (目标硬件与 DSL 留在任务上) —— 负样本是按
+    # (算子, 硬件, DSL) 检索的, 所以三样都要。
+    kernel_type = (getattr(contract, "kernel_type", "")
+                   or getattr(getattr(task, "source", None), "kernel_type", "") or "")
+    hardware = getattr(getattr(task, "target", None), "hardware", "") or ""
+    dsl = getattr(getattr(task, "target", None), "dsl", "") or ""
+    # **稳定**任务 ID (prepare 定的那个): 每次 verify 都重建 TaskSchema, 它的 id 是
+    # 现生成的 ⇒ 同一任务里连烧三轮会被记成三个任务, 复发门当场烧穿 (评审 P2)。
+    # 认不出 (run.json 与任务账本都没有) ⇒ **空串** = 身份未知 ⇒ 该记录不参与跨任务
+    # 复发计数 (见 `FailureDatabase.recurrence`)。
+    task_id = _run_stable_task_id(run)
+    precision = str(getattr(getattr(getattr(task, "constraints", None), "precision", None),
+                            "value", "") or "")
+    semantics_id = _contract_semantics_id(contract)
+    recorded = []
+    identities_total = 0       # 这一轮**见到**的失败身份数 (去重后)
+    identities_written = 0     # 实际写进库里的那些
+    if outcome:
+        # **先收集, 再统一排序与截断** —— 截断的顺序很重要 (见下面那条纪律)。
+        candidates = []
+        for r in results:
+            if getattr(r, "passed", True):
+                continue
+            text = (getattr(r, "error_log", "") or getattr(r, "message", "") or "")
+            # 形状归因: 用**失败的那几组**的 case 身份 (verifier 把它写进了结果的
+            # metrics 的 `failed_cases`); 判不出来 ⇒ **未知** (空串), 不拿首个用例顶 ——
+            # 多形状任务里 32×32 通过、64×64 失败时, 记成 32×32 就是把这份失败
+            # 发给了另一个形状的任务 (评审 P2)。编译失败与形状无关 ⇒ 也是未知。
+            #
+            # ⚠️ **一份失败可能有几处身份**: 主输入过了、套件里的边界形状没过 ⇒ 失败在
+            # 套件的那一条 (评审 P2)。只记第一处的话, 剩下的那处就永远取不到。
+            #
+            # ⚠️ **去重的键是 (形状, 用例身份), 不是形状** (评审 P2): 同一形状下有
+            # 多份套件用例 (contiguous 与 strided 各一份), 核可能只在其中一份上挂 ——
+            # 只按形状去重会把「在 strided 上挂过」与「在 contiguous 上挂过」并成一条,
+            # 而**丢掉 case_id 与 layout** ⇒ 读侧分不出哪一份是当前故障的同类起点,
+            # 只能按形状混排 (评审实测: 与当前故障同一 strided 用例的那份被挤到后面,
+            # 给出去的是两份在 contiguous 用例上死过的源码)。
+            metrics = getattr(r, "metrics", None) or {}
+            identities = metrics.get("failed_cases")
+            usable = ([i for i in identities if isinstance(i, dict)]
+                      if isinstance(identities, list) else [])
+            if not usable:
+                # 清单**在但全是坏条目** ⇒ 退回便捷写法那一格, 而不是「什么都不记」:
+                # 静默不记 = 这条失败从语料里消失 = 少一条负样本 (缺证据 ≠ 0, 但
+                # 「有一条便捷身份」是证据, 不用白白丢掉)。
+                usable = [dict(shape_key=str(metrics.get("failed_case_key") or ""))]
+            seen_keys = set()
+            for identity in usable:
+                failed_shape = str(identity.get("shape_key") or "")
+                # **用例身份** (case_id + layout): 形状逐字相同但布局不同的两份套件
+                # 用例要分开记 (见上面的警告)。生产者是 `core.kernel_db.case_identity`
+                # —— 一个事实一处生产。
+                identity_key = kdb_case_identity(identity.get("case_id"),
+                                                 identity.get("layout"))
+                dedup_key = (failed_shape, identity_key)
+                if dedup_key in seen_keys:
+                    continue
+                seen_keys.add(dedup_key)
+                candidates.append((failed_shape, identity_key,
+                                   getattr(getattr(r, "level", None), "value", "") or "",
+                                   text, kind))
+        identities_total = len(candidates)
+        # ⚠️ **截断先保形状覆盖** (评审外的自查): 顺序截断会把「某个形状**唯一**的
+        # 那一处」切掉 ⇒ 那份形状在语料里就一条都不剩 ⇒ 形状级的检索也断了。而
+        # 「每个形状至少留一处」正是切片前那版（「按形状记一条」）的保证 ⇒ 顺序覆盖
+        # 不得比它差。所以: 每个形状的第一处先留, 剩下的名额再按顺序补。
+        picked = []
+        seen_shapes = set()
+        for index, item in enumerate(candidates):
+            if item[0] not in seen_shapes:
+                seen_shapes.add(item[0])
+                picked.append(index)
+        chosen = set(picked)
+        for index in range(len(candidates)):
+            if len(picked) >= MAX_FAILURE_IDENTITIES_PER_ROUND:
+                break
+            if index not in chosen:
+                chosen.add(index)
+                picked.append(index)
+        for index in picked[:MAX_FAILURE_IDENTITIES_PER_ROUND]:
+            failed_shape, identity_key, level, text, route_kind = candidates[index]
+            rec = record_verification_failure(
+                db, task_id=task_id, kernel_type=kernel_type, hardware=hardware,
+                dsl=dsl, level=level,
+                error_text=text, route_kind=route_kind, shape_key=failed_shape,
+                source=source, source_hash=source_hash,
+                backend=backend, precision=precision, semantics_id=semantics_id,
+                case_identity=identity_key)
+            if rec is not None:
+                identities_written += 1
+                recorded.append(dict(outcome=rec.outcome, signature=rec.signature,
+                                     level=rec.level, shape_key=rec.shape_key,
+                                     case_identity=rec.case_identity,
+                                     failure_id=rec.failure_id))
+    near_miss = verdict_cache.failed_sources(run).get(source_hash)
+    mine = {row["failure_id"] for row in recorded}
+    known = []
+    for rec in db.search_by_context(kernel_type=kernel_type, dsl=dsl,
+                                    hardware=hardware, limit=3):
+        if rec.failure_id in mine:
+            continue          # 本轮刚记的那几条已经在 `recorded` 里, 不重复报
+        known.append(dict(outcome=rec.outcome, signature=rec.signature, level=rec.level,
+                          shape_key=rec.shape_key, root_cause=rec.root_cause,
+                          lessons=list(rec.lessons)[:3]))
+    # 按**状态**分组: 宿主下一轮要什么知识, 取决于「刚发生什么」——
+    # 编译失败要的是写法规则, 数值失败要的是边界与误差形态, 跑慢要的是轴与余量。
+    # 分组只是**把已有的条目按性质摆好**, 不新增判断。
+    #
+    # 分组键是**失败状态** (`failure_route.Route.kind` 那一档: compile / numeric /
+    # performance), 不是失败性质 —— 因为宿主拿到回执里的 `route.kind` 就能直接
+    # 当键取用, 也正好是技能装配 (`generate/prompt_manager._SKILL_SECTION_STATES`)
+    # 认的那个词: 两个机制这样才接得上。归不出来的归到 `unclassified` (不是 route
+    # kind 里的任何一档, 所以不会与某个状态撞名)。
+    by_state = {}
+    for row in list(known) + list(recorded):
+        state = failure_state_of(row.get("outcome") or "") or FAILURE_STATE_UNCLASSIFIED
+        by_state.setdefault(state, []).append(row)
+    return dict(recorded=recorded, near_miss=near_miss or {}, known=known,
+                by_state=by_state,
+                identities_total=identities_total,
+                # **没写下的那几处也要说得出** (缺证据 ≠ 0): 「记了 16 处」与「只有 16
+                # 处」是两件事 —— 前者还剩几处没记, 不说出来的话宿主会以为全记下了。
+                identities_dropped=identities_total - identities_written,
+                **_corpus_note(db))
+
+
+def _corpus_note(db) -> dict:
+    """语料本身的状态: **坏行被跳过了几行**。
+
+    为什么: 语料坏了不该拖垮回执 (评审 P1), 但「跳过了 3 行」与「语料本来就是空的」
+    也不该长得一样 —— 前者是**这次没读全**, 后者是**本来就没有**。不说出来的
+    后果是: 宿主以为「没有同类失败」, 于是重新生成一份 (而语料里其实有)。
+    """
+    skipped = int(getattr(db, "disk_skipped_lines", 0) or 0)
+    return {"corpus_skipped_lines": skipped} if skipped else {}
+
+
+def _failure_knowledge_safe(*args, **kwargs) -> dict:
+    """失败知识的**兜底**: 它坏了也不能拦住验证回执落盘 (评审 P1)。
+
+    为什么要有这一层: 失败知识读的是**磁盘上的语料**, 而语料可能坏 (一行 `null`
+    就够 —— 重放时 `ev.get("event")` 直接 AttributeError)。它在**验证执行完成之后、
+    `evidence.finish` 之前**被调用, 于是它一炸, 结果是 result.json 与
+    complete.json **都没写出来**: 一次跑完的验证白跑了, 而连回执都没有 —— 那是最贵
+    的那种丢失 (实测: 语料里只有一行 `null` 时, **正确**候选也抛异常, 产物为空)。
+
+    所以: 失败知识是**附加诊断**, 它的异常降级成「一条说明 + 空的失败知识」,
+    判决与回执照常落盘。
+    """
+    try:
+        return _failure_knowledge(*args, **kwargs)
+    except Exception as exc:                            # noqa: BLE001 — 附加诊断不该拖垮主流程
+        return dict(recorded=[], near_miss={}, known=[], by_state={},
+                    identities_total=0, identities_dropped=0,
+                    error='%s: %s' % (type(exc).__name__, exc))
 
 
 def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
@@ -1307,7 +1899,8 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
         raise ToolError("run_not_prepared", f"{decl_path} 不存在；先 prepare")
 
     declaration = json.loads(decl_path.read_text(encoding="utf-8"))
-    recorded = json.loads((run / "contract.json").read_text(encoding="utf-8"))["hash"]
+    recorded_payload = json.loads((run / "contract.json").read_text(encoding="utf-8"))
+    recorded = recorded_payload["hash"]
     task = build_task(declaration)
     try:
         contract = freeze_from_task(task)
@@ -1323,15 +1916,10 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
             **tool_context(backend),
         }
 
-    from ..execute.s5_verify_client import enabled, delegated_verify
-    if enabled():
-        try:
-            return delegated_verify(run_dir, code, recorded_hash=recorded,
-                stop_after=stop_after, backend=backend, host=host, port=port, user=user,
-                key_path=key_path, work_dir=work_dir, persistent=persistent,
-                target_gflops=target_gflops)
-        except (OSError, ValueError) as exc:
-            raise ToolError('s5_development_refused', str(exc)) from exc
+    contract, drift = _bind_prepared_tolerance(task, contract, recorded_payload)
+    if drift is not None:
+        return {**drift, **tool_context(backend)}
+
     level = _level_of(stop_after)
     with RoundEvidence(run, "verify", declaration, contract, tool_version=TOOL_VERSION,
                        stop_after=level.value if level else None, now=now) as evidence:
@@ -1349,6 +1937,8 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
                                                         persistent=persistent)
         environment = _environment_of(backend_obj)
         evidence.binding["environment"] = environment
+        if backend == 'ssh' and (target := _pinned_target(host, port, user)):
+            evidence.binding['pinned_target'] = target
         lease_path = run/'gpu-lease.json'
         if lease_path.is_file() and backend_obj.selected_gpu_uuid:
             from ..execute.gpu_lease import GpuLeaseBusy, upgrade as upgrade_lease
@@ -1358,15 +1948,30 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
             except GpuLeaseBusy as error:
                 raise ToolError('host_gpu_busy', str(error)) from error
         if verification_purpose == 'explore' and level is not None and level.value in ('L1', 'L2'):
-            cached = verdict_cache.lookup(
-                run, contract_hash=contract.hash, source_hash=source["source_hash"],
-                stop_after=level.value, environment=environment,
-                implementation=evidence.implementation)
+            try:
+                cached = verdict_cache.lookup(
+                    run, contract_hash=contract.hash, source_hash=source["source_hash"],
+                    stop_after=level.value, environment=environment,
+                    implementation=evidence.implementation,
+                    pinned_target=evidence.binding.get("pinned_target"))
+            except Exception as error:                # noqa: BLE001 — 缓存层不许拖垮验证层
+                # **坏回执不许挡掉落盘** (评审 P1 那一类): 查找缓存时读到的是**别的轮次**
+                # 的回执, 它坏成什么形状都不该让**这一轮**没有回执 —— 一次跑完的验证
+                # 白跑, 连回执都没有, 是最贵的那种丢失。
+                # 查不到就当**没有缓存** (重新验一遍), 并把这件事**说进日志**。
+                cached = None
+                backend_log += ("[cache] 跳过缓存查找 (%s: %s); 本轮重新执行\n"
+                                % (type(error).__name__, error))
             if cached is not None:
-                return _replay_cached(evidence, cached, source=source, contract=contract,
-                                      backend=backend, resolution=resolution, origin=origin,
-                                      level=level, environment=environment,
-                                      backend_log=backend_log)
+                replayed = _replay_cached(evidence, cached, source=source, contract=contract,
+                                          backend=backend, resolution=resolution, origin=origin,
+                                          level=level, environment=environment,
+                                          backend_log=backend_log)
+                if replayed is not None:
+                    return replayed
+                # **命中项组装不出来** ⇒ 当作**没有缓存命中** (见 `_replay_cached`):
+                # 落盘是 write-once 的, 半份回放既没有回执也不能重来 ⇒ 这一轮重新验证。
+                backend_log += "[cache] 命中项组装不出来; 本轮重新执行\n"
         verifier = Verifier(backend_obj)
         install_level_recorder(verifier, evidence.path)
         results, verify_log = _quiet(verifier.verify, code, task, inputs, None,
@@ -1382,23 +1987,52 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
         evidence.write_text("execution.log", log)
 
         l3 = next((r for r in results if r.level is VerificationLevel.L3_PERFORMANCE), None)
+        # 这一轮的**分母原料**: 算术强度与两侧达成率必须**穿过落盘边界** ——
+        # 否则「这台卡按形状索引的可达曲线」没有新数据 (doc 42/51 那条曲线自旧内层
+        # 循环退役后就只剩历史产物里那批, 再没有新点进来)。
+        l3_metrics = dict(getattr(l3, "metrics", None) or {})
+        round_record = {
+            "round": index,
+            "action": "verify",
+            "candidate_origin": origin,
+            "levels_passed": {r.level.value: r.passed for r in results},
+            "speedup": l3_metrics.get("speedup_vs_baseline"),
+            "gflops": l3_metrics.get("gflops"),
+            "stop_after": level.value if level else None,
+            "kernel_type": getattr(getattr(task, "source", None), "kernel_type", "") or "",
+        }
+        # **缺键 ≠ 空块**: 这一轮没走到 L3 就没有轴 —— 写成空块等于把「没测过」说成
+        # 「测了, 值是空」(doc 47 / doc 49 §7.9 同一条纪律)。
+        _axes = l3_metrics.get("roofline_analysis")
+        if isinstance(_axes, dict) and _axes:
+            # 整块复制, **不挑键**: doc 48 那次给落盘键做白名单 (只挑 7 个), 于是算好
+            # 的轴在落盘前被丢掉, 那批真机数据的重复基率永久没了、只能重跑。白名单的
+            # 问题不是漏了哪几个键, 而是「每加一个键都要记得来这里加一次, 而忘记的
+            # 代价是静默的」。
+            round_record["roofline"] = dict(_axes)
+        _validity = l3_metrics.get("measurement_validity")
+        if _validity:
+            # 档位是**读数的有效性**: 没有它, 聚合器分不出「这个点有资格定义天花板」
+            # 与「这个点是派发开销」(只有 valid 档有资格, doc 50 §7.4)。
+            round_record["measurement_validity"] = _validity
+        _shapes, _dtypes = _case_shapes(contract)
+        if _shapes:
+            round_record["input_shapes"] = _shapes
+            round_record["input_dtypes"] = _dtypes
+        # 逐 case 的读数: 同一轮里**每个形状**各有一条 ⇒ 曲线才真的是「按形状」的
+        # (只收主 case 的话, 曲线只长一个形状, 而「按 shape 索引」正是 doc 42 那条
+        # 曲线当年长不出来的原因)。
+        _case_rooflines = _case_rooflines_of(l3_metrics, round_record.get("roofline"))
+        if _case_rooflines:
+            round_record["case_rooflines"] = _case_rooflines
         artifact = KernelArtifact(
             kernel_id=f"{run.name}-v{index}",
             task_id=getattr(task, "task_id", ""),
             code=code,
             language="triton" if "import triton" in code else "python",
             verification_results=list(results),
-            benchmark_data=dict(getattr(l3, "metrics", None) or {}) if l3 else {},
-            iteration_history=[{
-                "round": index,
-                "action": "verify",
-                "candidate_origin": origin,
-                "levels_passed": {r.level.value: r.passed for r in results},
-                "speedup": (getattr(l3, "metrics", None) or {}).get("speedup_vs_baseline")
-                if l3 else None,
-                "gflops": (getattr(l3, "metrics", None) or {}).get("gflops") if l3 else None,
-                "stop_after": level.value if level else None,
-            }],
+            benchmark_data=l3_metrics,
+            iteration_history=[round_record],
         )
         report_path = evidence.write_text("report.md", build_report(artifact=artifact, task=task))
 
@@ -1428,184 +2062,29 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
             **source,
             "environment": environment,
             "notes": _judgement_notes(contract, getattr(l3, "metrics", None) or {}) if l3 else [],
+            # 失败知识: 这一次失败被记成了什么 + 此前已知的同类失败 + 这份源码
+            # 在本 run 里是否已经判死过 (近失清单)。**它不改变任何判决** ——
+            # 它是给宿主看的下一轮素材 (改源码 / 走修复, 别重生成同一份)。
+            #
+            # ⚠️ **它坏了也不能拦住回执落盘** (评审 P1): 失败知识是**附加诊断**,
+            # 语料坏了 (一行 `null` 就能让重放炸掉) 也不能让一次验证白跑 —— 那等于
+            # 把一次成功的验证变成「什么都没有」(result.json 与 complete.json 都没
+            # 写出来)。所以这里兜一层: 出错就把错误**说清**并让回执照常落盘。
+            "failure_knowledge": _failure_knowledge_safe(
+                run, task, contract, results, route, source["source_hash"], code,
+                _backend_kind(backend_obj, backend)),
         }
-        evidence.finish({**payload, "verdicts": verification_data(results)},
-                        legacy_payload=payload, legacy_log=log)
-        return payload
-
-
-# ── 动作 6: bench —— 探索级批量测量（**结构上不可裁决**）────────────────────
-#: 回包里的分级标记。`verify` 的读数不带这个键；带了就说明它不能当裁决依据。
-BENCH_GRADE = "exploration"
-#: 一批最多几个候选。不是性能上限，是**窗口长度**上限：一块卡上批次越长，邻居插队的
-#: 机会越多，而逐臂配对只能治「臂与臂之间」的漂移，治不了「整批一起漂」。
-BENCH_MAX_CANDIDATES = 16
-
-
-def _s5_development_only():
-    from ..execute.s5_verify_client import enabled
-    if enabled():
-        raise ToolError('s5_development_only',
-                        'This experiment permits prepare/verify only; revise source in the outer agent.')
-
-
-def bench(run_dir: str | Path, candidates: list, *, backend: str = "mock",
-          target_gflops: float = 0.0,
-          host: Optional[str] = None, port: Optional[int] = None,
-          user: Optional[str] = None, key_path: Optional[str] = None,
-          work_dir: Optional[str] = None, timeout: int = 300,
-          persistent: bool = True,
-          max_candidates: int = BENCH_MAX_CANDIDATES,
-          deadline_s: float = 120.0,
-          now: Optional[float] = None) -> dict:
-    """对**多个**候选只跑 L3 的批量测量。读数**探索级**，不可裁决。
-
-    为什么需要它（`docs/design/hitl-bench-sweep.md` §0）：唯一能出数的 `verify` 是裁决级
-    重调用 —— deploy + 环境自检 + 重测基线 + 15 条 L2 case，一次 40~60 s，还要求一个回合
-    一个新 run_dir。而调优要几十到几百次测量，于是测量被迫搬到宿主 shell 里手搓
-    （实测：79 次调用里插件只占 5 次，45 次是手搓的 ssh 扫描）。
-
-    三条不变量，与 `verify` 共享、不许放宽：
-
-    1. **契约不许漂**：`contract.json` 的 hash 必须等于按当前声明重算的 hash，否则本批
-       拒绝（与 `verify` 同一条纪律：判据在回合之间被改过 ⇒ 不可比）。
-    2. **每臂各自与基线同窗配对**：逐臂走 `Verifier.verify_l3_only`，它内部是
-       `_bench_pair_interleaved` 的**一次窗口一条臂**。所以每臂都带自己的
-       `validity`/`validity_reasons`，而不是「一批共用一个窗」—— 后者会把整批的漂移
-       平摊到每臂身上，且看不出来源。
-    3. **回包没有 levels / route / eligibility / passed**：这不是省略，是设计。
-       资格位是「这个数能不能当依据」的闸门；一旦 `bench` 能出，调用方就会拿它替代
-       `verify` —— 那正是本函数存在的动机，也正好是它必须挡住的那条路。
-
-    `persistent=True` 默认：一次部署、一个常驻会话，逐臂之间只付测量本身。
-    """
-    _s5_development_only()
-    _legacy_task_only(run_dir)
-    run = Path(run_dir)
-    decl_path = run / "declaration.json"
-    if not decl_path.is_file():
-        raise ToolError("run_not_prepared", f"{decl_path} 不存在；先 prepare")
-
-    if not isinstance(candidates, list) or not candidates:
-        raise ToolError("candidates_required", "bench 需要至少一个候选")
-    cap = max(1, int(max_candidates))
-    if len(candidates) > cap:
-        raise ToolError(
-            "too_many_candidates",
-            f"一批最多 {cap} 个候选（收到 {len(candidates)}）—— 批次越长，"
-            f"同一块卡上的测量窗口越长，邻居插队的机会越多；先粗筛，再对 survivors 细测")
-
-    normalized = []
-    for index, item in enumerate(candidates):
-        if not isinstance(item, dict):
-            raise ToolError("bad_candidate", f"第 {index} 个候选不是对象")
-        code, code_file = item.get("code"), item.get("code_file")
-        if bool(code) == bool(code_file):
-            raise ToolError("code_source_ambiguous",
-                            f"第 {index} 个候选必须给且只给 code / code_file 中的一个")
-        if code_file:
-            code = Path(code_file).read_bytes().decode("utf-8")
-        if not isinstance(code, str) or not code.strip():
-            raise ToolError("code_required", f"第 {index} 个候选源码为空")
-        normalized.append({"name": str(item.get("name") or f"arm{index + 1}"), "code": code})
-
-    declaration = json.loads(decl_path.read_text(encoding="utf-8"))
-    recorded = json.loads((run / "contract.json").read_text(encoding="utf-8"))["hash"]
-    task = build_task(declaration)
-    try:
-        contract = freeze_from_task(task)
-    except ValueError as exc:
-        raise ToolError("contract_refused", str(exc)) from exc
-    if contract.hash != recorded:
-        return {
-            "ok": False, "error": "contract_drift",
-            "detail": "run 目录里的契约与当前声明重新冻结出来的哈希不同 —— 判据在回合之间被改过",
-            "recorded_hash": recorded, "current_hash": contract.hash,
-            **tool_context(backend),
-        }
-
-    with RoundEvidence(run, "bench", declaration, contract,
-                       tool_version=TOOL_VERSION, now=now) as evidence:
-        run = evidence.run
-        sources = [dict(name=item["name"], **evidence.source(f"candidates/{i+1}.py", item["code"]))
-                   for i, item in enumerate(normalized)]
-        evidence.binding["candidate_hashes"] = [source["source_hash"] for source in sources]
-        inputs = contract.cases[0].materialize()
-        (backend_obj, resolution), backend_log = _quiet(
-            _make_backend, backend, host=host, port=port, user=user,
-            key_path=key_path, work_dir=work_dir, timeout=timeout, persistent=persistent)
-        verifier = Verifier(backend_obj)
-        install_level_recorder(verifier, evidence.path)
-
-        deadline = time.monotonic() + float(deadline_s)
-        arms, logs, partial = [], [backend_log], False
-        arm_evidence = []
-        for candidate_index, item in enumerate(normalized):
-            if time.monotonic() > deadline:
-                # 截断的批次**不许**当完整结果：`measured < requested` 本身就是回包的一部分。
-                partial = True
-                break
-            results = []
-            try:
-                results, arm_log = _quiet(verifier.verify_l3_only,
-                                          item["code"], inputs, float(target_gflops), task,
-                                          None, None, False, None, None)
-                metrics = dict(getattr(results[0], "metrics", None) or {}) if results else {}
-                arm_error = None
-            except Exception as exc:
-                # 一个臂炸了**不许毁掉整批**：候选在运行时抛异常（NameError、CUDA OOM、
-                # 编译期崩溃）是扫描里的常态，它们该变成「这个臂没有数」，而不是让
-                # 已经测完的那几个臂白测。异常原文留在臂上，别猜。
-                metrics, arm_error = {}, f"{type(exc).__name__}: {exc}"
-                arm_log = arm_error
-            logs.append(f"### arm {item['name']}\n{arm_log}")
-            arm_evidence.append({"name": item["name"], **sources[candidate_index],
-                                 "verdicts": verification_data(results), "error": arm_error})
-            arms.append({
-                "name": item["name"],
-                **tool_context(backend),
-                "error": arm_error,
-                "median_ms": metrics.get("median_time_ms"),
-                "baseline_ms": metrics.get("baseline_time_ms"),
-                "baseline_type": metrics.get("baseline_type"),
-                "speedup": metrics.get("speedup_vs_baseline"),
-                "gflops": metrics.get("gflops"),
-                # 有效性是**测量**的性质，不是裁决：不给它，调用方就分不清「慢」和「没测准」。
-                # 所以这两格必须在，而 `passed` 一定不在。
-                "validity": metrics.get("measurement_validity"),
-                "validity_reasons": list(metrics.get("measurement_validity_reasons") or []),
-            })
-
-        if not arms:
-            raise ToolError("bench_produced_nothing",
-                            "一个候选都没测到（deadline 太短或后端不可用）")
-
-        usable = [a for a in arms if a["validity"] == "valid" and a["speedup"] is not None]
-        best = max(usable, key=lambda a: a["speedup"])["name"] if usable else None
-
-        index = evidence.index
-        log = "\n".join(logs)
-        evidence.write_text("execution.log", log)
-        payload = {
-            "ok": True,
-            "run_id": run.name,
-            "batch": index,
-            **tool_context(backend),
-            "contract_hash": contract.hash,
-            "backend": backend,
-            "backend_resolution": resolution,
-            # ↓ 分级标记：有它 = 探索级
-            "grade": BENCH_GRADE,
-            "evidence": str(evidence.path / "result.json"),
-            "arms": arms,
-            "best": best,
-            "requested": len(normalized),
-            "measured": len(arms),
-            "partial": partial,
-            "note": ("探索级读数：不可裁决、不入库、不晋级。要交付结论，"
-                     "请对 survivors 调 operator_verify"),
-        }
-        evidence.finish({**payload, "candidate_sources": sources, "arm_evidence": arm_evidence},
+        # `iteration_history` 进**结果文件** (不只进 artifact): 「这台卡按形状索引的
+        # 可达曲线」那张表的原料就在这里 (core/achievable.py 读的就是 `result.json`
+        # 里的 `iteration_history`) —— 不落这一份, 曲线就只有历史那批点。
+        #
+        # `hardware_constraints` 也**只**进结果文件, 不进工具回包: 回包是外层模型**直接
+        # 读**的 (钉着 < 12 KB), 而约束清单是给**事后**看产物的人用的 —— 产物里若只有
+        # 源码与判决, 说不清「这个核当时是在什么约束下写的」。同一份清单, 同一个
+        # 生产者 (`generate/structural_constraints`), 生成侧从上下文里读到它。
+        evidence.finish({**payload, "verdicts": verification_data(results),
+                         "iteration_history": artifact.iteration_history,
+                         "hardware_constraints": _hardware_constraints(task)},
                         legacy_payload=payload, legacy_log=log)
         return payload
 
@@ -1784,7 +2263,7 @@ def capabilities() -> dict:
         "backends": {
             "fake": {"wired": True, "requires": ["numpy"], "test_only": True,
                      "notes": ["始终离线；CPU 执行 Python 候选；固定性能值不具备 GPU 验收资格",
-                               "run 默认使用 fake 模型；可用 fake.llm=live 检查真实模型接线"]},
+                               "只用于验证执行侧，不产生模型调用（写核在外层模型那边）"]},
             "mock": {"wired": True, "requires": [],
                      "notes": ["控制机 numpy；最快，也是唯一默认"]},
             "local": {"wired": True, "requires": [],
@@ -1820,404 +2299,19 @@ def capabilities() -> dict:
     }
 
 
-# ── 动作 2.5: 给一份已有的核，自动修 ──────────────────────────────────────
-def repair(run_dir: str | Path, code: str, *, max_rounds: int = 2,
-           stop_after: Any = None, backend: str = "mock",
-           host: Optional[str] = None, port: Optional[int] = None,
-           user: Optional[str] = None, key_path: Optional[str] = None,
-           work_dir: Optional[str] = None, timeout: int = 300,
-           persistent: bool = False, target_gflops: float = 0.0,
-           candidate_origin: Optional[str] = None, wall_clock_s: float = 1800.0,
-           max_llm_calls: int = 24, oracle_total: int = 20) -> dict:
-    """「判 → 读处方 → 调 Fixer → 再判」最多 N 轮。**判据全在既有模块里**。
-
-    与 `verify` 的分工：`verify` 只判一次；这里会把处方喂给内层模型去改。
-    与 `operator_run` 的分工：那条路是**从零生成**；这里是**从一份给定的核开始**。
-
-    `candidate_origin` 描述**传进来的那份**源码。回包另有 `final_candidate_origin`：
-    只要有哪一轮真的改了源码（`action="fixed"`），最终那份就是内层 Fixer 写的 ——
-    这一格是**派生的**，不由调用方声明。
-    """
-    _s5_development_only()
-    _legacy_task_only(run_dir)
-    from ..execute.task_budget import TaskBudgetConfig, snapshot, stopped_reason
-    from ..execute.task_clock import monotonic
-    from ..app.tool_calls import repair_context
-    from ..execute.budget import BudgetLedger, BudgetPlan
-    from ..execute.s5_inner_budget import production_budget
-    from ..execute.task_cancellation import partial_artifacts, publish_json
-    try:
-        policy = TaskBudgetConfig(wall_clock_s=wall_clock_s,
-            max_llm_calls=max_llm_calls, oracle_total=oracle_total)
-    except (TypeError, ValueError) as exc:
-        raise ToolError('invalid_task_budget', str(exc)) from exc
-    if type(max_rounds) is not int or max_rounds < 1:
-        raise ToolError('invalid_task_budget', 'max_rounds must be a positive integer')
-    context = repair_context(run_dir)
-    if context and context['task_budget'] != policy.as_dict():
-        raise ToolError('invalid_task_budget', 'Repair worker budget differs from its supervisor.')
-    started_monotonic = context['started_monotonic'] if context else monotonic()
-    deadline = context['deadline'] if context else started_monotonic + policy.wall_clock_s
-    problem = _llm_problem()
-    if problem:
-        raise ToolError("llm_not_configured", problem)
-    if not isinstance(code, str) or not code.strip():
-        raise ToolError("code_required", "repair 需要候选源码文本")
-    origin = _origin_of(candidate_origin)
-    run = Path(run_dir)
-    decl_path = run / "declaration.json"
-    if not decl_path.is_file():
-        raise ToolError("run_not_prepared", f"{decl_path} 不存在；先 prepare")
-    declaration = json.loads(decl_path.read_text(encoding="utf-8"))
-    recorded = json.loads((run / "contract.json").read_text(encoding="utf-8"))["hash"]
-    task = build_task(declaration)
-    try:
-        contract = freeze_from_task(task)
-    except ValueError as exc:
-        raise ToolError("contract_refused", str(exc)) from exc
-    if contract.hash != recorded:
-        return {"ok": False, "error": "contract_drift",
-                "detail": "判据在回合之间被改过 —— 拒绝在旧回合上继续",
-                "recorded_hash": recorded, "current_hash": contract.hash,
-                **tool_context(backend, model_mode='live')}
-
-    level = _level_of(stop_after)
-    with RoundEvidence(run, "repair", declaration, contract, tool_version=TOOL_VERSION,
-                       stop_after=level.value if level else None) as evidence:
-        run = evidence.run
-        source = evidence.source("candidate.py", code)
-        evidence.binding["source_hash"] = source["source_hash"]
-        evidence.write_json('task-budget.json', dict(task_budget=policy.as_dict(),
-            started_monotonic=started_monotonic, deadline=deadline,
-            enforcement=('supervised_local_worker' if context else 'cooperative_library_deadline')))
-        if context:
-            publish_json(Path(context['directory'])/'repair-evidence.json', dict(
-                invocation_id=context['invocation_id'], evidence=str(evidence.path)))
-        validation_budget = BudgetLedger(BudgetPlan(oracle_total=policy.oracle_total,
-                                                    wall_clock_s=policy.wall_clock_s))
-        budget_stop = None
-
-        def persist_validation_budget():
-            value = validation_budget.as_dict()
-            caps = validation_budget.caps
-            value.update(unit='candidate_verification_dispatch_per_input_group',
-                reservation_policy='pre_dispatch_non_refundable',
-                raw_gpu_launch_cap=False, gpu_seconds_cap=False,
-                remaining=dict(non_confirm=max(0, policy.oracle_total-caps['confirm']
-                                                -validation_budget.spent_all),
-                               confirm=max(0, caps['confirm']-validation_budget.spent['confirm'])))
-            _write_json(evidence.path/'verification-budget.json', value)
-
-        def budget_audit():
-            value = snapshot(evidence.path, policy, started_monotonic)
-            value['wall_clock']['scope'] = ('supervised_local_worker_lifetime' if context
-                                            else 'repair_library_cooperative_deadline')
-            return value
-
-        def reserve_verification(index, current):
-            nonlocal budget_stop
-            phase = 'explore' if index == 1 else 'refine'
-            if monotonic() >= deadline:
-                budget_stop = 'budget_wall_clock'
-                validation_budget.oracle_refuse(phase)
-                persist_validation_budget()
-                return False
-            if index == 1 and pre_reserved:
-                pre_reserved.clear()
-                return True
-            n = len(inputs) if isinstance(inputs, list) else 1
-            if not validation_budget.oracle_may(phase, n):
-                budget_stop = 'verification_budget_exhausted'
-                validation_budget.oracle_refuse(phase)
-                persist_validation_budget()
-                return False
-            validation_budget.oracle_spend(phase, n)
-            persist_validation_budget()
-            return True
-
-        persist_validation_budget()
-
-        def retain_verification(index, current, results, log):
-            with RoundEvidence(evidence.path, "step", declaration, contract,
-                               tool_version=TOOL_VERSION,
-                               stop_after=level.value if level else None) as step:
-                retained = step.source("candidate.py", current)
-                step.binding["source_hash"] = retained["source_hash"]
-                step.write_text("execution.log", log)
-                l3 = next((r for r in results if r.level is VerificationLevel.L3_PERFORMANCE), None)
-                report = step.write_text("report.md", build_report(artifact=KernelArtifact(
-                    code=current, verification_results=results,
-                    metadata=tool_context(backend, model_mode='live'),
-                    benchmark_data=dict(l3.metrics or {}) if l3 else {}), task=task))
-                payload = dict(round=index, **retained, **tool_context(backend, model_mode='live'),
-                    levels={r.level.value: r.passed for r in results},
-                    evidence=str(step.path / "result.json"), report=report,
-                    log=str(step.path / "execution.log"))
-                step.finish({**payload, "verdicts": verification_data(results)})
-                return payload
-
-        inputs = contract.cases[0].materialize()
-        pre_reserved = set()
-        backend_log, resolution, llm, runtime_error = '', None, None, None
-
-        def stopped_result(reason):
-            refusal = VerificationResult(level=VerificationLevel.L1_COMPILE, passed=False,
-                message='修复验证未派发：' + reason,
-                metrics=dict(budget_dispatch=False, budget_reason=reason))
-            return dict(code=code, passed=False, rounds=[], results=[refusal], log='',
-                        initial_full_l2_passed=None, final_full_l2_passed=None,
-                        candidate_records=[], selected_source_hash=code_hash(code),
-                        stopped_reason=reason)
-
-        index = evidence.index
-        if not reserve_verification(1, code):
-            result = stopped_result(budget_stop)
-        else:
-            # Reserve before backend construction: resolving SSH is already an
-            # external action, not a free step preceding the verification gate.
-            pre_reserved.add(1)
-            try:
-                from ..generate.fixer import FixerAgent
-                from ..generate.prompt_manager import PromptManager
-                from ..execute.llm_client import LLMClient
-                from ..generate.repair_loop import repair as run_repair
-                ledger = production_budget(policy.llm_limits(min(120., policy.wall_clock_s)),
-                                           evidence.path/'model-journal', deadline=deadline)
-                llm = LLMClient(max_tokens=4096, timeout=min(120., policy.wall_clock_s),
-                                call_budget=ledger)
-                if monotonic() >= deadline:
-                    budget_stop = 'budget_wall_clock'
-                    result = stopped_result(budget_stop)
-                else:
-                    (backend_obj, resolution), backend_log = _quiet(_make_backend, backend,
-                        host=host, port=port, user=user, key_path=key_path, work_dir=work_dir,
-                        timeout=timeout, persistent=persistent)
-                    verifier = Verifier(backend_obj)
-                    install_level_recorder(verifier, evidence.path)
-                    prompt_manager = PromptManager(
-                        generation_instructions=backend_obj.generation_instructions)
-                    result = run_repair(code, task, inputs, verifier,
-                        FixerAgent(llm=llm, prompt_manager=prompt_manager),
-                        max_rounds=max_rounds, target_gflops=float(target_gflops),
-                        stop_after=level, on_verification=retain_verification,
-                        before_verification=reserve_verification)
-            except Exception as exc:
-                from ..decide.measurement import safe_error_text
-                runtime_error = dict(error=type(exc).__name__, detail=safe_error_text(exc))
-                result = stopped_result('repair_failed')
-        audit = budget_audit()
-        budget_stop = (stopped_reason(audit) or budget_stop or result.get('stopped_reason'))
-        if budget_stop:
-            result['passed'] = False
-
-        log = backend_log + (result.get("log") or "")
-        final_code = result["code"]
-        evidence.source("final.py", final_code)
-        evidence.binding["final_source_hash"] = code_hash(final_code)
-        evidence.write_text("execution.log", log)
-        final_results = result.get("results", [])
-        l3 = next((r for r in final_results if r.level is VerificationLevel.L3_PERFORMANCE), None)
-        report_path = evidence.write_text("report.md", build_report(artifact=KernelArtifact(
-            code=final_code, verification_results=final_results,
-            metadata=tool_context(backend, model_mode='live'),
-            benchmark_data=dict(l3.metrics or {}) if l3 else {}), task=task))
-        # 派生而非声明：`action="fixed"` 的那一轮把 `current` 换成了 Fixer 的产出
-        # （`repair_loop.repair` 的 anti-fake-fix 已经挡掉「原样返回/只改注释」）。
-        final_origin = ("inner_fixer"
-                        if any(e.get("action") == "fixed" for e in result["rounds"])
-                        else origin)
-        payload = {
-            "ok": runtime_error is None,
-            **tool_context(backend, model_mode='live'),
-            "run_id": run.name,
-            "attempt": index,
-            "passed": result["passed"],
-            "candidate_origin": origin,
-            "final_candidate_origin": final_origin,
-            "initial_full_l2_passed": result.get("initial_full_l2_passed"),
-            "full_l2_passed": result.get("final_full_l2_passed"),
-            "generation_spec": generation_spec_identity(),
-            "rounds": result["rounds"],
-            "candidate_records": result.get("candidate_records", []),
-            "selected_source_hash": result.get("selected_source_hash"),
-            "final_code": str(run / f"repair-{index}.py"),
-            "log": str(run / f"repair-{index}.log"),
-            "backend": backend,
-            "backend_resolution": resolution,
-            "contract_hash": contract.hash,
-            "evidence": str(evidence.path / "result.json"),
-            "report": report_path,
-            "task_budget": policy.as_dict(),
-            "budget": audit,
-            "stopped_reason": budget_stop,
-            "partial_artifacts": dict(partial_artifacts(run), repair_evidence=str(evidence.path)),
-            "budget_enforcement": ('supervised_local_worker' if context
-                                   else 'cooperative_library_deadline'),
-            **source,
-        }
-        if runtime_error:
-            payload.update(runtime_error)
-        tracker = getattr(llm, 'cost_tracker', None)
-        if tracker is not None and hasattr(tracker, 'summary'):
-            payload['llm_cost'] = tracker.summary()
-        evidence.finish({**payload, "verdicts": verification_data(final_results)},
-                        legacy_payload=payload, legacy_log=log, legacy_source=final_code)
-        # Preserve complete source sites and algebra witnesses on disk, while the
-        # MCP response carries compact bindings and actionable repair obligations.
-        compact = json.loads(json.dumps(payload, ensure_ascii=False))
-        compact['candidate_records'] = [candidate_summary(r) for r in compact['candidate_records']]
-        for row in compact["rounds"]:
-            row["prescription"] = str(row.get("prescription") or "")[:240]
-            row["fix_summary"] = str(row.get("fix_summary") or "")[:160] or None
-            if 'candidate_records' in row:
-                row['candidate_record_hashes'] = [r['record_hash'] for r in row.pop('candidate_records')]
-            diagnosis = row.get("diagnosis")
-            if isinstance(diagnosis, dict):
-                row["diagnosis"] = {
-                    key: diagnosis[key] for key in ("schema", "state", "reason", "hash", "bindings")
-                    if key in diagnosis}
-                row["diagnosis"]["findings"] = [
-                    {key: finding[key] for key in ("kind", "repair_obligations") if key in finding}
-                    for finding in diagnosis.get("findings", [])]
-        return compact
-
-
 # ── 动作 3: 整段自动化（Phase 3）───────────────────────────────────────────
 SUMMARY_FILE = "conductor.json"
 CONFIG_FILE = "autonomous.json"
 
 
-def _llm_problem() -> Optional[str]:
-    """无人值守那条路要**内层** LLM（`Conductor` 自己设计/写核），与外层宿主无关。
-
-    密钥只认两种来源：环境变量，或 `LLM_API_KEY_FILE` 指向的文件（引用，不是值）。
-    MCP server 的 env 被宿主洗过（`*KEY*` 全没了），所以要真跑，宿主得在它的 MCP
-    配置行里显式传 `LLM_BASE_URL` / `LLM_MODEL` / `LLM_API_KEY_FILE`。
-    """
-    if not os.environ.get("LLM_BASE_URL"):
-        return "缺 LLM_BASE_URL（形如 http://host:port/v1）"
-    if not (os.environ.get("LLM_API_KEY") or os.environ.get("LLM_API_KEY_FILE")):
-        return "缺 LLM_API_KEY 或 LLM_API_KEY_FILE（建议用文件引用，别把值写进配置）"
-    return None
 
 
 def _pid_alive(pid: int) -> bool:
-    try:
-        os.kill(int(pid), 0)
-        return True
-    except ProcessLookupError:
-        return False
-    except PermissionError:
-        return True
-    except (TypeError, ValueError, OSError):
-        return False
+    """`execute/exec_guard.pid_alive` 的转发 —— 名字留在本模块是为了可 patch。"""
+    from ..execute.worker_supervision import pid_alive
+    return pid_alive(pid)
 
 
-def run_autonomous(declaration: dict, run_dir: str | Path, *, max_rounds: int = 1,
-                   backend: str = "mock", host: Optional[str] = None,
-                   port: Optional[int] = None, user: Optional[str] = None,
-                   key_path: Optional[str] = None, work_dir: Optional[str] = None,
-                   timeout: int = 300, persistent: bool = False,
-                   target_gflops: float = 0.0, wall_clock_s: float = 1800.0,
-                   max_llm_calls: int = 24, oracle_total: int = 20,
-                   fake: Optional[dict] = None) -> dict:
-    """起一次**无人值守**的整段运行（`Conductor` 自己设计/写核/修/搜索）。
-
-    与 `verify` 的分工：`verify` 判**外层给的**候选；这里把整条循环交回本仓。
-    进程分离（`start_new_session`）的理由见 `operator_agent/app/autonomous.py` 的 docstring。
-    """
-    _s5_development_only()
-    _legacy_task_only(run_dir)
-    context = {}
-    if backend not in _BACKENDS:
-        raise ToolError('backend_not_wired', f'Unknown backend: {backend}')
-    if backend == 'fake':
-        from ..execute.fake_backend import FakeConfig, execution_context
-        from ..execute.fake_backend.model import FIXTURES
-        try:
-            fake_config = FakeConfig.from_dict(fake)
-        except (TypeError, ValueError) as exc:
-            raise ToolError('invalid_fake_config', str(exc)) from exc
-        if any(value is not None for value in (host, port, user, key_path, work_dir)) or persistent:
-            raise ToolError('invalid_fake_config', 'fake backend does not accept remote connection options')
-        task = build_task(declaration)
-        if task.target.dsl != 'python':
-            raise ToolError('fake_python_only', 'fake backend executes CPU Python candidates; use dsl=python')
-        if task.target.required_caps - _backend('fake').capabilities:
-            raise ToolError('fake_capability_missing', 'fake backend cannot satisfy real GPU requirements')
-        if fake_config.llm == 'fake' and task.source.kernel_type not in FIXTURES:
-            raise ToolError('fake_fixture_missing', 'fake LLM fixtures support relu and matmul')
-        fake = fake_config.as_dict()
-        context = dict(execution_context=execution_context(fake_config))
-    elif fake is not None:
-        raise ToolError('invalid_fake_config', 'fake options require backend=fake')
-    from ..execute.task_budget import TaskBudgetConfig
-    try:
-        task_budget = TaskBudgetConfig(wall_clock_s=wall_clock_s,
-            max_llm_calls=max_llm_calls, oracle_total=oracle_total).as_dict()
-    except (TypeError, ValueError) as exc:
-        raise ToolError('invalid_task_budget', str(exc)) from exc
-    problem = None if backend == 'fake' and fake['llm'] == 'fake' else _llm_problem()
-    if problem:
-        raise ToolError("llm_not_configured", problem)
-    from ..execute.task_cancellation import launch_identity
-    run = Path(run_dir).resolve()
-    if any((run/name).exists() for name in (CONFIG_FILE, SUMMARY_FILE,
-                                           'worker-result.json', 'launch.json')):
-        raise ToolError('run_already_started', 'Use a fresh run directory; existing runs are preserved.')
-    run.mkdir(parents=True, exist_ok=True)
-    invocation_id = uuid.uuid4().hex
-    try:
-        launch_identity(run, invocation_id, kind='autonomous', backend=backend,
-                        task_budget=task_budget, **context)
-    except FileExistsError as exc:
-        raise ToolError('run_already_started', 'This run directory already has a launch identity.') from exc
-    try:
-        prepared = prepare(declaration, run)
-    except Exception:
-        # prepare 失败时**没有任务**：账本不存在，就没有可以记下的转移。
-        # 伪造一条「已准备然后失败」的流，会让这个目录以后永远说不清自己是什么。
-        raise
-    config = {
-        "backend": backend, "max_rounds": int(max_rounds),
-        "host": host, "port": port, "user": user, "key_path": key_path,
-        "work_dir": work_dir, "timeout": int(timeout),
-        "persistent": bool(persistent), "target_gflops": float(target_gflops),
-        "task_budget": task_budget,
-        "invocation_id": invocation_id,
-        "started_at": time.time(),
-        **context,
-    }
-    if backend == 'fake':
-        config['fake'] = fake
-    _write_json(run / CONFIG_FILE, config)
-    log_path = run / "autonomous.log"
-    from ..execute.exec_guard import start_background_worker
-    # 这里**不再**预先写一条「running / starting」：账本里的 `task_prepared` 已经回答
-    # 了「准备好了、还没开跑」，监督者一起来就会自己接上 `task_activated`。
-    try:
-        proc = start_background_worker(
-            [sys.executable, "-m", "operator_agent.app.autonomous", str(run)],
-            cwd=str(Path(__file__).resolve().parents[2]), log_path=log_path,
-        )
-    except OSError as error:
-        _record_task_end(run, invocation_id, 'failed', reason='supervisor_start_failed',
-                         error='worker_start_failed', detail=str(error))
-        raise
-    from ..execute.task_cancellation import publish_json
-    from ..execute.exec_guard import process_identity
-    publish_json(run/'supervisor.json', dict(invocation_id=invocation_id, pid=proc.pid,
-                                           pid_identity=process_identity(proc.pid)))
-    return {
-        "ok": True, "phase": "running", "pid": proc.pid, "run_id": run.name,
-        "run_dir": str(run), "contract_hash": prepared["contract_hash"],
-        "backend": backend, "max_rounds": int(max_rounds),
-        "task_budget": task_budget,
-        "invocation_id": invocation_id,
-        "journal": str(run/'journal.jsonl'), "log": str(log_path),
-        "hint": "用 operator_status 轮询；不要用 verify 的 run_dir 混用",
-        **context,
-    }
 
 
 def _call_directories(run: Path) -> list:
@@ -2344,13 +2438,14 @@ def autonomous_status(run_dir: str | Path, invocation_id: Optional[str] = None) 
     run = Path(run_dir)
     from ..execute.host_task_budget import HostTaskBudget, host_task_enabled
     if invocation_id is None and host_task_enabled(run):
-        from .host_workflow import prepared_task
+        from .host_workflow import framework_readback, prepared_task
         _, _, contract = prepared_task(run)
         budget = HostTaskBudget(run, contract.hash).snapshot()
         calls = _call_directories(run)
         latest = next((record for record in reversed(budget['records'])
             if record['status']=='completed' and record.get('source') and record.get('report')
             and record.get('accepted_by_supervisor') is not False), None)
+        framework_decision, framework_receipt = framework_readback(run, contract.hash, budget)
         return dict(ok=True, workflow='host', phase=budget['phase'], run_dir=str(run),
             host_task=budget, calls=[autonomous_status(p) for p in calls],
             last_correct_candidate=budget.get('last_correct_candidate'),
@@ -2360,6 +2455,9 @@ def autonomous_status(run_dir: str | Path, invocation_id: Optional[str] = None) 
             selection=budget.get('selection'), formal_delivery=budget.get('formal_delivery'),
             latest_verification=({key:latest.get(key) for key in ('id','source_hash','source','report',
                 'evidence','full_l2_passed','validity')} if latest else None),
+            # 框架验收那一格以前只有 resume 读得到；status 是宿主与用户最常查的入口，
+            # 它读不到就等于「回执在 run_dir 里，但谁也查不回来」。
+            framework_decision=framework_decision, framework_receipt=framework_receipt,
             context_owner='host', model_calls='host_owned_see_verified_model_budget_receipt')
     from ..execute.task_cancellation import read_json, cancellation, partial_artifacts, valid_invocation
     if invocation_id is not None:
@@ -2395,7 +2493,7 @@ def autonomous_status(run_dir: str | Path, invocation_id: Optional[str] = None) 
     phase = str(status.get("phase") or "unknown")
     alive = (_pid_alive(status.get("pid")) if phase == "running" and status.get('pid') else None)
     if alive and status.get('pid_identity'):
-        from ..execute.exec_guard import process_identity
+        from ..execute.worker_supervision import process_identity
         actual = process_identity(status['pid'])
         if actual and actual != status['pid_identity']:
             alive = False  # reused PID is not this task's owner

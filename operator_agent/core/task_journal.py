@@ -98,7 +98,12 @@ RESULT_REASONS = ('receipt_absent', 'invocation_mismatch', 'invalid_timestamp',
 
 #: 一次调用做的是什么。将来 profile 也走这套事件，只是这里不同。
 #: `repair` 也是 Job：它同样是一次监督者拥有的、有始有终的执行。
-OPERATIONS = ('verify', 'bench', 'profile', 'repair')
+#: `framework_accept` 也是 Job：框架验收是一次有始有终的执行，它的决定（采用/保留/
+#: 证据不足）连同源码哈希、契约、输入清单哈希、实际调用一起记进 `framework` 字段，
+#: 使维护者能从结论一路查回源码（不再只留在工具回包里）。
+OPERATIONS = ('verify', 'bench', 'profile', 'repair', 'framework_accept',
+              'repro_observe', 'repro_export', 'training_repro',
+              'training_repro_select', 'training_repro_verify')
 
 #: 只有这些 Kind 需要 `job_id`。
 NEEDS_JOB = JOB_EVENTS
@@ -251,6 +256,95 @@ def last_rev(events: Iterable) -> int:
     return max((event.get('rev', 0) for event in events), default=0)
 
 
+def _final_binding(events, contract_hash) -> dict | None:
+    """账本里最后一次预算快照中的**终评身份**（轮次 / 源码 / 契约）；认不出就 None。
+
+    只读账本自己的事件，不去 import 预算层 —— 这一格是封账时的记录，层的方向不许倒过来。
+    """
+    state = None
+    for event in events:
+        budget = event.get('budget')
+        if isinstance(budget, dict) and isinstance(budget.get('host_task'), dict):
+            state = budget['host_task']
+    if not isinstance(state, dict):
+        return None
+    for row in state.get('records') or []:
+        if (isinstance(row, dict) and row.get('purpose') == 'final'
+                and row.get('status') == 'completed'):
+            evidence = row.get('evidence')
+            name = Path(evidence).parent.name if isinstance(evidence, str) else ''
+            number = int(name[7:]) if name.startswith('verify-') and name[7:].isdigit() else None
+            source_hash = row.get('source_hash')
+            if (type(number) is not int or not isinstance(source_hash, str)
+                    or not isinstance(contract_hash, str)):
+                return None
+            return dict(verification_round=number, source_hash=source_hash,
+                        contract_hash=contract_hash)
+    return None
+
+
+def closure_facts(run) -> dict:
+    """封账那一格：契约**声明过的**框架验收，到底走完了没有。
+
+    为什么要在这里算：宿主（插件）在**终评完成**时就封账，而框架验收按设计排在终评
+    **之后**。所以最后一步的决定能不能进账本，实际取决于「它是不是和终评同一轮调用的」——
+    那个条件没写在任何地方，断连、重启、轮次上限都能把它跨过去。跨过去的结果是：
+    回执存在，账本里**没有**它，`latest_framework_decision` 读回 `None`，resume 那一格
+    空着，而没有任何一处会响。
+
+    这一格不替谁补决定，只如实回答两件事：这条流**该不该**有框架决定，以及**实际有没有**。
+    于是缺口从一个静默的不一致，变成账本里可查的一行。
+
+    2026-12-08 起「实际有没有」按**终评身份**认：决定必须同时对上终评轮次、源码哈希与
+    契约哈希才算数。绑不上时 `framework_bound=False` 并把终评身份与未绑定的决定数记下来
+    —— 那正是「第 1 轮探索的 keep_reference 顶替了第 2 轮终评」这类封账留下的痕迹。
+
+    没声明 `framework_accept` 的契约（以及目录里根本没有契约的）返回 `{}` —— 不伪造判据，
+    与「空声明不进 hash」同一条纪律。
+    """
+    try:
+        recorded = json.loads((Path(run) / 'contract.json').read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(recorded, dict):
+        return {}
+    frozen = (recorded.get('contract') or {}).get('framework_accept')
+    if not frozen:
+        return {}
+    events = read_events(run)
+    decisions = _framework_rows(events)
+    binding = _final_binding(events, recorded.get('hash'))
+    facts = dict(framework_expected=True)
+    if binding is not None:
+        bound = None
+        for row in reversed(decisions):
+            if all(row.get(key) == value for key, value in binding.items()):
+                bound = row
+                break
+        facts.update(framework_final_round=binding['verification_round'],
+                     framework_final_source_hash=binding['source_hash'],
+                     framework_final_contract_hash=binding['contract_hash'])
+        if bound is not None:
+            facts.update(framework_decision=bound.get('decision'),
+                         framework_verification_round=bound.get('verification_round'),
+                         framework_source_hash=bound.get('source_hash'),
+                         framework_contract_hash=bound.get('contract_hash'),
+                         framework_bound=True)
+        else:
+            # 终评身份可判、却没有一条决定绑在它上面：这是缺口，不是「未声明」。
+            facts.update(framework_decision=None, framework_bound=False,
+                         framework_unbound_decisions=len(decisions))
+        return facts
+    # 认不出终评身份（账本里没有预算快照 / 没有完成的终评）：不替它判绑定，只如实带上
+    # 最近那条决定，并标明「绑定未判定」—— 读的人不会把它当成已核过的终评结论。
+    latest = decisions[-1] if decisions else None
+    facts.update(framework_decision=(latest or {}).get('decision'), framework_bound=None)
+    if latest is not None:
+        facts.update(framework_verification_round=latest.get('verification_round'),
+                     framework_source_hash=latest.get('source_hash'))
+    return facts
+
+
 def append(run, kind: str, *, task_id: str = '', job_id: str = '',
            invocation: str = '', **fields) -> dict:
     """追加一条事件，返回写下去的那条（含分配到的 `rev`）。
@@ -270,6 +364,11 @@ def append(run, kind: str, *, task_id: str = '', job_id: str = '',
         events = read_events(run)
         projection = fold(events) if events else None
         current = projection['task']['phase'] if projection else 'absent'
+        if kind == 'task_closed':
+            # 封账这一格由账本自己补：每个封账的写者（插件、autonomous、监督进程失败）
+            # 各自去算一遍「链走完了吗」既会漂，也会漏。写者显式给了就以写者为准。
+            for key, value in closure_facts(run).items():
+                fields.setdefault(key, value)
         event = dict(schema=SCHEMA, rev=last_rev(events) + 1, kind=kind,
                      # 任务身份由 prepare 建立；后面的写者不必各自去读一遍 `run.json`，
                      # 缺省就从事件流里继承 —— 它本来就写在这条流的每一条上。
@@ -301,11 +400,13 @@ def _job_row(event: dict) -> dict:
     # 终态之外的事实**按需**带出来：事件里没有的键就不出现在投影里。
     # 这样旧事件（只写了最小字段的）投影形状不变，新事件多带的现场也不丢。
     for key in ('stopped_reason', 'tool', 'pid', 'pid_identity', 'worker_pid',
-                'stage', 'started_at', 'finished_at'):
+                'stage', 'started_at', 'finished_at', 'candidate'):
         if key in event:
             row[key] = event[key]
     if isinstance(event.get('cleanup'), dict):
         row['cleanup'] = dict(event['cleanup'])
+    if isinstance(event.get('framework'), dict):
+        row['framework'] = dict(event['framework'])
     return row
 
 
@@ -454,4 +555,55 @@ def invocation_view(directory, invocation: str = '') -> dict | None:
                     terminal=phase in _JOB_TERMINAL,
                     task=dict(projection['task']), rev=projection['rev'])
         return view
+    return None
+
+
+def _framework_rows(events) -> list:
+    """事件流里的框架验收决定，按写入顺序（早 → 晚）。"""
+    rows = []
+    for event in events:
+        if (event.get('kind') == 'job_finished'
+                and event.get('operation') == 'framework_accept'
+                and isinstance(event.get('framework'), dict)):
+            rows.append(dict(event['framework'], job_id=event.get('job_id', ''),
+                             outcome=event.get('outcome', '')))
+    return rows
+
+
+def framework_decisions(run) -> list:
+    """账本里**全部**框架验收决定，按写入顺序（早 → 晚）。
+
+    为什么要「全部」而不只是最近一条：封账要回答的是「**终评那一份**候选的框架决定
+    到了没有」，而最近一条可能来自更早的探索轮 —— 只看最近一条，就会把第 1 轮的
+    `keep_reference` 读成第 2 轮终评的结论（2026-12-08 实测复现）。
+    """
+    return _framework_rows(read_events(run))
+
+
+def latest_framework_decision(run) -> dict | None:
+    """最近一次框架验收的决定，没有则 None。
+
+    返回 `framework` 字段（验证轮 / 源码哈希 / 契约哈希 / 输入清单哈希 / 实际调用 /
+    决定 / 下一步）加上 job_id 与 outcome。维护者据此从结论查回源码；resume 把它
+    带进回包，使框架结论回流到同一任务的下一步，而不是只留在一次工具回包里。
+
+    ⚠️ 它**不认身份**：不比对终评轮次、源码或契约。要判断「这条流最后一步走完了没有」
+    用 `bound_framework_decision`。
+    """
+    rows = framework_decisions(run)
+    return rows[-1] if rows else None
+
+
+def bound_framework_decision(run, *, verification_round, source_hash, contract_hash) -> dict | None:
+    """绑定到**同一份终评身份**（轮次 + 源码 + 契约）的最新一条决定；没有就 None。
+
+    三格一起比是刻意的：同源码的探索轮与终评轮结论不能互相顶替（轮次不同），
+    换过判据的任务也不能拿旧决定封账（契约不同）。缺任何一格 ⇒ 绑不上（返回 None），
+    失败方向是「还差最后一步」，不是「走完了」。
+    """
+    for row in reversed(framework_decisions(run)):
+        if (row.get('verification_round') == verification_round
+                and row.get('source_hash') == source_hash
+                and row.get('contract_hash') == contract_hash):
+            return row
     return None

@@ -17,15 +17,43 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+import numpy as np
+
 from backend_fakes import DeclaredFakeBackend
 from operator_agent.core import hardware_caps as hc
 from operator_agent.core.backend_caps import Cap
+from operator_agent.core.schemas import (
+    ConstraintSpec, Precision, SourceSpec, TargetSpec, TaskComplexity,
+    TaskSchema, TaskType,
+)
 from operator_agent.decide.peak_probe import (
     PEAK_PRECISIONS, PeakSample, precision_key_of, probe_peak,
     sample_from_l3_metrics,
 )
 from operator_agent.decide.verifier import Verifier
-from tests.unit.test_search_belief_gate import _inputs, _task
+
+#: 2026-12-08：这两个夹具原先住在 `tests/unit/test_search_belief_gate.py`，那份文件
+#: 随旧内层循环（`can_tune` 信念门 + bandit 队列）一并退役。**夹具本身是活的** ——
+#: `probe_peak` 的天花板读数还要用同一份任务与输入形状，所以就地内联，不跟着判据
+#: 一起删掉。
+def _task(min_speedup=5.0):
+    return TaskSchema(
+        task_type=TaskType.OPERATOR_GENERATION,
+        source=SourceSpec(framework="pytorch", kernel_type="matmul", fused_ops=[],
+                          complexity=TaskComplexity.MEDIUM),
+        target=TargetSpec(hardware="mock_gpu", dsl="python", compute_units=78,
+                          warp_size=32),
+        constraints=ConstraintSpec(precision=Precision.FP32, min_speedup=min_speedup,
+                                   max_error=1e-5,
+                                   shapes=((64, 64, 64),)),
+    )
+
+
+def _inputs():
+    rng = np.random.default_rng(0)
+    return {"A": rng.standard_normal((64, 64)).astype(np.float32),
+            "B": rng.standard_normal((64, 64)).astype(np.float32)}
+
 
 H20_INFO = {"name": "NVIDIA H20", "device": "cuda", "compute_capability": "9.0"}
 

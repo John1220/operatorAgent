@@ -1,0 +1,890 @@
+{
+  "torch": "2.11.0+cu130",
+  "cuda": "13.0",
+  "transformers": "4.57.3",
+  "gpu": "NVIDIA H20",
+  "model": "Qwen3ForCausalLM",
+  "dtype": "torch.bfloat16",
+  "attention": "sdpa",
+  "parameters": 1720574976,
+  "batch": 1,
+  "warmups": 3,
+  "repeats": 7,
+  "decode_steps": 32,
+  "samples": {
+    "128": {
+      "prefill_ms": [
+        16.000565141439438,
+        15.904330648481846,
+        16.095238737761974,
+        15.948817133903503,
+        15.881108120083809,
+        16.03826880455017,
+        15.941804740577936
+      ],
+      "decode_ms_per_token": [
+        14.795324343140237,
+        14.876224071485922,
+        14.806874474743381,
+        14.769572095246986,
+        14.84665293537546,
+        14.819389849435538,
+        14.683714165585116
+      ],
+      "median_prefill_ms": 15.948817133903503,
+      "median_decode_ms": 14.806874474743381,
+      "peak_allocated_mib": 3334.8583984375
+    },
+    "1024": {
+      "prefill_ms": [
+        34.28931534290314,
+        34.30638089776039,
+        34.34509830549359,
+        34.24417972564697,
+        34.323770087212324,
+        34.34670390561223,
+        34.33869872242212
+      ],
+      "decode_ms_per_token": [
+        14.782084690523334,
+        14.78582012350671,
+        14.772603433812037,
+        14.824931931798346,
+        14.933376791304909,
+        14.988840877776965,
+        14.895276588504203
+      ],
+      "median_prefill_ms": 34.323770087212324,
+      "median_decode_ms": 14.824931931798346,
+      "peak_allocated_mib": 3478.802734375
+    },
+    "4096": {
+      "prefill_ms": [
+        132.71939009428024,
+        132.83003680408,
+        132.72137707099319,
+        132.80966226011515,
+        132.63343926519156,
+        132.79202720150352,
+        132.67623307183385
+      ],
+      "decode_ms_per_token": [
+        14.981782776885666,
+        14.948787313187495,
+        14.852651249384508,
+        14.846193313132972,
+        14.840666248346679,
+        14.98000205901917,
+        17.284582747379318
+      ],
+      "median_prefill_ms": 132.72137707099319,
+      "median_decode_ms": 14.948787313187495,
+      "peak_allocated_mib": 3972.326171875
+    }
+  },
+  "profile_length": 1024,
+  "cuda_prefill": {
+    "steps": 1,
+    "events_per_step": 1675.0,
+    "busy_us_per_step": 32050.36599999997,
+    "span_us_per_step": 35238.576
+  },
+  "cuda_decode": {
+    "steps": 8,
+    "events_per_step": 1647.0,
+    "busy_us_per_step": 4079.015250000103,
+    "span_us_per_step": 23172.25175
+  },
+  "prefill": {
+    "steps": 1,
+    "device_events_per_step": 1675.0,
+    "gpu_busy_us_per_step": 32076.435999999958,
+    "gpu_span_us_per_step": 44417.34299999999,
+    "device_sum_us_per_step": 32076.435999999958,
+    "aten_self_us_per_step": 32076.435999999958,
+    "aten": [
+      {
+        "name": "aten::mm",
+        "us_per_step": 21949.334,
+        "pct": 68.43
+      },
+      {
+        "name": "aten::mul",
+        "us_per_step": 2993.18,
+        "pct": 9.33
+      },
+      {
+        "name": "aten::_cudnn_attention_forward",
+        "us_per_step": 1812.202,
+        "pct": 5.65
+      },
+      {
+        "name": "aten::cat",
+        "us_per_step": 1350.537,
+        "pct": 4.21
+      },
+      {
+        "name": "aten::copy_",
+        "us_per_step": 1214.854,
+        "pct": 3.79
+      },
+      {
+        "name": "aten::add",
+        "us_per_step": 813.024,
+        "pct": 2.53
+      },
+      {
+        "name": "aten::mean",
+        "us_per_step": 696.326,
+        "pct": 2.17
+      },
+      {
+        "name": "aten::pow",
+        "us_per_step": 387.544,
+        "pct": 1.21
+      },
+      {
+        "name": "aten::silu",
+        "us_per_step": 312.8,
+        "pct": 0.98
+      },
+      {
+        "name": "aten::neg",
+        "us_per_step": 224.068,
+        "pct": 0.7
+      },
+      {
+        "name": "aten::bmm",
+        "us_per_step": 191.809,
+        "pct": 0.6
+      },
+      {
+        "name": "aten::rsqrt",
+        "us_per_step": 113.35,
+        "pct": 0.35
+      },
+      {
+        "name": "aten::argmax",
+        "us_per_step": 9.536,
+        "pct": 0.03
+      },
+      {
+        "name": "aten::gather",
+        "us_per_step": 3.36,
+        "pct": 0.01
+      },
+      {
+        "name": "aten::cos",
+        "us_per_step": 1.888,
+        "pct": 0.01
+      },
+      {
+        "name": "aten::sin",
+        "us_per_step": 1.856,
+        "pct": 0.01
+      },
+      {
+        "name": "aten::arange",
+        "us_per_step": 0.768,
+        "pct": 0.0
+      }
+    ],
+    "modules": [
+      {
+        "name": "module/down_proj",
+        "us_per_step": 5474.013,
+        "pct": 17.07
+      },
+      {
+        "name": "outside_leaf",
+        "us_per_step": 5240.935,
+        "pct": 16.34
+      },
+      {
+        "name": "module/gate_proj",
+        "us_per_step": 5238.876,
+        "pct": 16.33
+      },
+      {
+        "name": "module/up_proj",
+        "us_per_step": 5232.318,
+        "pct": 16.31
+      },
+      {
+        "name": "module/o_proj",
+        "us_per_step": 1886.955,
+        "pct": 5.88
+      },
+      {
+        "name": "module/q_proj",
+        "us_per_step": 1881.259,
+        "pct": 5.86
+      },
+      {
+        "name": "module/q_norm",
+        "us_per_step": 1232.428,
+        "pct": 3.84
+      },
+      {
+        "name": "module/post_attention_layernorm",
+        "us_per_step": 1168.098,
+        "pct": 3.64
+      },
+      {
+        "name": "module/input_layernorm",
+        "us_per_step": 1162.276,
+        "pct": 3.62
+      },
+      {
+        "name": "module/v_proj",
+        "us_per_step": 1118.053,
+        "pct": 3.49
+      },
+      {
+        "name": "module/k_proj",
+        "us_per_step": 1117.86,
+        "pct": 3.48
+      },
+      {
+        "name": "module/k_norm",
+        "us_per_step": 760.388,
+        "pct": 2.37
+      },
+      {
+        "name": "module/act_fn",
+        "us_per_step": 312.8,
+        "pct": 0.98
+      },
+      {
+        "name": "module/lm_head",
+        "us_per_step": 189.217,
+        "pct": 0.59
+      },
+      {
+        "name": "module/norm",
+        "us_per_step": 41.536,
+        "pct": 0.13
+      },
+      {
+        "name": "module/rotary_emb",
+        "us_per_step": 16.064,
+        "pct": 0.05
+      },
+      {
+        "name": "module/embed_tokens",
+        "us_per_step": 3.36,
+        "pct": 0.01
+      }
+    ],
+    "kernels": [
+      {
+        "name": "nvjet_sm90_tst_128x128_64x6_1x2_h_bz_TNT",
+        "us_per_step": 12661.376,
+        "pct": 39.47
+      },
+      {
+        "name": "nvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN",
+        "us_per_step": 9242.227,
+        "pct": 28.81
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
+        "us_per_step": 1834.32,
+        "pct": 5.72
+      },
+      {
+        "name": "cudnn_generated_fort_native_sdpa_sm90_flash_fprop_wgmma_f16_knob_7_64x128x128_4x1x1_cga1x1x1_kernel0_0",
+        "us_per_step": 1790.825,
+        "pct": 5.58
+      },
+      {
+        "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 4, 64, 64>(at::native::(anonymous namespace)::OpaqueType<2u>*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 64, 64>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int)",
+        "us_per_step": 1347.465,
+        "pct": 4.2
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+        "us_per_step": 905.025,
+        "pct": 2.82
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
+        "us_per_step": 896.39,
+        "pct": 2.79
+      },
+      {
+        "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>)",
+        "us_per_step": 696.326,
+        "pct": 2.17
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<c10::BFloat16> const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::CUDAFunctor_add<c10::BFloat16> >(at::TensorIteratorBase&, at::native::CUDAFunctor_add<c10::BFloat16> const&)::{lambda(int)#1})",
+        "us_per_step": 473.216,
+        "pct": 1.48
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::pow_tensor_scalar_kernel_impl<float, float>(at::TensorIteratorBase&, float)::{lambda(float)#1}, std::array<char*, 2ul>)",
+        "us_per_step": 387.544,
+        "pct": 1.21
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<8, at::native::(anonymous namespace)::silu_kernel(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#6}::operator()() const::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul> >(int, at::native::(anonymous namespace)::silu_kernel(at::TensorIteratorBase&)::{lambda()#1}::operator()() const::{lambda()#6}::operator()() const::{lambda(c10::BFloat16)#1}, std::array<char*, 2ul>)",
+        "us_per_step": 312.8,
+        "pct": 0.98
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<8, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul>)",
+        "us_per_step": 309.829,
+        "pct": 0.97
+      }
+    ],
+    "shapes": [
+      {
+        "op": "aten::mm",
+        "inputs": "[[1024, 2048], [2048, 6144]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 10471.194
+      },
+      {
+        "op": "aten::mm",
+        "inputs": "[[1024, 6144], [6144, 2048]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 5474.013
+      },
+      {
+        "op": "aten::mm",
+        "inputs": "[[1024, 2048], [2048, 2048]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 3768.214
+      },
+      {
+        "op": "aten::mm",
+        "inputs": "[[1024, 2048], [2048, 1024]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 2235.913
+      },
+      {
+        "op": "aten::_cudnn_attention_forward",
+        "inputs": "[[1, 16, 1024, 128], [1, 8, 1024, 128], [1, 8, 1024, 128], [], [], [], [], [], [], [], [], [], []]",
+        "calls_per_step": 28.0,
+        "us_per_step": 1812.202
+      },
+      {
+        "op": "aten::cat",
+        "inputs": "[[], []]",
+        "calls_per_step": 113.0,
+        "us_per_step": 1350.537
+      },
+      {
+        "op": "aten::copy_",
+        "inputs": "[[1, 1024, 2048], [1, 1024, 2048], []]",
+        "calls_per_step": 114.0,
+        "us_per_step": 676.61
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[1, 16, 1024, 128], [1, 1, 1024, 128]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 558.85
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[2048], [1, 1024, 2048]]",
+        "calls_per_step": 57.0,
+        "us_per_step": 531.716
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[1, 1024, 2048], [1, 1024, 1]]",
+        "calls_per_step": 57.0,
+        "us_per_step": 506.273
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[1, 8, 1024, 128], [1, 1, 1024, 128]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 330.215
+      },
+      {
+        "op": "aten::copy_",
+        "inputs": "[[1, 1024, 16, 128], [1, 1024, 16, 128], []]",
+        "calls_per_step": 56.0,
+        "us_per_step": 329.924
+      },
+      {
+        "op": "aten::mean",
+        "inputs": "[[1, 1024, 2048], [], [], []]",
+        "calls_per_step": 57.0,
+        "us_per_step": 326.048
+      },
+      {
+        "op": "aten::silu",
+        "inputs": "[[1, 1024, 6144]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 312.8
+      },
+      {
+        "op": "aten::add",
+        "inputs": "[[1, 16, 1024, 128], [1, 16, 1024, 128], []]",
+        "calls_per_step": 28.0,
+        "us_per_step": 301.053
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[1, 1024, 6144], [1, 1024, 6144]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 260.294
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[128], [1, 1024, 16, 128]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 257.537
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[1, 1024, 16, 128], [1, 1024, 16, 1]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 247.042
+      },
+      {
+        "op": "aten::mean",
+        "inputs": "[[1, 1024, 16, 128], [], [], []]",
+        "calls_per_step": 28.0,
+        "us_per_step": 233.317
+      },
+      {
+        "op": "aten::add",
+        "inputs": "[[1, 1024, 2048], [1, 1024, 2048], []]",
+        "calls_per_step": 56.0,
+        "us_per_step": 224.321
+      },
+      {
+        "op": "aten::pow",
+        "inputs": "[[1, 1024, 2048], []]",
+        "calls_per_step": 57.0,
+        "us_per_step": 218.877
+      },
+      {
+        "op": "aten::copy_",
+        "inputs": "[[1, 1024, 8, 128], [1, 1024, 8, 128], []]",
+        "calls_per_step": 56.0,
+        "us_per_step": 203.84
+      },
+      {
+        "op": "aten::bmm",
+        "inputs": "[[1, 1, 2048], [1, 2048, 151936]]",
+        "calls_per_step": 1.0,
+        "us_per_step": 189.217
+      },
+      {
+        "op": "aten::add",
+        "inputs": "[[1, 8, 1024, 128], [1, 8, 1024, 128], []]",
+        "calls_per_step": 28.0,
+        "us_per_step": 172.163
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[128], [1, 1024, 8, 128]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 156.002
+      }
+    ]
+  },
+  "decode": {
+    "steps": 4,
+    "device_events_per_step": 1647.0,
+    "gpu_busy_us_per_step": 4082.88999999993,
+    "gpu_span_us_per_step": 38944.021250000005,
+    "device_sum_us_per_step": 4083.6572499999124,
+    "aten_self_us_per_step": 4083.6572499999124,
+    "aten": [
+      {
+        "name": "aten::mm",
+        "us_per_step": 1802.973,
+        "pct": 44.15
+      },
+      {
+        "name": "aten::mul",
+        "us_per_step": 579.8,
+        "pct": 14.2
+      },
+      {
+        "name": "aten::copy_",
+        "us_per_step": 383.029,
+        "pct": 9.38
+      },
+      {
+        "name": "aten::cat",
+        "us_per_step": 245.771,
+        "pct": 6.02
+      },
+      {
+        "name": "aten::mean",
+        "us_per_step": 231.217,
+        "pct": 5.66
+      },
+      {
+        "name": "aten::_cudnn_attention_forward",
+        "us_per_step": 228.419,
+        "pct": 5.59
+      },
+      {
+        "name": "aten::add",
+        "us_per_step": 217.733,
+        "pct": 5.33
+      },
+      {
+        "name": "aten::rsqrt",
+        "us_per_step": 121.284,
+        "pct": 2.97
+      },
+      {
+        "name": "aten::pow",
+        "us_per_step": 107.465,
+        "pct": 2.63
+      },
+      {
+        "name": "aten::neg",
+        "us_per_step": 106.992,
+        "pct": 2.62
+      },
+      {
+        "name": "aten::silu",
+        "us_per_step": 40.494,
+        "pct": 0.99
+      },
+      {
+        "name": "aten::argmax",
+        "us_per_step": 9.776,
+        "pct": 0.24
+      },
+      {
+        "name": "aten::bmm",
+        "us_per_step": 2.792,
+        "pct": 0.07
+      },
+      {
+        "name": "aten::index_select",
+        "us_per_step": 1.92,
+        "pct": 0.05
+      },
+      {
+        "name": "aten::cos",
+        "us_per_step": 1.648,
+        "pct": 0.04
+      },
+      {
+        "name": "aten::sin",
+        "us_per_step": 1.608,
+        "pct": 0.04
+      },
+      {
+        "name": "aten::arange",
+        "us_per_step": 0.736,
+        "pct": 0.02
+      }
+    ],
+    "modules": [
+      {
+        "name": "outside_leaf",
+        "us_per_step": 936.036,
+        "pct": 22.92
+      },
+      {
+        "name": "module/down_proj",
+        "us_per_step": 328.722,
+        "pct": 8.05
+      },
+      {
+        "name": "module/input_layernorm",
+        "us_per_step": 325.46,
+        "pct": 7.97
+      },
+      {
+        "name": "module/q_norm",
+        "us_per_step": 324.813,
+        "pct": 7.95
+      },
+      {
+        "name": "module/k_norm",
+        "us_per_step": 319.869,
+        "pct": 7.83
+      },
+      {
+        "name": "module/post_attention_layernorm",
+        "us_per_step": 308.372,
+        "pct": 7.55
+      },
+      {
+        "name": "module/up_proj",
+        "us_per_step": 298.291,
+        "pct": 7.3
+      },
+      {
+        "name": "module/gate_proj",
+        "us_per_step": 281.371,
+        "pct": 6.89
+      },
+      {
+        "name": "module/k_proj",
+        "us_per_step": 201.344,
+        "pct": 4.93
+      },
+      {
+        "name": "module/v_proj",
+        "us_per_step": 197.186,
+        "pct": 4.83
+      },
+      {
+        "name": "module/lm_head",
+        "us_per_step": 181.417,
+        "pct": 4.44
+      },
+      {
+        "name": "module/q_proj",
+        "us_per_step": 157.944,
+        "pct": 3.87
+      },
+      {
+        "name": "module/o_proj",
+        "us_per_step": 156.698,
+        "pct": 3.84
+      },
+      {
+        "name": "module/act_fn",
+        "us_per_step": 40.494,
+        "pct": 0.99
+      },
+      {
+        "name": "module/rotary_emb",
+        "us_per_step": 12.272,
+        "pct": 0.3
+      },
+      {
+        "name": "module/norm",
+        "us_per_step": 11.448,
+        "pct": 0.28
+      },
+      {
+        "name": "module/embed_tokens",
+        "us_per_step": 1.92,
+        "pct": 0.05
+      }
+    ],
+    "kernels": [
+      {
+        "name": "nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT",
+        "us_per_step": 579.661,
+        "pct": 14.19
+      },
+      {
+        "name": "nvjet_sm90_tst_16x64_64x16_2x1_v_bz_TNN",
+        "us_per_step": 398.53,
+        "pct": 9.76
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 4, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<c10::BFloat16, c10::BFloat16, c10::BFloat16, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
+        "us_per_step": 329.82,
+        "pct": 8.08
+      },
+      {
+        "name": "nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT",
+        "us_per_step": 314.642,
+        "pct": 7.7
+      },
+      {
+        "name": "nvjet_sm90_tst_64x8_64x16_2x1_v_bz_splitK_TNT",
+        "us_per_step": 284.155,
+        "pct": 6.96
+      },
+      {
+        "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, 4, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1> >(int, at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#7}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>, TrivialOffsetCalculator<1, unsigned int>, TrivialOffsetCalculator<1, unsigned int>, at::native::memory::LoadWithCast<1>, at::native::memory::StoreWithCast<1>)",
+        "us_per_step": 273.909,
+        "pct": 6.71
+      },
+      {
+        "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4> >(at::native::ReduceOp<float, at::native::MeanOps<float, float, float, float>, unsigned int, float, 4, 4>)",
+        "us_per_step": 231.217,
+        "pct": 5.66
+      },
+      {
+        "name": "nvjet_sm90_tst_512x8_64x3_2x1_v_bz_TNT",
+        "us_per_step": 180.513,
+        "pct": 4.42
+      },
+      {
+        "name": "cudnn_generated_fort_native_sdpa_sm80_flash_fprop_wmma_f16_knob_35_16x128x128_1x4x1_cga1x1x1_kernel0_0",
+        "us_per_step": 178.922,
+        "pct": 4.38
+      },
+      {
+        "name": "void at::native::elementwise_kernel<128, 2, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1}>(int, at::native::gpu_kernel_impl_nocast<at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > >(at::TensorIteratorBase&, at::native::BinaryFunctor<float, float, float, at::native::binary_internal::MulFunctor<float> > const&)::{lambda(int)#1})",
+        "us_per_step": 153.882,
+        "pct": 3.77
+      },
+      {
+        "name": "void at::native::(anonymous namespace)::CatArrayBatchedCopy_vectorized<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 3, 128, 1, 16, 8>(char*, at::native::(anonymous namespace)::CatArrInputTensorMetadata<at::native::(anonymous namespace)::OpaqueType<2u>, unsigned int, 128, 1>, at::native::(anonymous namespace)::TensorSizeStride<unsigned int, 4u>, int, unsigned int)",
+        "us_per_step": 152.929,
+        "pct": 3.74
+      },
+      {
+        "name": "void at::native::vectorized_elementwise_kernel<4, at::native::rsqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::rsqrt_kernel_cuda(at::TensorIteratorBase&)::{lambda()#2}::operator()() const::{lambda()#2}::operator()() const::{lambda(float)#1}, std::array<char*, 2ul>)",
+        "us_per_step": 121.284,
+        "pct": 2.97
+      }
+    ],
+    "shapes": [
+      {
+        "op": "aten::mm",
+        "inputs": "[[1, 2048], [2048, 6144]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 579.661
+      },
+      {
+        "op": "aten::mm",
+        "inputs": "[[1, 2048], [2048, 1024]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 398.53
+      },
+      {
+        "op": "aten::mm",
+        "inputs": "[[1, 6144], [6144, 2048]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 328.722
+      },
+      {
+        "op": "aten::mm",
+        "inputs": "[[1, 2048], [2048, 2048]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 314.642
+      },
+      {
+        "op": "aten::cat",
+        "inputs": "[[], []]",
+        "calls_per_step": 113.0,
+        "us_per_step": 245.771
+      },
+      {
+        "op": "aten::copy_",
+        "inputs": "[[1, 1, 2048], [1, 1, 2048], []]",
+        "calls_per_step": 114.0,
+        "us_per_step": 202.09
+      },
+      {
+        "op": "aten::mm",
+        "inputs": "[[1, 2048], [2048, 151936]]",
+        "calls_per_step": 1.0,
+        "us_per_step": 181.417
+      },
+      {
+        "op": "aten::mean",
+        "inputs": "[[1, 1, 2048], [], [], []]",
+        "calls_per_step": 57.0,
+        "us_per_step": 121.961
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[1, 16, 1, 128], [1, 1, 1, 128]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 111.514
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[1, 8, 1, 128], [1, 1, 1, 128]]",
+        "calls_per_step": 56.0,
+        "us_per_step": 95.425
+      },
+      {
+        "op": "aten::copy_",
+        "inputs": "[[1, 1, 16, 128], [1, 1, 16, 128], []]",
+        "calls_per_step": 56.0,
+        "us_per_step": 89.881
+      },
+      {
+        "op": "aten::copy_",
+        "inputs": "[[1, 1, 8, 128], [1, 1, 8, 128], []]",
+        "calls_per_step": 56.0,
+        "us_per_step": 87.794
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[1, 1, 2048], [1, 1, 1]]",
+        "calls_per_step": 57.0,
+        "us_per_step": 79.568
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[2048], [1, 1, 2048]]",
+        "calls_per_step": 57.0,
+        "us_per_step": 66.45
+      },
+      {
+        "op": "aten::rsqrt",
+        "inputs": "[[1, 1, 1]]",
+        "calls_per_step": 57.0,
+        "us_per_step": 63.354
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[128], [1, 1, 16, 128]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 62.881
+      },
+      {
+        "op": "aten::add",
+        "inputs": "[[1, 1, 2048], [1, 1, 2048], []]",
+        "calls_per_step": 56.0,
+        "us_per_step": 60.216
+      },
+      {
+        "op": "aten::mul",
+        "inputs": "[[128], [1, 1, 8, 128]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 60.0
+      },
+      {
+        "op": "aten::neg",
+        "inputs": "[[1, 16, 1, 64]]",
+        "calls_per_step": 28.0,
+        "us_per_step": 59.273
+      },
+      {
+        "op": "aten::_cudnn_attention_forward",
+        "inputs": "[[1, 16, 1, 128], [1, 8, 1027, 128], [1, 8, 1027, 128], [], [], [], [], [], [], [], [], [], []]",
+        "calls_per_step": 7.0,
+        "us_per_step": 57.242
+      },
+      {
+        "op": "aten::_cudnn_attention_forward",
+        "inputs": "[[1, 16, 1, 128], [1, 8, 1026, 128], [1, 8, 1026, 128], [], [], [], [], [], [], [], [], [], []]",
+        "calls_per_step": 7.0,
+        "us_per_step": 57.194
+      },
+      {
+        "op": "aten::_cudnn_attention_forward",
+        "inputs": "[[1, 16, 1, 128], [1, 8, 1025, 128], [1, 8, 1025, 128], [], [], [], [], [], [], [], [], [], []]",
+        "calls_per_step": 7.0,
+        "us_per_step": 57.032
+      },
+      {
+        "op": "aten::_cudnn_attention_forward",
+        "inputs": "[[1, 16, 1, 128], [1, 8, 1028, 128], [1, 8, 1028, 128], [], [], [], [], [], [], [], [], [], []]",
+        "calls_per_step": 7.0,
+        "us_per_step": 56.952
+      },
+      {
+        "op": "aten::add",
+        "inputs": "[[1, 1, 1], [], []]",
+        "calls_per_step": 57.0,
+        "us_per_step": 56.065
+      },
+      {
+        "op": "aten::pow",
+        "inputs": "[[1, 1, 2048], []]",
+        "calls_per_step": 57.0,
+        "us_per_step": 55.793
+      }
+    ]
+  }
+}

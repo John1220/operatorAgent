@@ -1,0 +1,194 @@
+{
+  "24": {
+    "turn": "completed",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare"
+        ],
+        "usage": {
+          "inputTokens": 539,
+          "outputTokens": 291,
+          "totalTokens": 6334,
+          "cacheReadTokens": 5504
+        },
+        "input_with_cache": 6043
+      },
+      {
+        "step": 2,
+        "usage": {
+          "inputTokens": 4352,
+          "outputTokens": 323,
+          "totalTokens": 6723,
+          "cacheReadTokens": 2048
+        },
+        "input_with_cache": 6400
+      }
+    ],
+    "totals": {
+      "inputTokens": 4891,
+      "outputTokens": 614,
+      "totalTokens": 13057,
+      "cacheReadTokens": 7552
+    }
+  },
+  "1": {
+    "turn": "completed",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare"
+        ],
+        "usage": {
+          "inputTokens": 505,
+          "outputTokens": 295,
+          "totalTokens": 6304,
+          "cacheReadTokens": 5504
+        },
+        "input_with_cache": 6009
+      },
+      {
+        "step": 2,
+        "receipts": [
+          "operator_context"
+        ],
+        "usage": {
+          "inputTokens": 7594,
+          "outputTokens": 95,
+          "totalTokens": 7689
+        },
+        "input_with_cache": 7594
+      },
+      {
+        "step": 3,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 876,
+          "outputTokens": 929,
+          "totalTokens": 9229,
+          "cacheReadTokens": 7424
+        },
+        "input_with_cache": 8300
+      },
+      {
+        "step": 4,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 5871,
+          "outputTokens": 283,
+          "totalTokens": 10250,
+          "cacheReadTokens": 4096
+        },
+        "input_with_cache": 9967
+      },
+      {
+        "step": 5,
+        "usage": {
+          "inputTokens": 5468,
+          "outputTokens": 1213,
+          "totalTokens": 12185,
+          "cacheReadTokens": 5504
+        },
+        "input_with_cache": 10972
+      }
+    ],
+    "totals": {
+      "inputTokens": 20314,
+      "outputTokens": 2815,
+      "totalTokens": 45657,
+      "cacheReadTokens": 22528
+    }
+  },
+  "8": {
+    "turn": "completed",
+    "steps": [
+      {
+        "step": 1,
+        "receipts": [
+          "operator_prepare"
+        ],
+        "usage": {
+          "inputTokens": 1911,
+          "outputTokens": 298,
+          "totalTokens": 6305,
+          "cacheReadTokens": 4096
+        },
+        "input_with_cache": 6007
+      },
+      {
+        "step": 2,
+        "receipts": [
+          "operator_context"
+        ],
+        "usage": {
+          "inputTokens": 1718,
+          "outputTokens": 94,
+          "totalTokens": 7700,
+          "cacheReadTokens": 5888
+        },
+        "input_with_cache": 7606
+      },
+      {
+        "step": 3,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 4222,
+          "outputTokens": 901,
+          "totalTokens": 9219,
+          "cacheReadTokens": 4096
+        },
+        "input_with_cache": 8318
+      },
+      {
+        "step": 4,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 1910,
+          "outputTokens": 890,
+          "totalTokens": 10992,
+          "cacheReadTokens": 8192
+        },
+        "input_with_cache": 10102
+      },
+      {
+        "step": 5,
+        "receipts": [
+          "operator_verify"
+        ],
+        "usage": {
+          "inputTokens": 1887,
+          "outputTokens": 865,
+          "totalTokens": 12736,
+          "cacheReadTokens": 9984
+        },
+        "input_with_cache": 11871
+      },
+      {
+        "step": 6,
+        "usage": {
+          "inputTokens": 1859,
+          "outputTokens": 732,
+          "totalTokens": 14367,
+          "cacheReadTokens": 11776
+        },
+        "input_with_cache": 13635
+      }
+    ],
+    "totals": {
+      "inputTokens": 13507,
+      "outputTokens": 3780,
+      "totalTokens": 61319,
+      "cacheReadTokens": 44032
+    }
+  }
+}

@@ -1,8 +1,13 @@
 # 无 GPU 的组件功能检查
 
-`FakeBackend` 是显式选择的离线后端，不检查本机 CUDA、不连接 SSH，也不根据本机是否有 GPU 切换路径。它实现现有 `Backend` 接口，接入正常的 Conductor、输入回读、验证、预算、归档、状态与取消流程。
+`FakeBackend` 是显式选择的离线后端，不检查本机 CUDA、不连接 SSH，也不根据本机是否有 GPU 切换路径。它实现现有 `Backend` 接口，接入正常的输入回读、验证、预算、归档、状态流程。
 
-当前实现可从源码树使用，工具契约版本为 `10`，尚未打包发布。脚本模型支持 **ReLU、matmul**；候选使用 CPU Python/NumPy，不能用它检查 Triton/CUDA 编译或 GPU 数值正确性。
+> **2026-12-08 起本文换了口径**：旧内层循环（`operator_run` / `operator_repair` / `operator_bench`）
+> 与 `legacy` 工作流模式一并退役，写核回到外层模型。所以「跑一次」不再是「让本包自己生成、
+> 自己修复、自己跑完一整段」，而是**你自己写核**，本包负责冻结契约、判定、执行与记账。
+> 决策与影响面见[旧内层循环退役记录](../architecture/legacy-loop-retirement-20261208.md)。
+
+脚本模型支持 **ReLU、matmul**；候选使用 CPU Python/NumPy，不能用它检查 Triton/CUDA 编译或 GPU 数值正确性。
 
 ## 运行一次
 
@@ -10,107 +15,128 @@
 
 ```sh
 FAKE_RUN_ROOT=$(mktemp -d /tmp/operator-agent-fake.XXXXXX)
-python -m operator_agent run \
-  --backend fake --dsl python --request relu --shapes 8,16 \
-  --run-dir "$FAKE_RUN_ROOT/run" \
-  --wall-clock-s 60 --max-llm-calls 8 --oracle-total 20
+python -m operator_agent prepare \
+  --dsl python --request relu --shapes 8,16 \
+  --run-dir "$FAKE_RUN_ROOT/run"
+
+cat > "$FAKE_RUN_ROOT/cand.py" <<'PY'
+import numpy as np
+def kernel(X):
+    return np.maximum(X, 0)
+PY
+
+python -m operator_agent verify \
+  --run-dir "$FAKE_RUN_ROOT/run" --code-file "$FAKE_RUN_ROOT/cand.py" --backend fake
 
 python -m operator_agent status --run-dir "$FAKE_RUN_ROOT/run"
 ```
 
-`run` 异步返回 `invocation_id`，继续用 `status` 查终态。默认使用 `fake` 模型，无需模型地址或密钥，不读取密钥文件、不发送 API 请求；已有 LLM 环境变量也不会把这条运行自动变成真实调用。
+`prepare` 建一个**有界**的 host 任务（额度用 `--max-verifications` / `--wall-clock-s` 改），
+`verify` 判定你给的那份源码，`status` 读回任务账本。**本包不产生模型调用** —— 写核在你那边，
+所以不需要模型地址或密钥，不读取密钥文件、不发送 API 请求；已有 LLM 环境变量也不会让这条流程变成真实调用。
 
-正常运行的预期结果：
+`verify` 的预期结果（实测）：
 
 ```json
 {
-  "phase": "done",
-  "execution_context": {"mode": "fake", "test_only": true, "gpu_acceptance": false},
-  "summary": {
-    "levels": {"L1": true, "L2": true, "L3": false},
-    "all_passed": false,
-    "validity": "uninformative"
-  }
+  "ok": true,
+  "levels": {"L1": true, "L2": true, "L3": false},
+  "execution_context": {"mode": "fake", "test_only": true, "gpu_acceptance": false}
 }
 ```
 
-这里 L1/L2 表示 **CPU 候选**通过了现有语法、接口和完整正确性套件；L3 明确不具备 GPU 验收资格。`phase=done` 表示任务结束，不能据此声称 GPU 算子交付成功。日志中 L3 的 `FAILED` 与 `all_passed=false` 是预期行为。
+这里 L1/L2 表示 **CPU 候选**通过了现有语法、接口和完整正确性套件；L3 明确不具备 GPU 验收资格。
+`status` 的 `phase` 是 `awaiting_host`（还有探索额度），`host_task.latest_verification` 之外的那格
+`latest_verification.full_l2_passed` 为 `true` 表示账本确实记着一次完整 L2 通过。
+
+**不能据此声称 GPU 算子交付成功**：L3 的 `FAILED` 与 `validity=uninformative` 是预期行为 ——
+fake 读数没有 GPU 验收资格。
+
+### 独立终评
+
+同一个任务里再验一次同一份源码、但标成独立终评，走的是另一条预算预留：
+
+```sh
+python -m operator_agent verify \
+  --run-dir "$FAKE_RUN_ROOT/run" --code-file "$FAKE_RUN_ROOT/cand.py" --backend fake \
+  --verification-purpose final
+```
+
+终评完成后 `status` 的 `phase` 变成 `final_complete`，`host_task.terminal` 为 `true`。
+终评要求**同一份源码**已完整通过 L2 —— 换源码就不是终评了。
 
 ## 场景与硬件规格
 
-`--fake-scenario` 默认 `success`：
+`FakeBackend` 的场景注入（`compile-repair` / `correctness-repair` / `timeout` 等）原本服务于
+旧内层循环的「生成 → 判 → 修」闭环：它要有一份**模型生成的**源码才能注入编译失败或数值错误。
+那条闭环退役后，产品面不再暴露场景开关 —— 现在 `backend=fake` 走的是默认场景
+（`success`）。这些场景仍是 `FakeBackend` 内部的能力（测试用），但**没有产品入口**。
 
-| 场景 | 注入与预期行为 |
-|---|---|
-| `success` | 正常生成、CPU 执行、完整 L2 和归档；L3 保持测试证据 |
-| `compile-repair` | 首份源码编译失败；相同源码重复尝试仍失败，Fixer 改源码后恢复。使用 `--max-rounds 2` |
-| `correctness-repair` | 首份源码的输出被注入数值错误；真实 L2 失败，修复后的新源码再走完整 L2。使用 `--max-rounds 2` |
-| `no-improvement` | 候选与基线固定为 1 ms，检查相同观测的处理；不能用它宣称已验证真实优化收敛，测试读数不累计有效停滞 |
-| `timeout` | 编译调用持续阻塞，交由真实监督进程按任务墙钟终止，或由用户取消 |
-| `transport-unknown` | 返回“执行结果未知”，L2 不通过，不运行 L3；没有实际网络请求 |
-| `hardware-missing` | 硬件信息读取抛错，任务失败，不执行候选 |
+`--fake-profile small|large|unknown` 同理：它提供声明式规格（`small`/`large` 的每 SM 共享内存
+为 48/228 KiB，`unknown` 缺失这项信息），不对应真实卡型，不伪造 GPU UUID、驱动或真实性能。
+换 profile 会改变后端指纹。
 
-例如检查自动修复：
+## 取消
 
-```sh
-python -m operator_agent run \
-  --backend fake --fake-scenario correctness-repair \
-  --dsl python --request relu --shapes 8,16 \
-  --max-rounds 2 --run-dir "$FAKE_RUN_ROOT/repair"
-```
-
-`--fake-profile small|large|unknown` 提供声明式规格。`small`/`large` 的每 SM 共享内存为 48/228 KiB，用于检查规划和资源适配；`unknown` 缺失这项信息，让现有流程暴露未知或拒绝。它们不对应真实卡型，不伪造 GPU UUID、驱动或真实性能。换 profile 会改变后端指纹。
-
-验证预算可以直接缩小现有 `--max-llm-calls`、`--oracle-total`、`--wall-clock-s`，没有另造一套 fake 预算。脚本回复占用逻辑模型调用预留，但账本里没有 provider dispatch/API usage，费用记录为零、来源为 `test_fixture`。
-
-取消复用现有入口：
+前台长工具（`verify`）走**受监督的 worker**，所以它有 `invocation_id`，也就有取消入口：
 
 ```sh
-python -m operator_agent cancel --run-dir "$FAKE_RUN_ROOT/run" --invocation-id <run返回的ID>
-python -m operator_agent status --run-dir "$FAKE_RUN_ROOT/run"
+python -m operator_agent cancel --run-dir "$FAKE_RUN_ROOT/run" --invocation-id <调用返回的ID>
+python -m operator_agent status --run-dir "$FAKE_RUN_ROOT/run" --invocation-id <调用返回的ID>
 ```
 
-取消场景可先用 `--fake-scenario timeout` 启动另一份新目录，在 `fake-events.jsonl` 出现 `blocked` 后取消。核对终态 `cancelled` 与 `cleanup.worker_reaped`；清理无法证明的字段仍保留 unknown。
+核对终态 `cancelled` 与 `cleanup.worker_reaped`；清理无法证明的字段仍保留 unknown。
+
+注意与旧流程的区别：旧流程里被取消的是一整段无人值守运行（`autonomous.json`），
+现在被取消的是**一次调用**；host 任务本身有墙钟上限，跑不完自己到期。
 
 ## Fake GPU 配真实模型
 
-已有正常模型配置时，显式添加 `--llm-mode live`：
+**这条在退役后没有了**：真实模型调用只发生在旧内层循环（自己生成、自己修复）里，
+产品面不再有任何工具会调模型 —— 写核在外层模型那边，本包只冻结契约、给材料、判定、执行。
 
-```sh
-python -m operator_agent run \
-  --backend fake --llm-mode live --dsl python \
-  --request relu --shapes 8,16 --max-llm-calls 8 \
-  --run-dir "$FAKE_RUN_ROOT/live-model"
-```
+`FakeBackend` 内部仍保留 `llm=live` 这档配置（给测试用），但没有产品入口。
 
-这会调用现有 `LLMClient`，产生真实模型费用，仍执行 CPU Python 候选并保留 test_only 标记。NumPy/math 以外的 import 和动态代码/IO 形式会被后端拒绝，不能借此直接运行模型生成的 Torch/Triton/CUDA 代码。现有 `exec_guard` 提供进程和资源约束，不是敌意代码的安全沙箱。
+## MCP 的对应调用
 
-MCP 的 `operator_run` 同样支持：
+`operator_verify` 同样可选 `backend=fake`：
 
 ```json
 {
-  "request": "relu",
-  "shapes": [[8, 16]],
-  "dsl": "python",
+  "code": "import numpy as np\ndef kernel(X):\n    return np.maximum(X, 0)\n",
   "backend": "fake",
-  "fake": {"scenario": "compile-repair", "profile": "small", "llm": "fake"},
-  "max_rounds": 2,
   "run_dir": "/tmp/operator-agent-fake-example"
 }
 ```
 
-CLI/MCP 的 `verify`、`repair` 也可选择 `backend=fake`，使用默认硬件与场景；`verify` 检查给定 Python 源码，`repair` 沿用真实模型客户端。场景和脚本模型选项属于自主 `run`。发布工件和 DSH 宿主安装后的行为仍需单独验收，源码树检查不代替它们。
+（`run_dir` 必须先由 `operator_prepare` 建成一个有界的 host 任务。）
+`operator_verify` 的回包刻意**不带整本账本**：账本每轮长一条，整本塞进回包会让回包随轮次线性长大，
+而外层模型是直接读这个 JSON 的。逐条回执在 `verify-N/`，账本在 `journal.jsonl`。
 
 ## 结果隔离与租卡前后的分工
 
-自主运行目录保存 `autonomous.json`、`run-status.json`、`conductor.json`、`model-journal/`、`fake-events.jsonl`、候选、验证记录及 `output/` 内的代码和报告。报告开头显示 `FAKE / test_only`；启动、运行、异常、超时、取消和完成结果均保留 `execution_context`。
+host 任务目录保存 `declaration.json`、`contract.json`、`host-task-policy.json`、`journal.jsonl`、
+`verify-N/`（候选、报告、证据）、`tool-calls/` 与 `output/` 内的产物。报告开头显示
+`FAKE / test_only`；启动、运行、异常、超时、取消和完成结果均保留 `execution_context`。
 
-fake Conductor 要求显式 `run_root`，使用独立的 `fake-kernel_db.jsonl`、`fake-failure_db.jsonl`、日志与产物目录，不接收外部语料库实例。性能读数不能获得验收、调优、进度或生产入库资格，即使固定加速比达到门槛，也不把 L3 判为通过。正向语料不会因这次 fake 运行入库。
+性能读数不能获得验收、调优、进度或生产入库资格，即使固定加速比达到门槛，也不把 L3 判为通过。
+正向语料不会因这次 fake 运行入库。
 
-建议日常先跑 fake 模型和 fake 后端，检查组件功能；需要核对模型接线时显式启用真实模型。租到 GPU 后再用 `ssh` 后端读取实际硬件/运行时、检查资源限制，验证 Triton/CUDA 编译、GPU 正确性和同卡性能。不同卡型的成绩按各自设备身份留存，fake 数值不能补齐一期对照实验或真机验收。
+建议日常先跑 fake 后端，检查组件功能；租到 GPU 后再用 `ssh` 后端读取实际硬件/运行时、检查资源限制，
+验证 Triton/CUDA 编译、GPU 正确性和同卡性能。不同卡型的成绩按各自设备身份留存，fake 数值不能补齐
+一期对照实验或真机验收。
 
-相关实现回归为 `tests/unit/fake_backend/` 与 `tests/acceptance/fake_backend/`，覆盖实际候选执行、修复、证据标记、隔离、模型预算、墙钟、取消，以及传输/硬件失败。
+相关实现回归为 `tests/unit/fake_backend/`，覆盖实际候选执行、证据标记、隔离、墙钟、取消，
+以及传输/硬件失败。
 
-## 本次验证记录（2026-11-02）
+## 本次验证记录
 
-执行 `python -B -m pytest tests/unit tests/hygiene tests/acceptance/fake_backend -q`：**5718 passed、1 skipped**，其中 fake 专项 52 项。另在清空模型配置后通过实际 CLI 启动 ReLU 任务并查询终态：`done`，L1/L2 通过，L3 不通过，`validity=uninformative`、`test_only=true`。这些记录仅证明源码树的离线组件检查，不是发布工件或真机 GPU 验收。
+- 2026-12-08（退役后）：实跑 CLI `prepare → verify --backend fake → status`，
+  `verify` 回包 `levels={L1:True,L2:True,L3:False}`、`execution_context.test_only=true`、
+  `gpu_acceptance=false`，回包 8968 字节（模型直接读得完）；`status` 的 `phase=awaiting_host`、
+  `latest_verification.full_l2_passed=true`。这些记录只证明源码树的离线组件检查，
+  不是发布工件或真机 GPU 验收。
+- 2026-11-02（退役前）：`python -B -m pytest tests/unit tests/hygiene tests/acceptance/fake_backend -q`
+  **5718 passed、1 skipped**，其中 fake 专项 52 项；当时还通过实际 CLI 启动 ReLU 任务并查询终态：
+  `done`，L1/L2 通过、L3 不通过，`validity=uninformative`、`test_only=true`。这条记录保留原身份，
+  不代表当前接口还能跑出同样的 `phase=done`（内层循环已退役）。

@@ -1,5 +1,5 @@
 # DSH 侧接线：两条记录。
-#   1) mcp-operator   —— MCP stdio server（host 九工具；legacy 保留内层入口，
+#   1) mcp-operator   —— MCP stdio server（host 十工具；legacy 保留内层入口，
 #                        给模型的说明也在它这里：server 的 `initialize.instructions`）
 #   2) operator-tools —— 斜杠命令 `/op` 和原生主模型预算硬门，不注册提示段
 #

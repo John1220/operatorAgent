@@ -24,9 +24,8 @@
     版本号与路径是被修的对象, 掩掉就等于把 Fixer 需要的信息吃掉 (有一条用例钉住这条不对称)。
   · 远端**载荷自带的** `result["error"]` (候选在远端跑出来的 traceback) 同样原样保留: 那不是
     传输细节。本片的靶子是「异常原文」, 不是「一切远端文本」。
-  · `HTTPExecutor` 的两条各按去处处理: 它的 `/health` 探测 reason **掩了** (那份 reason 与 ssh
-    那一路同一个去处 —— `Resolution.attempts`，将来要入库)；它的 compile 那条 raise 走的是
-    `e.reason` 而不是整条 URL (`urllib` 的 `str()` 里不含 URL)，不在泄漏面上 (清点结论见 doc 60)。
+  · ~~`HTTPExecutor` 的两条~~ —— 该传输 2026-12-07 已退役（无产品调用方），
+    `test_the_http_probe_reason_is_masked_too` 一并移除。
   · **print 出口没掩** (如 `_pinned_gpu` 那句 `print(…: {e})`): 它只进被 `capture_execution`
     收到的 stdout 日志, 不进判决、不进签名。这一格留在这里当**已知未做**, 不假装覆盖。
 
@@ -265,19 +264,6 @@ class TestTheRemoteExits(unittest.TestCase):
         ok, reason = ex.probe_connection()
         self.assertFalse(ok)
         self.assertEqual("OSError: nodename nor servname provided", reason)
-
-    def test_the_http_probe_reason_is_masked_too(self):
-        """同一道掩码的第二个探连通出口 (HTTP 那一路) —— 没有它这一行就没有读者"""
-        from urllib.error import URLError
-        from operator_agent.execute.remote_executor import HTTPExecutor
-        ex = HTTPExecutor(base_url="http://203.0.113.9:18080")
-        with mock.patch("urllib.request.urlopen",
-                        side_effect=URLError(OSError("connect to host 203.0.113.9 port 18080"))):
-            ok, reason = ex.probe_connection()
-        self.assertFalse(ok)
-        self.assertNotIn("203.0.113.9", reason, reason)
-        self.assertNotIn("18080", reason, reason)
-        self.assertIn("URLError", reason, "类名要留着: 那是「连不上」与「跑完了报错了」的分界")
 
 
 class TestTheScopeIsExactlyRemote(unittest.TestCase):

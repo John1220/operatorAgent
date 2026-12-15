@@ -19,8 +19,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from operator_agent.generate import agent_runtime as ar  # noqa: E402
-from operator_agent.generate.agent_runtime import precompile_checks  # noqa: E402
 from operator_agent.core.confirm import ConfirmRecord  # noqa: E402
 from operator_agent.decide.eligibility import (  # noqa: E402
     ALL_FALSE, ALL_TRUE, CLAIM_LEVELS, CLAIM_OBSERVED, CLAIM_PERSISTED,
@@ -30,7 +28,8 @@ from operator_agent.decide.eligibility import (  # noqa: E402
 from operator_agent.decide.oracle import admit_to_corpus  # noqa: E402
 from operator_agent.core.source_lang import COVERAGE_AST, COVERAGE_NONE, COVERAGE_REGEX  # noqa: E402
 from operator_agent.core.source_lang import classify  # noqa: E402
-from tests.unit.test_agent_runtime import _action, _ctx  # noqa: E402
+from operator_agent.core.schemas import KernelArtifact
+from operator_agent.core.report import build_report
 
 
 def _metrics(**extra):
@@ -43,11 +42,6 @@ def _metrics(**extra):
 def _claim(**kw):
     return claim_level(eligibility=ALL_TRUE, validity="valid",
                        correctness_verified=True, coverage_mode=COVERAGE_AST, **kw)
-
-
-def _patch_with(source):
-    return ar.Patch(path="candidate/code.py", new_source=source,
-                    parent_source="def kernel(A, B):\n    return A + B\n")
 
 
 class TestTheLadderIsClosedAndMonotone(unittest.TestCase):
@@ -197,30 +191,6 @@ class TestTheMaskIsReadWithoutFilling(unittest.TestCase):
         self.assertEqual(CLAIM_OBSERVED, rec.level)
 
 
-class TestTheCoverageIsTheSameNumberAsTheRuntimePublishes(unittest.TestCase):
-    """入库门算的 mode 与 §21.4 发布在血缘里的 `AuditCoverage.mode` 必须同一个来源
-
-    入库那条线走 `source_lang.classify(artifact.code, task.target.dsl)`; 血缘那条线走
-    `precompile_checks(...).coverage.mode`, 而它内部也是 `classify(patch.new_source,
-    ctx.language)`。两条线读同一份源码时必须给同一个读数 —— 否则「上游留痕的覆盖」与
-    「下游拿来判的覆盖」是两句话。
-    """
-
-    CASES = (("python", "def kernel(A, B):\n    return A @ B\n"),
-             ("triton", "def kernel(A, B):\n    return A @ B\n"),
-             ("cuda_c", "// C++ 源码\n__global__ void k() {}\n"),
-             ("verilog", "module m; endmodule\n"))
-
-    def test_the_two_readings_agree(self):
-        for declared, source in self.CASES:
-            with self.subTest(declared=declared):
-                published = precompile_checks(
-                    _action(patch=_patch_with(source)), _ctx(language=declared)
-                ).coverage.mode
-                self.assertEqual(classify(source, declared).coverage, published,
-                                 "上游留痕的覆盖与下游拿来判的覆盖不是同一个读数")
-
-
 class TestTheAdmissionGateReadsTheCeiling(unittest.TestCase):
     """§22.3 的「与 promotion」那一半: 上限是**判据**, 不只是留痕"""
 
@@ -356,13 +326,23 @@ class TestTheReportAndTheUnableSectionReadIt(unittest.TestCase):
 class TestTheOnlyProducerFeedsTheOnlyGate(unittest.TestCase):
     """结构守卫: 门读的那一格必须由生产路径在**调门之前**写进去"""
 
-    def test_the_conductor_writes_the_claim_level_before_calling_the_gate(self):
+    def test_the_admission_path_writes_the_claim_level_before_calling_the_gate(self):
+        """2026-12-08：旧内层循环退役 —— 写入点从 `app/conductor.py` 搬到了
+        `core/corpus_admission.py`（入库写入点：它发布 `claim_level` 那一格）。
+
+        纪律没变：门（`admit_to_corpus`）读 `metrics["claim_level"]`，所以这一格必须
+        在调门之前就在那份 metrics 里。
+        """
         src = (Path(__file__).resolve().parents[2] / "operator_agent"
-               / "app/conductor.py").read_text(encoding="utf-8")
-        written = src.index('metrics["claim_level"] =')
-        called = src.index("admit_to_corpus(")
-        self.assertLess(written, called,
-                        "入库门读了 claim_level, 但生产路径没在调它之前写进去")
+               / "core" / "corpus_admission.py").read_text(encoding="utf-8")
+        # 写侧：`publish()` 把 claim 写进 `benchmark.json` / `result.json` 那一格
+        self.assertIn('data["claim_level"] = claim', src)
+        self.assertIn('data.update(corpus_admission=metadata, claim_level=claim)', src)
+        # 门只有一处判据、且它读的就是那一格
         self.assertEqual(1, src.count("admit_to_corpus("),
                          "入库判据的调用点不止一处 —— 判据只有一处是这条线的全部意义")
+        oracle = (Path(__file__).resolve().parents[2] / "operator_agent"
+                  / "decide" / "oracle.py").read_text(encoding="utf-8")
+        self.assertIn('claim = metrics.get("claim_level")', oracle,
+                      "门不再读 `metrics['claim_level']` —— 本条守卫的纪律要跟着复核")
 

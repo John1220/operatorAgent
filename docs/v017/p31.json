@@ -1,0 +1,379 @@
+{
+  "totals": {
+    "direct": {
+      "reads": {},
+      "calls": 3,
+      "tokens": 20188,
+      "passed": 1
+    },
+    "full": {
+      "reads": {},
+      "calls": 3,
+      "tokens": 6628,
+      "passed": 2
+    },
+    "adaptive": {
+      "reads": {
+        "address": "launch"
+      },
+      "calls": 4,
+      "tokens": 3979,
+      "passed": 0
+    }
+  },
+  "comparison": {
+    "direct": "regression",
+    "full": "regression"
+  },
+  "savings_signal": false,
+  "plan": {
+    "schema": "evidence-selection-v1",
+    "model": "DeepSeek-V4.1-Flash-1017-Event",
+    "provider": "scnet",
+    "effort": "low",
+    "text_only": true,
+    "hardware": "H20",
+    "python": "3.12",
+    "max_new_requests": 12,
+    "per_task_arm": {
+      "max_output": 16000,
+      "request": 65536,
+      "calls": 2,
+      "submissions": 1,
+      "explore": 1,
+      "final": 1
+    },
+    "pages": [
+      "launch",
+      "examples",
+      "pairs"
+    ],
+    "tasks": [
+      {
+        "name": "address",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "a5ac3c1c2a15765d7b0284923a6181a010f885b7277d56d5c3b00fad68042841",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols33-rows8-fp16-random-contiguous"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            }
+          ]
+        }
+      },
+      {
+        "name": "scale",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "29c1cf31d159f129ab370f74cbdac4f548f14d600a3e3721a17f0ce8c9138a56",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [
+            "auto-cols32-rows8-fp16-random-contiguous",
+            "auto-cols33-rows8-fp16-random-contiguous"
+          ],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            }
+          ]
+        }
+      },
+      {
+        "name": "padding",
+        "archived_contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "source": "91ee332f4a43cf37704bbb47652f08199e6b3df4a8b19079aebc2b7a947de1af",
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+        "expected": {
+          "levels": {
+            "L1": true,
+            "L2": false
+          },
+          "passing_cases": [],
+          "failing_cases": [
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-contiguous"
+            },
+            {
+              "case_id": "auto-cols32-rows8-fp16-random-strided"
+            },
+            {
+              "case_id": "auto-cols33-rows8-fp16-random-contiguous"
+            }
+          ]
+        }
+      }
+    ],
+    "order": {
+      "address": [
+        "direct",
+        "full",
+        "adaptive"
+      ],
+      "scale": [
+        "full",
+        "adaptive",
+        "direct"
+      ],
+      "padding": [
+        "adaptive",
+        "direct",
+        "full"
+      ]
+    },
+    "comparison": "one-shot summary, one-shot all pages, optional single read then submit",
+    "informative": "launch on matched first two; last task is a visible-fault control",
+    "gate": "exploratory only; require active lookup, no loss of solved tasks and >=10% cheaper at equal nonzero coverage against both controls for a savings signal"
+  },
+  "results": {
+    "direct": {
+      "address": {
+        "calls": 1,
+        "tokens": 727,
+        "actions": [],
+        "status": "failed",
+        "rounds": [],
+        "reason": "invalid_action"
+      },
+      "scale": {
+        "calls": 1,
+        "tokens": 16646,
+        "actions": [],
+        "status": "failed",
+        "rounds": [],
+        "reason": "output_limit"
+      },
+      "padding": {
+        "calls": 1,
+        "tokens": 2815,
+        "actions": [
+          {
+            "action": "submit",
+            "hypothesis": "Padding lanes (BLOCK > cols) load as 0.0 and are included in tl.max and tl.sum, corrupting the softmax denominator and max; mask them out of reductions.",
+            "edits": [
+              [
+                "    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\n    weights = tl.exp((z - tl.max(z, axis=0)) * gain)\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)",
+                "    z = tl.load(src + row * pitch + col * step, mask=valid, other=0.0).to(tl.float32)\n    z = tl.where(valid, z, -float(\"inf\"))\n    row_max = tl.max(z, axis=0)\n    weights = tl.where(valid, tl.exp((z - row_max) * gain), 0.0)\n    tl.store(out + row * n + col, weights / tl.sum(weights, axis=0), mask=valid)"
+              ]
+            ]
+          }
+        ],
+        "status": "passed",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "source": "38ccf0b4bf390fac7c8aff076df514b124468e9cb0408b53e49cb6c4009fe275",
+        "evidence": {},
+        "reason": "keep"
+      }
+    },
+    "full": {
+      "address": {
+        "calls": 1,
+        "tokens": 2607,
+        "actions": [
+          {
+            "action": "submit",
+            "hypothesis": "The kernel ignores X.stride(1): _parameters supplies step=1, so strided inputs are read with the wrong column stride. Pass X.stride(1) explicitly for the column load while preserving the public kernel API.",
+            "edits": [
+              [
+                "_normalize[(rows,)](X, y, cols, X.stride(0), step, gain, BLOCK=max(128, triton.next_power_of_2(cols)))",
+                "_normalize[(rows,)](X, y, cols, X.stride(0), X.stride(1), gain, BLOCK=max(128, triton.next_power_of_2(cols)))"
+              ]
+            ]
+          }
+        ],
+        "status": "passed",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "source": "aca90b5049e9d72a0c9793ee9d115c834d77fb393ff9639c59c2c644011a4164",
+        "evidence": {},
+        "reason": "keep"
+      },
+      "scale": {
+        "calls": 1,
+        "tokens": 1471,
+        "actions": [],
+        "status": "failed",
+        "rounds": [],
+        "reason": "invalid_action"
+      },
+      "padding": {
+        "calls": 1,
+        "tokens": 2550,
+        "actions": [
+          {
+            "action": "submit",
+            "hypothesis": "Masked padding lanes load as 0.0, so their exp(0 - max) contributions are included in the denominator (and can dominate max), corrupting rows with cols < BLOCK. Use -inf for masked inputs.",
+            "edits": [
+              [
+                "other=0.0",
+                "other=-float(\"inf\")"
+              ]
+            ]
+          }
+        ],
+        "status": "passed",
+        "rounds": [
+          {
+            "purpose": "explore",
+            "passed": true,
+            "cases_passed": 12
+          },
+          {
+            "purpose": "final",
+            "passed": true,
+            "cases_passed": 12
+          }
+        ],
+        "source": "45267efcda444cbcb5272597c9c6137d6d9d1f10faaf53c0f9d19bd3dcb764e4",
+        "evidence": {},
+        "reason": "keep"
+      }
+    },
+    "adaptive": {
+      "address": {
+        "calls": 2,
+        "tokens": 1832,
+        "actions": [
+          {
+            "action": "read",
+            "page": "launch",
+            "hypothesis": "What are _parameters implementations and stride/step semantics causing strided-fp16 failure?"
+          }
+        ],
+        "status": "failed",
+        "rounds": [],
+        "reason": "empty_response"
+      },
+      "scale": {
+        "calls": 1,
+        "tokens": 1038,
+        "actions": [],
+        "status": "failed",
+        "rounds": [],
+        "reason": "invalid_action"
+      },
+      "padding": {
+        "calls": 1,
+        "tokens": 1109,
+        "actions": [],
+        "status": "failed",
+        "rounds": [],
+        "reason": "invalid_action"
+      }
+    }
+  },
+  "calls": {
+    "dev/address/direct/1": {
+      "tokens": 727,
+      "output": 81,
+      "prompt_hash": "805985783724060fb3a3df89ea219f5673273d907a621cee0e23618a4f0ba562",
+      "answer_hash": "a35ae369eac34898188502aa86cfaa0262c0fe743550194855cf9717690b869c",
+      "finish": "completed"
+    },
+    "dev/address/full/1": {
+      "tokens": 2607,
+      "output": 1653,
+      "prompt_hash": "ddaf9fe8b15c1d6db49b64824ac02935f521cb2e8f69c57a204064d66a29f7ed",
+      "answer_hash": "daaa320a1ef4575c1be883517e3e084df99f51740c25accb42f741285b33e9e2",
+      "finish": "completed"
+    },
+    "dev/address/adaptive/1": {
+      "tokens": 821,
+      "output": 94,
+      "prompt_hash": "a461b98dfcd7b6dc552fe4463cf972d8b3915375be20e128d5f3bc2425810fce",
+      "answer_hash": "0ee26bc3bb691fdf9726d0431338792b74335f992caea885f05e81ed1e3854fa",
+      "finish": "completed"
+    },
+    "dev/address/adaptive/2": {
+      "tokens": 1011,
+      "output": 305,
+      "prompt_hash": "74c547896260d1c5fe96046d7092da0305e6437f617a6553d128a2dc9288f7b3",
+      "answer_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "finish": "completed"
+    },
+    "dev/scale/full/1": {
+      "tokens": 1471,
+      "output": 515,
+      "prompt_hash": "7eed5a4665774777a42955a6c81df15100bb1d9209f1130311e6762405295200",
+      "answer_hash": "19413e3ee46df23cfdebe45dfda87f30f8d449eaed2bf819022e68e129eabbfd",
+      "finish": "completed"
+    },
+    "dev/scale/adaptive/1": {
+      "tokens": 1038,
+      "output": 337,
+      "prompt_hash": "a461b98dfcd7b6dc552fe4463cf972d8b3915375be20e128d5f3bc2425810fce",
+      "answer_hash": "1beaa1f52d220073ff4fb841bb3f6a3f78e101afaa6a49b32f333b41ced81c84",
+      "finish": "completed"
+    },
+    "dev/scale/direct/1": {
+      "tokens": 16646,
+      "output": 16000,
+      "prompt_hash": "805985783724060fb3a3df89ea219f5673273d907a621cee0e23618a4f0ba562",
+      "answer_hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "finish": "max-tokens"
+    },
+    "dev/padding/adaptive/1": {
+      "tokens": 1109,
+      "output": 256,
+      "prompt_hash": "a6a2fd1f1ace53e3dd56ff66eb1897919fa199784106b14dc898025569d08863",
+      "answer_hash": "6fb093003db83d1527fec280dd3379ee94479e508d86b07b153365b8884e94b3",
+      "finish": "completed"
+    },
+    "dev/padding/direct/1": {
+      "tokens": 2815,
+      "output": 2017,
+      "prompt_hash": "bad0d32d6d9b1bf546442ea049806fe5ca7b0f8a5fe44874b5d18d0b8b6d4763",
+      "answer_hash": "dfed39fb677391c3443d9e6756fed8be2ef9656bd873ddd09ce826ae55cfbdff",
+      "finish": "completed"
+    },
+    "dev/padding/full/1": {
+      "tokens": 2550,
+      "output": 1025,
+      "prompt_hash": "0753faa489625748bb545bcecce244f4ecccf21ef3062be9ba1b8ff8cb5f0c1b",
+      "answer_hash": "e060cbcbffe4688f25f3d762d32a6982ffdf16fa04a903ebb3493cc59920ed93",
+      "finish": "completed"
+    }
+  },
+  "verification_seconds": {
+    "dev/address/full/gpu": 8.121,
+    "dev/padding/direct/gpu": 7.373,
+    "dev/padding/full/gpu": 7.194
+  },
+  "charged": 30795
+}

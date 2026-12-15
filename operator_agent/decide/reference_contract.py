@@ -31,7 +31,7 @@ PINNED_RUNTIME = dict(
     # 版本串的真源在 `core.runtime_pin.TORCH_VERSION`（部署模板 execute 层读它，
     # 而 execute 不能 import decide）。这里**不能** import: 本文件在远端是被当成
     # 顶层模块平铺加载的（scp 到 work_dir 根），任何 `from ..` 都会 ImportError，
-    # 身份回执随之变空。两份字面量由 tests/unit/v08/test_deploy_runtime_pin.py 钉住。
+    # 身份回执随之变空。两份字面量由 tests/legacy/v08/test_deploy_runtime_pin.py 钉住。
     torch_version="2.14.0+cu130", torch_git="08187d9e0fba026dc8217405802ab5381dc88d90", cuda_runtime="13.0",
     device="cuda:0", device_name="NVIDIA H20", compute_capability="9.0",
     driver_version="580.105.08",
@@ -160,6 +160,20 @@ FUSED_LN_RESIDUAL_REFERENCE = ReferenceContract(
     rtol=1e-2,
     required_matched_ratio=1.0)
 
+# H20 torch 2.14.0+cu130 cp312 wheel, checked separately against its RECORD.
+# Treat the three libraries as a single runtime, never mix individual files.
+from dataclasses import replace as _replace
+ATTENTION_PY312 = _replace(ATTENTION_REFERENCE, execution=_replace(
+    ATTENTION_REFERENCE.execution, native_libraries=(
+        ("libtorch_cpu.so", "7939d5f727123dd5536aefd0eb634544c888eedfa21f00f9d336df07de9872ed"),
+        ("libtorch_cuda.so", "9ed4b912d08ae0a59c1638e9077b6d8f0439d7bd680e4a1a274441d42dd7b3f9"),
+        ("libtorch_python.so", "a16d9190d124cdf3d4881803536b1a1878c6f163d102d44a0506cd0604cf6a58"))))
+
+
+FUSED_LN_RESIDUAL_PY312 = _replace(FUSED_LN_RESIDUAL_REFERENCE, execution=_replace(
+    FUSED_LN_RESIDUAL_REFERENCE.execution, native_libraries=ATTENTION_PY312.execution.native_libraries))
+
+
 REGISTERED = {PROFILE_V2: ReferenceContract(ExecutionIdentity(**PINNED_RUNTIME)),
               PROFILE_ATTENTION: ATTENTION_REFERENCE,
               PROFILE_FUSED_LN_RESIDUAL: FUSED_LN_RESIDUAL_REFERENCE}
@@ -220,7 +234,7 @@ def as_reference(raw):
         expected = registered_reference(spec.profile)
     except ReferenceIdentityError:
         raise
-    if spec != expected:
+    if spec != expected and spec not in (ATTENTION_PY312, FUSED_LN_RESIDUAL_PY312):
         raise ReferenceIdentityError("reference definition/execution not in trusted v2 registry")
     return spec
 

@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { installHostModelBudget, recoverHostBinding } from "../host-model-budget.mjs";
 import { configureJournalRunner, drainJournal } from "../journal.mjs";
+import { MANIFEST } from "../manifest.mjs";
 import { HostModelLedger, MODEL_BUDGET_FILE } from "../host-model-ledger.mjs";
 
 const PREFIX = "mcp__operator__";
@@ -38,7 +39,7 @@ function patchBudget(dir, change) {
     task_id: state.task_id, budget: { host_task: state } }) + "\n");
 }
 
-function fixture(t, overrides = {}, taskId = TASK, directory) {
+function fixture(t, overrides = {}, taskId = TASK, directory, record) {
   const dir = directory ?? mkdtempSync(join(tmpdir(), "operator-host-hook-"));
   if (directory) mkdirSync(dir, { mode: 0o700 });
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -49,6 +50,11 @@ function fixture(t, overrides = {}, taskId = TASK, directory) {
   const bytes = canonical(policy);
   writeFileSync(join(dir, "host-task-policy.json"), bytes + "\n", { mode: 0o400 });
   const started = Date.now() / 1000;
+  // 真实目录里一定有 run.json（Python 每次 prepare 都写，并带 tool_version）。
+  // 夹具照抄这一条，否则「绑定期握手」测的就是一个不存在的形状。
+  writeFileSync(join(dir, "run.json"), JSON.stringify({ tool: "operator_prepare",
+    tool_version: MANIFEST.tool_version, task_id: taskId, contract_hash: CONTRACT,
+    created_at: started, ...(record ?? {}) }));
   const hostState = {
     schema: policy.schema, task_id: taskId, contract_hash: CONTRACT,
     policy_hash: hash(bytes), started_epoch: started, started_monotonic: 0,
@@ -259,14 +265,43 @@ test("bound tasks reject new directories and alternate model tools, keeping oper
   assert.equal(host.guard(PREFIX + "operator_cancel", { run_dir: task.dir, invocation_id: "a".repeat(32) }), undefined);
 });
 
-test("unbound context and verify cannot use another task without first binding its model credit", async t => {
+test("training repro is a standalone task: it needs its own new directory, not the bound one", async t => {
+  // 训练复现自己开一个新任务目录（Python 侧要求 run_dir 不存在），而活跃算子任务
+  // 要求沿用当前任务目录 —— 两条不能同时满足。这不是缺陷，是边界：训练复现不该
+  // 挂在正在跑的算子任务上。守卫必须把它挡在活跃任务外，并指明下一步。
+  const task = fixture(t);
+  const host = fakeHost(); t.after(host.dispose); await host.emitTool(task.body);
+  const name = PREFIX + "operator_training_repro_export";
+  const args = { run_dir: join(task.dir, "training"), snapshot: "/tmp/s.json", defect_file: "/tmp/d.py" };
+  assert.match(host.guard(name, args), /当前任务目录/);
+  assert.match(host.guard(name, args), /\/op new/);
+});
+
+test("the guard compares directories, not their spelling: a symlinked path is the bound directory", async t => {
+  // Python 回执里的 run_dir 是 `Path(...).resolve()` 出来的（解析符号链接）。模型用
+  // 软链写法给出**同一个**目录时，字面量比较会把它判成别的目录 → 守卫误挡当前任务目录。
+  const task = fixture(t);
+  const host = fakeHost(); t.after(host.dispose); await host.emitTool(task.body);
+  const alias = join(task.dir, "alias");
+  symlinkSync(task.dir, alias, "dir");
+  assert.equal(host.guard(PREFIX + "operator_context", { run_dir: alias }), undefined);
+  assert.match(host.guard(PREFIX + "operator_context", { run_dir: join(task.dir, "other") }), /当前任务目录/);
+});
+
+test("development tools require a binding to the task's model credit", async t => {
   const task = fixture(t);
   const host = fakeHost(); t.after(host.dispose); await host.ready;
-  for (const name of ["operator_context", "operator_verify"]) {
+  const names = ["operator_context", "operator_verify", "operator_repro_observe", "operator_repro_export"];
+  for (const name of names) {
     assert.equal(typeof host.guard(PREFIX + name, { run_dir: task.dir }), "string");
   }
   assert.equal(host.guard(PREFIX + "operator_prepare", { run_dir: task.dir }), undefined);
   assert.equal(host.guard(PREFIX + "operator_resume", { run_dir: task.dir }), undefined);
+  await host.emitTool(task.body);
+  for (const name of names) {
+    assert.equal(host.guard(PREFIX + name, { run_dir: task.dir }), undefined);
+    assert.match(host.guard(PREFIX + name, { run_dir: task.dir + "-other" }), /当前任务目录/);
+  }
 });
 
 test("a fresh plugin restores successful durable binding without resetting counters", async t => {
@@ -449,6 +484,87 @@ test("final summary remains charged until turn/end; discussion then leaves the o
   await host.emitTool(task.body, "operator_resume");
   await host.dispatch(provider().next);
   assert.equal(readFileSync(join(task.dir, MODEL_BUDGET_FILE), "utf8"), original, "read-only resume cannot reactivate execution");
+});
+
+// 顺延封账（2026-12-07）：契约声明了框架验收时，终评完成**不是**终态 —— 设计里的链把
+// 最后一步排在终评之后。封账看的是预算快照里的 `terminal` / `terminal_deferred`
+// （`readHostTask` 从账本读），所以夹具要改的是账本里那份快照。
+//
+// 这里钉宿主侧的两条：快照说「顺延」⇒ 不封账；快照回到终态 ⇒ 封账。
+// 产生那份快照的判据在 Python 侧（`tests/unit/host/test_deferred_closure.py`）。
+const FINAL_RECORD = [{ purpose: "final", status: "completed" }];
+
+function finishFinal(task, host, { terminal, deferred }) {
+  return (async () => {
+    await host.emitTool(task.body);
+    await host.dispatch(provider().next);
+    patchBudget(task.dir, state => {
+      state.records = FINAL_RECORD; state.phase = "final_complete";
+      state.terminal = terminal; state.terminal_deferred = deferred;
+    });
+    host.native({ type: "turn/end", data: { turn: 1, reason: { kind: "completed" } } });
+  })();
+}
+
+test("a task still owing its framework acceptance is not closed", async t => {
+  const task = fixture(t);
+  const host = fakeHost(); t.after(host.dispose);
+  await finishFinal(task, host, { terminal: false, deferred: "framework_accept_pending" });
+  host.native({ type: "turn/start", data: { turn: 2 } });
+  await host.dispatch(provider().next);
+
+  assert.equal(host.guard(PREFIX + "operator_framework_accept", { run_dir: task.dir }), undefined,
+    "顺延期间框架验收必须还能调 —— 这一步本来就是在等它");
+  assert.equal(host.guard(PREFIX + "operator_verify", { run_dir: task.dir }), undefined,
+    "没封账，相位就该还在 active");
+});
+
+test("the same task closes once the snapshot says the chain is done", async t => {
+  const task = fixture(t);
+  const host = fakeHost(); t.after(host.dispose);
+  await finishFinal(task, host, { terminal: true, deferred: null });
+  host.native({ type: "turn/start", data: { turn: 2 } });
+  await host.dispatch(provider().next);
+
+  assert.match(host.guard(PREFIX + "operator_verify", { run_dir: task.dir }), /讨论模式/,
+    "快照说终态了就该封账，别再让任务挂着");
+});
+
+test("discussion mode releases the workspace tools and still holds the budget-spending ones", async t => {
+  // 这条钉的是 2026-12-07 的实况：任务一封账，会话连同 read/grep/bash/edit/write 一起被锁死，
+  // 于是「把回执写进设计文档、跑一遍测试、读证据目录」这些**不收算子预算**的事全都做不了。
+  // 讨论态该拦的只有会花预算的两类：算子工具（除只读）与派发工具。
+  const task = fixture(t);
+  const host = fakeHost(); t.after(host.dispose); await host.emitTool(task.body);
+  await host.dispatch(provider().next);
+  await host.emitTool({ ...task.body, host_task: { ...task.body.host_task, terminal: true, phase: "final_complete" } }, "operator_verify");
+  await host.dispatch(provider().next);
+
+  // 绑定期内，同一批工作区工具仍是拦的 —— 这一半不能被上面的放宽带走。
+  for (const name of ["read", "grep", "bash", "edit", "write"]) {
+    assert.match(host.guard(name, {}), /only its operator tools/, `${name} 在任务执行期仍该拦`);
+  }
+
+  host.native({ type: "turn/end", data: { turn: 1, reason: { kind: "completed" } } });
+  host.native({ type: "turn/start", data: { turn: 2 } });
+  await host.dispatch(provider().next);
+
+  for (const name of ["read", "grep", "bash", "edit", "write"]) {
+    assert.equal(host.guard(name, {}), undefined, `${name} 在讨论态应放行`);
+  }
+  // 只读的算子工具照常可用（查状态、读回执、起草声明）。
+  for (const name of ["operator_status", "operator_capabilities", "operator_framework_accept", "operator_normalize"]) {
+    assert.equal(host.guard(PREFIX + name, { run_dir: task.dir }), undefined, `${name} 是只读，讨论态可用`);
+  }
+  // 花预算的算子工具仍然拦：verify 会开一轮验证，cancel 之外的写操作会改任务账本。
+  for (const name of ["operator_verify", "operator_cancel", "operator_prepare", "operator_run"]) {
+    assert.match(host.guard(PREFIX + name, { run_dir: task.dir + "-elsewhere" }), /讨论模式|op new|全新/,
+      `${name} 在讨论态应拦`);
+  }
+  // 派发工具一律拦：子代理带自己的预算开任务，主会话账本管不住。
+  for (const name of ["subagent", "subagent_fork", "workflow"]) {
+    assert.match(host.guard(name, {}), /不派发子代理/, `${name} 在讨论态应拦`);
+  }
 });
 
 test("a budget stop ends execution scope; the next turn can discuss but not verify", async t => {
@@ -691,17 +807,50 @@ test("closing a task submits exactly one task_closed through the Python entry", 
 
 test("a directory with no journal fails closed instead of being re-interpreted", async t => {
   // 老目录（账本之前）：预算状态只在旧文件里。宿主**不**去解释它 —— 读不到就拦住，
-  // 并且**不调** CLI 提交任何东西。
+  // 并且**不调** CLI 提交任何东西。拒绝的 code 要说清是「老目录」，不是「文件不存在」。
   const task = fixture(t);
   rmSync(join(task.dir, "journal.jsonl"));
   writeFileSync(join(task.dir, "host-task.json"), JSON.stringify({ task_id: TASK }));
   const submitted = journalStub(t);
   const host = fakeHost(); t.after(host.dispose);
   await host.emitTool(task.body).catch(() => {});
-  await assert.rejects(() => host.dispatch(provider().next), /host_model_journal/);
+  await assert.rejects(() => host.dispatch(provider().next), /\[host_task_legacy\]/);
   await drainJournal();
   assert.equal(submitted("task_closed").length, 0);
   assert.equal(submitted("budget_settled").length, 0);
+});
+
+test("a task written by another tool generation is refused at bind, naming both versions", async t => {
+  // 2026-12-06 的实况：Python 已升到 23，进程内插件还是旧代码，报错落在 lstat 上。
+  // 现在两侧版本可以在绑定期对上 —— 对不上就说出两个数字，别让它变成 ENOENT。
+  const task = fixture(t, {}, TASK, undefined, { tool_version: MANIFEST.tool_version - 1 });
+  const host = fakeHost(); t.after(host.dispose);
+  await host.emitTool(task.body).catch(() => {});
+  await assert.rejects(() => host.dispatch(provider().next), (error) => {
+    assert.match(error.message, /\[host_task_version\]/);
+    assert.match(error.message, new RegExp(`tool_version ${MANIFEST.tool_version - 1}`));
+    assert.match(error.message, new RegExp(`配对的?是 ${MANIFEST.tool_version}`));
+    return true;
+  });
+  assert.equal(existsSync(join(task.dir, MODEL_BUDGET_FILE)), false, "拒绝发生在建账之前");
+});
+
+test("a directory without run.json is refused as the wrong shape", async t => {
+  const task = fixture(t);
+  rmSync(join(task.dir, "run.json"));
+  const host = fakeHost(); t.after(host.dispose);
+  await host.emitTool(task.body).catch(() => {});
+  await assert.rejects(() => host.dispatch(provider().next), /\[host_task_layout\]/);
+});
+
+test("a journal without budget_opened is refused as the wrong generation", async t => {
+  const task = fixture(t);
+  // 账本存在、但没有预算快照：这是「另一代 Python」的目录，不是「老目录」。
+  writeFileSync(join(task.dir, "journal.jsonl"), JSON.stringify({ schema: "operator-task-journal-v2",
+    rev: 1, kind: "task_prepared", task_id: TASK }) + "\n");
+  const host = fakeHost(); t.after(host.dispose);
+  await host.emitTool(task.body).catch(() => {});
+  await assert.rejects(() => host.dispatch(provider().next), /\[host_task_ledger\]/);
 });
 
 test("each model reservation and settlement lands as a budget snapshot", async t => {

@@ -1,0 +1,779 @@
+{
+  "schema": "operator-v09-framework-decision-v1",
+  "candidate_source": {
+    "run_dir": "<probe>",
+    "verification_round": 0,
+    "evidence_dir": "<probe>",
+    "source_hash": null,
+    "contract_hash": null,
+    "levels": {
+      "L1": null,
+      "L2": null,
+      "L3": null
+    }
+  },
+  "decision": {
+    "decision": "keep_reference",
+    "reasons": [
+      "forward_regression"
+    ],
+    "detail": "整层 p50 **变慢** 46.00% —— 候选把整层拖慢了，保留参考实现",
+    "candidate_forward_p50_ms": 0.047116889618337154,
+    "reference_forward_p50_ms": 0.03227288834750652,
+    "forward_gain_pct": -45.99526733087561,
+    "candidate_kernel_p50_ms": 0.028703478164970875,
+    "reference_kernel_p50_ms": 0.016462523490190506,
+    "min_forward_gain_pct": 1.0,
+    "measurable_gain_pct": 0.1,
+    "distinguishable": true,
+    "measurement": {
+      "protocol": "block_interleaved",
+      "window": "785fb1de1338",
+      "samples": 60,
+      "block_samples": 3,
+      "overall_validity": "valid",
+      "can_gate": true,
+      "reasons": [],
+      "device_match": true,
+      "device_scope": "same_remote_device",
+      "pairing_reason": "",
+      "noise_band": 0.001,
+      "gauges_not_established": [
+        "launch_floor",
+        "gpu_util_contamination",
+        "sm_clock_drift",
+        "noise_preflight"
+      ]
+    }
+  },
+  "next_action": {
+    "action": "optimize",
+    "detail": "候选让整层变慢；要么放弃这条改法，要么给出一个可证伪的优化假设（先解释慢在哪里）",
+    "trigger": {
+      "decision": "keep_reference",
+      "reasons": [
+        "forward_regression"
+      ],
+      "forward_gain_pct": -45.99526733087561,
+      "candidate_kernel_p50_ms": 0.028703478164970875,
+      "reference_kernel_p50_ms": 0.016462523490190506,
+      "candidate_forward_p50_ms": 0.047116889618337154,
+      "reference_forward_p50_ms": 0.03227288834750652
+    },
+    "requires_host_hypothesis": true,
+    "budget": {
+      "reported": false,
+      "exhausted": null
+    }
+  },
+  "candidate": {
+    "schema": "operator-v09-forward-acceptance-v1",
+    "ok": true,
+    "implementation": "candidate",
+    "inputs": "<generated:rows=512,embed=512,classes=1024,seed=7,batches=2,dtype=float16>",
+    "inputs_sha256": "bf56a568f4d79b17b7d1e94a1018c8ad81390264d162abe7c9bd313b374794b8",
+    "batches": 2,
+    "adapter": {
+      "module": "__main__",
+      "function": "main.<locals>.factory",
+      "identity": {
+        "torch": "2.13.0+cu130",
+        "device": "cuda",
+        "dtype": "torch.float16",
+        "embed_dim": 512,
+        "classes": 1024,
+        "implementation": "candidate",
+        "call_counts": {
+          "candidate": 126,
+          "reference": 1
+        },
+        "call_site": "torch.nn.Linear head + softmax; attention entry = injected candidate",
+        "candidate_kernel": "injected candidate"
+      }
+    },
+    "environment": {
+      "platform": "Linux-5.15.0-144-generic-x86_64-with-glibc2.35",
+      "python": "3.10.12"
+    },
+    "kernel_ms": {
+      "n": 60,
+      "p25": 0.02750800922513008,
+      "p50": 0.028703478164970875,
+      "p75": 0.02977089025080204,
+      "p95": 0.03844406455755234,
+      "min": 0.02587912604212761,
+      "max": 0.10629300959408283,
+      "dispersion_iqr_over_median": 0.07883647454382485,
+      "max_over_median": 3.7031403993332277
+    },
+    "forward_ms": {
+      "n": 60,
+      "p25": 0.04604598507285118,
+      "p50": 0.047116889618337154,
+      "p75": 0.04874798469245434,
+      "p95": 0.051312847062945366,
+      "min": 0.04481291398406029,
+      "max": 0.08706399239599705,
+      "dispersion_iqr_over_median": 0.057346731532795854,
+      "max_over_median": 1.8478297931218512
+    },
+    "quality": [
+      {
+        "batch": 0,
+        "passed": true,
+        "max_abs_error": 7.62939453125e-06,
+        "bad_elements": 0,
+        "compared_elements": 262144,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.02,
+        "rtol": 0.02
+      },
+      {
+        "batch": 1,
+        "passed": true,
+        "max_abs_error": 7.62939453125e-06,
+        "bad_elements": 0,
+        "compared_elements": 262144,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.02,
+        "rtol": 0.02
+      }
+    ],
+    "kernel_quality": [
+      {
+        "batch": 0,
+        "passed": true,
+        "max_abs_error": 1.9073486328125e-06,
+        "bad_elements": 0,
+        "compared_elements": 524288,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.02,
+        "rtol": 0.02
+      },
+      {
+        "batch": 1,
+        "passed": true,
+        "max_abs_error": 1.9073486328125e-06,
+        "bad_elements": 0,
+        "compared_elements": 524288,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.02,
+        "rtol": 0.02
+      }
+    ],
+    "fallback": {
+      "available": true,
+      "passed": true,
+      "comparison": {
+        "passed": true,
+        "max_abs_error": 0.0,
+        "bad_elements": 0,
+        "compared_elements": 262144,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.02,
+        "rtol": 0.02
+      },
+      "restored_implementation": "reference",
+      "call_site": {
+        "reported": true,
+        "candidate_calls": 126,
+        "reference_calls": 1,
+        "reached": true,
+        "candidate_calls_before": 126,
+        "candidate_calls_delta": 0
+      },
+      "candidate_not_called_after_switch": true
+    },
+    "call_site": {
+      "reported": true,
+      "candidate_calls": 126,
+      "reference_calls": 0,
+      "reached": true
+    },
+    "limits": {
+      "kernel_p95_max_ms": 50.0,
+      "forward_p95_max_ms": 80.0
+    },
+    "limit_failures": [],
+    "note": "Kernel and forward timings are separate; NCU replay time is not forward latency.",
+    "measurement": {
+      "schema": "operator-v09-framework-measurement-v1",
+      "protocol": "block_interleaved",
+      "decision_metric": "forward_ms",
+      "window": "785fb1de1338",
+      "samples": 60,
+      "block_samples": 3,
+      "blocks": 20,
+      "order": "candidate_then_reference_per_block",
+      "arm_windows": {
+        "candidate": "785fb1de1338",
+        "reference": "785fb1de1338"
+      },
+      "device": {
+        "candidate": {
+          "adapter_device": "cuda",
+          "gpu": null,
+          "torch": "2.13.0+cu130",
+          "visible_index": 0,
+          "name": "NVIDIA H20",
+          "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+          "count": 1,
+          "cuda_visible_devices": "7"
+        },
+        "reference": {
+          "adapter_device": "cuda",
+          "gpu": null,
+          "torch": "2.13.0+cu130",
+          "visible_index": 0,
+          "name": "NVIDIA H20",
+          "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+          "count": 1,
+          "cuda_visible_devices": "7"
+        },
+        "after": {
+          "adapter_device": "cuda",
+          "gpu": null,
+          "torch": "2.13.0+cu130",
+          "visible_index": 0,
+          "name": "NVIDIA H20",
+          "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+          "count": 1,
+          "cuda_visible_devices": "7"
+        }
+      },
+      "pairing": {
+        "observed": true,
+        "device_scope": "same_remote_device",
+        "after_scope": "same_remote_device",
+        "labels": {
+          "candidate": "cuda:0 NVIDIA H20 (visible=7)",
+          "reference": "cuda:0 NVIDIA H20 (visible=7)",
+          "after": "cuda:0 NVIDIA H20 (visible=7)"
+        },
+        "device_match": true,
+        "pairing_reason": ""
+      },
+      "device_match": true,
+      "arms": {
+        "candidate": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查"
+          ],
+          "can_gate": true,
+          "dispersion": 0.057346731532795854,
+          "dispersion_exceeded": false,
+          "max_over_median": 1.8478297931218512
+        },
+        "reference": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查"
+          ],
+          "can_gate": true,
+          "dispersion": 0.03625974850480842,
+          "dispersion_exceeded": false,
+          "max_over_median": 1.398078074611683
+        }
+      },
+      "paired": {
+        "validity": "valid",
+        "validity_reasons": [
+          "launch 地板未知, 未做地板支配检查"
+        ],
+        "median_speedup": 0.6886366641815765,
+        "dispersion": 0.034242147785460635,
+        "block_ratio_medians": [
+          0.51397,
+          0.66049,
+          0.67327,
+          0.66018,
+          0.68853,
+          0.6926,
+          0.69198,
+          0.68728,
+          0.68997,
+          0.67125,
+          0.69139,
+          0.69385,
+          0.68679,
+          0.7183,
+          0.67424,
+          0.69759,
+          0.68661,
+          0.68874,
+          0.69598,
+          0.70237
+        ]
+      },
+      "kernel": {
+        "candidate": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查",
+            "最慢样本是中位样本的 3.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+          ],
+          "can_gate": true,
+          "dispersion": 0.07883647454382485,
+          "dispersion_exceeded": false,
+          "max_over_median": 3.7031403993332277
+        },
+        "reference": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查"
+          ],
+          "can_gate": true,
+          "dispersion": 0.06080106355896246,
+          "dispersion_exceeded": false,
+          "max_over_median": 1.5737561168783414
+        },
+        "paired": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查"
+          ],
+          "can_gate": true,
+          "dispersion": 0.08416356912226541,
+          "dispersion_exceeded": false,
+          "max_over_median": 1.0807136710874188
+        }
+      },
+      "overall_validity": "valid",
+      "overall_can_gate": true,
+      "overall_reasons": [],
+      "noise_band": 0.001,
+      "gauges_not_established": [
+        "launch_floor",
+        "gpu_util_contamination",
+        "sm_clock_drift",
+        "noise_preflight"
+      ]
+    },
+    "inputs_generated": true
+  },
+  "reference": {
+    "schema": "operator-v09-forward-acceptance-v1",
+    "ok": true,
+    "implementation": "reference",
+    "inputs": "<generated:rows=512,embed=512,classes=1024,seed=7,batches=2,dtype=float16>",
+    "inputs_sha256": "bf56a568f4d79b17b7d1e94a1018c8ad81390264d162abe7c9bd313b374794b8",
+    "batches": 2,
+    "adapter": {
+      "module": "__main__",
+      "function": "main.<locals>.factory",
+      "identity": {
+        "torch": "2.13.0+cu130",
+        "device": "cuda",
+        "dtype": "torch.float16",
+        "embed_dim": 512,
+        "classes": 1024,
+        "implementation": "reference",
+        "call_counts": {
+          "candidate": 0,
+          "reference": 131
+        },
+        "call_site": "torch.nn.Linear head + softmax; attention entry = torch.nn.functional.softmax",
+        "candidate_kernel": "torch.nn.functional.softmax"
+      }
+    },
+    "environment": {
+      "platform": "Linux-5.15.0-144-generic-x86_64-with-glibc2.35",
+      "python": "3.10.12"
+    },
+    "kernel_ms": {
+      "n": 60,
+      "p25": 0.01599709503352642,
+      "p50": 0.016462523490190506,
+      "p75": 0.016998033970594406,
+      "p95": 0.01772516407072544,
+      "min": 0.0157160684466362,
+      "max": 0.02590799704194069,
+      "dispersion_iqr_over_median": 0.06080106355896246,
+      "max_over_median": 1.5737561168783414
+    },
+    "forward_ms": {
+      "n": 60,
+      "p25": 0.031899893656373024,
+      "p50": 0.03227288834750652,
+      "p75": 0.03307010047137737,
+      "p95": 0.03469106741249561,
+      "min": 0.03127497620880604,
+      "max": 0.04512001760303974,
+      "dispersion_iqr_over_median": 0.03625974850480842,
+      "max_over_median": 1.398078074611683
+    },
+    "quality": [
+      {
+        "batch": 0,
+        "passed": true,
+        "max_abs_error": 0.0,
+        "bad_elements": 0,
+        "compared_elements": 262144,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.02,
+        "rtol": 0.02
+      },
+      {
+        "batch": 1,
+        "passed": true,
+        "max_abs_error": 0.0,
+        "bad_elements": 0,
+        "compared_elements": 262144,
+        "nonfinite_elements": 0,
+        "candidate_nonfinite": 0,
+        "reference_nonfinite": 0,
+        "atol": 0.02,
+        "rtol": 0.02
+      }
+    ],
+    "kernel_quality": [],
+    "fallback": null,
+    "call_site": null,
+    "limits": {
+      "kernel_p95_max_ms": 50.0,
+      "forward_p95_max_ms": 80.0
+    },
+    "limit_failures": [],
+    "note": "Kernel and forward timings are separate; NCU replay time is not forward latency.",
+    "measurement": {
+      "schema": "operator-v09-framework-measurement-v1",
+      "protocol": "block_interleaved",
+      "decision_metric": "forward_ms",
+      "window": "785fb1de1338",
+      "samples": 60,
+      "block_samples": 3,
+      "blocks": 20,
+      "order": "candidate_then_reference_per_block",
+      "arm_windows": {
+        "candidate": "785fb1de1338",
+        "reference": "785fb1de1338"
+      },
+      "device": {
+        "candidate": {
+          "adapter_device": "cuda",
+          "gpu": null,
+          "torch": "2.13.0+cu130",
+          "visible_index": 0,
+          "name": "NVIDIA H20",
+          "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+          "count": 1,
+          "cuda_visible_devices": "7"
+        },
+        "reference": {
+          "adapter_device": "cuda",
+          "gpu": null,
+          "torch": "2.13.0+cu130",
+          "visible_index": 0,
+          "name": "NVIDIA H20",
+          "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+          "count": 1,
+          "cuda_visible_devices": "7"
+        },
+        "after": {
+          "adapter_device": "cuda",
+          "gpu": null,
+          "torch": "2.13.0+cu130",
+          "visible_index": 0,
+          "name": "NVIDIA H20",
+          "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+          "count": 1,
+          "cuda_visible_devices": "7"
+        }
+      },
+      "pairing": {
+        "observed": true,
+        "device_scope": "same_remote_device",
+        "after_scope": "same_remote_device",
+        "labels": {
+          "candidate": "cuda:0 NVIDIA H20 (visible=7)",
+          "reference": "cuda:0 NVIDIA H20 (visible=7)",
+          "after": "cuda:0 NVIDIA H20 (visible=7)"
+        },
+        "device_match": true,
+        "pairing_reason": ""
+      },
+      "device_match": true,
+      "arms": {
+        "candidate": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查"
+          ],
+          "can_gate": true,
+          "dispersion": 0.057346731532795854,
+          "dispersion_exceeded": false,
+          "max_over_median": 1.8478297931218512
+        },
+        "reference": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查"
+          ],
+          "can_gate": true,
+          "dispersion": 0.03625974850480842,
+          "dispersion_exceeded": false,
+          "max_over_median": 1.398078074611683
+        }
+      },
+      "paired": {
+        "validity": "valid",
+        "validity_reasons": [
+          "launch 地板未知, 未做地板支配检查"
+        ],
+        "median_speedup": 0.6886366641815765,
+        "dispersion": 0.034242147785460635,
+        "block_ratio_medians": [
+          0.51397,
+          0.66049,
+          0.67327,
+          0.66018,
+          0.68853,
+          0.6926,
+          0.69198,
+          0.68728,
+          0.68997,
+          0.67125,
+          0.69139,
+          0.69385,
+          0.68679,
+          0.7183,
+          0.67424,
+          0.69759,
+          0.68661,
+          0.68874,
+          0.69598,
+          0.70237
+        ]
+      },
+      "kernel": {
+        "candidate": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查",
+            "最慢样本是中位样本的 3.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+          ],
+          "can_gate": true,
+          "dispersion": 0.07883647454382485,
+          "dispersion_exceeded": false,
+          "max_over_median": 3.7031403993332277
+        },
+        "reference": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查"
+          ],
+          "can_gate": true,
+          "dispersion": 0.06080106355896246,
+          "dispersion_exceeded": false,
+          "max_over_median": 1.5737561168783414
+        },
+        "paired": {
+          "validity": "valid",
+          "reasons": [
+            "launch 地板未知, 未做地板支配检查"
+          ],
+          "can_gate": true,
+          "dispersion": 0.08416356912226541,
+          "dispersion_exceeded": false,
+          "max_over_median": 1.0807136710874188
+        }
+      },
+      "overall_validity": "valid",
+      "overall_can_gate": true,
+      "overall_reasons": [],
+      "noise_band": 0.001,
+      "gauges_not_established": [
+        "launch_floor",
+        "gpu_util_contamination",
+        "sm_clock_drift",
+        "noise_preflight"
+      ]
+    },
+    "inputs_generated": true
+  },
+  "measurement": {
+    "schema": "operator-v09-framework-measurement-v1",
+    "protocol": "block_interleaved",
+    "decision_metric": "forward_ms",
+    "window": "785fb1de1338",
+    "samples": 60,
+    "block_samples": 3,
+    "blocks": 20,
+    "order": "candidate_then_reference_per_block",
+    "arm_windows": {
+      "candidate": "785fb1de1338",
+      "reference": "785fb1de1338"
+    },
+    "device": {
+      "candidate": {
+        "adapter_device": "cuda",
+        "gpu": null,
+        "torch": "2.13.0+cu130",
+        "visible_index": 0,
+        "name": "NVIDIA H20",
+        "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+        "count": 1,
+        "cuda_visible_devices": "7"
+      },
+      "reference": {
+        "adapter_device": "cuda",
+        "gpu": null,
+        "torch": "2.13.0+cu130",
+        "visible_index": 0,
+        "name": "NVIDIA H20",
+        "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+        "count": 1,
+        "cuda_visible_devices": "7"
+      },
+      "after": {
+        "adapter_device": "cuda",
+        "gpu": null,
+        "torch": "2.13.0+cu130",
+        "visible_index": 0,
+        "name": "NVIDIA H20",
+        "uuid": "52ca6155-d8bc-a416-847a-6f0c71db1552",
+        "count": 1,
+        "cuda_visible_devices": "7"
+      }
+    },
+    "pairing": {
+      "observed": true,
+      "device_scope": "same_remote_device",
+      "after_scope": "same_remote_device",
+      "labels": {
+        "candidate": "cuda:0 NVIDIA H20 (visible=7)",
+        "reference": "cuda:0 NVIDIA H20 (visible=7)",
+        "after": "cuda:0 NVIDIA H20 (visible=7)"
+      },
+      "device_match": true,
+      "pairing_reason": ""
+    },
+    "device_match": true,
+    "arms": {
+      "candidate": {
+        "validity": "valid",
+        "reasons": [
+          "launch 地板未知, 未做地板支配检查"
+        ],
+        "can_gate": true,
+        "dispersion": 0.057346731532795854,
+        "dispersion_exceeded": false,
+        "max_over_median": 1.8478297931218512
+      },
+      "reference": {
+        "validity": "valid",
+        "reasons": [
+          "launch 地板未知, 未做地板支配检查"
+        ],
+        "can_gate": true,
+        "dispersion": 0.03625974850480842,
+        "dispersion_exceeded": false,
+        "max_over_median": 1.398078074611683
+      }
+    },
+    "paired": {
+      "validity": "valid",
+      "validity_reasons": [
+        "launch 地板未知, 未做地板支配检查"
+      ],
+      "median_speedup": 0.6886366641815765,
+      "dispersion": 0.034242147785460635,
+      "block_ratio_medians": [
+        0.51397,
+        0.66049,
+        0.67327,
+        0.66018,
+        0.68853,
+        0.6926,
+        0.69198,
+        0.68728,
+        0.68997,
+        0.67125,
+        0.69139,
+        0.69385,
+        0.68679,
+        0.7183,
+        0.67424,
+        0.69759,
+        0.68661,
+        0.68874,
+        0.69598,
+        0.70237
+      ]
+    },
+    "kernel": {
+      "candidate": {
+        "validity": "valid",
+        "reasons": [
+          "launch 地板未知, 未做地板支配检查",
+          "最慢样本是中位样本的 3.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+        ],
+        "can_gate": true,
+        "dispersion": 0.07883647454382485,
+        "dispersion_exceeded": false,
+        "max_over_median": 3.7031403993332277
+      },
+      "reference": {
+        "validity": "valid",
+        "reasons": [
+          "launch 地板未知, 未做地板支配检查"
+        ],
+        "can_gate": true,
+        "dispersion": 0.06080106355896246,
+        "dispersion_exceeded": false,
+        "max_over_median": 1.5737561168783414
+      },
+      "paired": {
+        "validity": "valid",
+        "reasons": [
+          "launch 地板未知, 未做地板支配检查"
+        ],
+        "can_gate": true,
+        "dispersion": 0.08416356912226541,
+        "dispersion_exceeded": false,
+        "max_over_median": 1.0807136710874188
+      }
+    },
+    "overall_validity": "valid",
+    "overall_can_gate": true,
+    "overall_reasons": [],
+    "noise_band": 0.001,
+    "gauges_not_established": [
+      "launch_floor",
+      "gpu_util_contamination",
+      "sm_clock_drift",
+      "noise_preflight"
+    ]
+  },
+  "environment": {
+    "platform": "Linux-5.15.0-144-generic-x86_64-with-glibc2.35",
+    "python": "3.10.12",
+    "torch": "2.13.0+cu130",
+    "gpu": "NVIDIA H20",
+    "shape": {
+      "rows": 512,
+      "embed": 512,
+      "classes": 1024,
+      "dtype": "float16"
+    },
+    "seed": 7,
+    "batches": 2,
+    "warmup": 5,
+    "repeat": 30,
+    "candidate": "triton"
+  },
+  "note": "真机复跑：框架层成对交错测量。候选是探针自带的 Triton softmax，不经证据绑定 —— 这份回执证明测量栈，不构成算子交付。"
+}

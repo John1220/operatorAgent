@@ -1,0 +1,410 @@
+{
+  "prefill": {
+    "native": {
+      "wall_ms": 34.58081604912877,
+      "gpu_us": 32134.74849999995,
+      "events": 1673.0,
+      "ranked": [
+        {
+          "group": "gate+up",
+          "us": 10488.184,
+          "pct": 32.64,
+          "events": 112.0
+        },
+        {
+          "group": "down_proj",
+          "us": 5477.611,
+          "pct": 17.05,
+          "events": 28.0
+        },
+        {
+          "group": "RMSNorm",
+          "us": 4376.634,
+          "pct": 13.62,
+          "events": 904.0
+        },
+        {
+          "group": "QKV",
+          "us": 4128.647,
+          "pct": 12.85,
+          "events": 84.0
+        },
+        {
+          "group": "o_proj",
+          "us": 1891.016,
+          "pct": 5.88,
+          "events": 28.0
+        },
+        {
+          "group": "aten::_cudnn_attention_forward",
+          "us": 1814.71,
+          "pct": 5.65,
+          "events": 56.0
+        },
+        {
+          "group": "aten::cat",
+          "us": 1350.57,
+          "pct": 4.2,
+          "events": 112.0
+        },
+        {
+          "group": "aten::mul",
+          "us": 898.744,
+          "pct": 2.8,
+          "events": 112.0
+        },
+        {
+          "group": "aten::add",
+          "us": 700.195,
+          "pct": 2.18,
+          "events": 112.0
+        },
+        {
+          "group": "SiLU*up",
+          "us": 574.452,
+          "pct": 1.79,
+          "events": 56.0
+        },
+        {
+          "group": "aten::neg",
+          "us": 224.335,
+          "pct": 0.7,
+          "events": 56.0
+        },
+        {
+          "group": "lm_head",
+          "us": 189.616,
+          "pct": 0.59,
+          "events": 2.0
+        },
+        {
+          "group": "rotary_emb",
+          "us": 16.033,
+          "pct": 0.05,
+          "events": 9.0
+        },
+        {
+          "group": "embed_tokens",
+          "us": 3.264,
+          "pct": 0.01,
+          "events": 1.0
+        },
+        {
+          "group": "aten::arange",
+          "us": 0.736,
+          "pct": 0.0,
+          "events": 1.0
+        }
+      ]
+    },
+    "agent": {
+      "wall_ms": 30.29074938967824,
+      "gpu_us": 28649.367000000013,
+      "events": 882.0,
+      "ranked": [
+        {
+          "group": "gate+up",
+          "us": 10476.838,
+          "pct": 36.57,
+          "events": 112.0
+        },
+        {
+          "group": "down_proj",
+          "us": 5468.782,
+          "pct": 19.09,
+          "events": 28.0
+        },
+        {
+          "group": "QKV",
+          "us": 4102.597,
+          "pct": 14.32,
+          "events": 84.0
+        },
+        {
+          "group": "o_proj",
+          "us": 1885.799,
+          "pct": 6.58,
+          "events": 28.0
+        },
+        {
+          "group": "aten::_cudnn_attention_forward",
+          "us": 1808.683,
+          "pct": 6.31,
+          "events": 56.0
+        },
+        {
+          "group": "aten::cat",
+          "us": 1341.366,
+          "pct": 4.68,
+          "events": 112.0
+        },
+        {
+          "group": "RMSNorm",
+          "us": 969.986,
+          "pct": 3.39,
+          "events": 113.0
+        },
+        {
+          "group": "aten::mul",
+          "us": 890.553,
+          "pct": 3.11,
+          "events": 112.0
+        },
+        {
+          "group": "aten::add",
+          "us": 701.653,
+          "pct": 2.45,
+          "events": 112.0
+        },
+        {
+          "group": "SiLU*up",
+          "us": 571.205,
+          "pct": 1.99,
+          "events": 56.0
+        },
+        {
+          "group": "aten::neg",
+          "us": 225.488,
+          "pct": 0.79,
+          "events": 56.0
+        },
+        {
+          "group": "lm_head",
+          "us": 186.145,
+          "pct": 0.65,
+          "events": 2.0
+        },
+        {
+          "group": "rotary_emb",
+          "us": 16.129,
+          "pct": 0.06,
+          "events": 9.0
+        },
+        {
+          "group": "embed_tokens",
+          "us": 3.392,
+          "pct": 0.01,
+          "events": 1.0
+        },
+        {
+          "group": "aten::arange",
+          "us": 0.752,
+          "pct": 0.0,
+          "events": 1.0
+        }
+      ]
+    },
+    "paired_reduction_pct": 12.611592513333147,
+    "wins": 8
+  },
+  "decode": {
+    "native": {
+      "wall_ms": 17.665757390204817,
+      "gpu_us": 4058.8128749998655,
+      "events": 1647.0,
+      "ranked": [
+        {
+          "group": "RMSNorm",
+          "us": 1303.207,
+          "pct": 32.11,
+          "events": 904.0
+        },
+        {
+          "group": "gate+up",
+          "us": 578.188,
+          "pct": 14.25,
+          "events": 56.0
+        },
+        {
+          "group": "QKV",
+          "us": 512.373,
+          "pct": 12.62,
+          "events": 84.0
+        },
+        {
+          "group": "down_proj",
+          "us": 330.733,
+          "pct": 8.15,
+          "events": 56.0
+        },
+        {
+          "group": "aten::cat",
+          "us": 245.698,
+          "pct": 6.05,
+          "events": 112.0
+        },
+        {
+          "group": "aten::_cudnn_attention_forward",
+          "us": 229.425,
+          "pct": 5.65,
+          "events": 56.0
+        },
+        {
+          "group": "aten::mul",
+          "us": 209.726,
+          "pct": 5.17,
+          "events": 112.0
+        },
+        {
+          "group": "lm_head",
+          "us": 180.941,
+          "pct": 4.46,
+          "events": 2.0
+        },
+        {
+          "group": "o_proj",
+          "us": 158.925,
+          "pct": 3.92,
+          "events": 28.0
+        },
+        {
+          "group": "aten::add",
+          "us": 113.308,
+          "pct": 2.79,
+          "events": 112.0
+        },
+        {
+          "group": "aten::neg",
+          "us": 102.248,
+          "pct": 2.52,
+          "events": 56.0
+        },
+        {
+          "group": "SiLU*up",
+          "us": 69.369,
+          "pct": 1.71,
+          "events": 56.0
+        },
+        {
+          "group": "rotary_emb",
+          "us": 12.588,
+          "pct": 0.31,
+          "events": 9.0
+        },
+        {
+          "group": "aten::argmax",
+          "us": 9.428,
+          "pct": 0.23,
+          "events": 2.0
+        },
+        {
+          "group": "embed_tokens",
+          "us": 1.956,
+          "pct": 0.05,
+          "events": 1.0
+        },
+        {
+          "group": "aten::arange",
+          "us": 0.7,
+          "pct": 0.02,
+          "events": 1.0
+        }
+      ]
+    },
+    "agent": {
+      "wall_ms": 14.185917483700905,
+      "gpu_us": 3004.226375000007,
+      "events": 856.0,
+      "ranked": [
+        {
+          "group": "gate+up",
+          "us": 576.187,
+          "pct": 19.18,
+          "events": 56.0
+        },
+        {
+          "group": "QKV",
+          "us": 512.527,
+          "pct": 17.06,
+          "events": 84.0
+        },
+        {
+          "group": "down_proj",
+          "us": 328.829,
+          "pct": 10.95,
+          "events": 56.0
+        },
+        {
+          "group": "aten::cat",
+          "us": 245.546,
+          "pct": 8.17,
+          "events": 112.0
+        },
+        {
+          "group": "RMSNorm",
+          "us": 231.026,
+          "pct": 7.69,
+          "events": 113.0
+        },
+        {
+          "group": "aten::_cudnn_attention_forward",
+          "us": 229.634,
+          "pct": 7.64,
+          "events": 56.0
+        },
+        {
+          "group": "aten::mul",
+          "us": 228.221,
+          "pct": 7.6,
+          "events": 112.0
+        },
+        {
+          "group": "lm_head",
+          "us": 180.921,
+          "pct": 6.02,
+          "events": 2.0
+        },
+        {
+          "group": "o_proj",
+          "us": 158.805,
+          "pct": 5.29,
+          "events": 28.0
+        },
+        {
+          "group": "aten::add",
+          "us": 113.83,
+          "pct": 3.79,
+          "events": 112.0
+        },
+        {
+          "group": "aten::neg",
+          "us": 103.064,
+          "pct": 3.43,
+          "events": 56.0
+        },
+        {
+          "group": "SiLU*up",
+          "us": 70.788,
+          "pct": 2.36,
+          "events": 56.0
+        },
+        {
+          "group": "rotary_emb",
+          "us": 12.583,
+          "pct": 0.42,
+          "events": 9.0
+        },
+        {
+          "group": "aten::argmax",
+          "us": 9.52,
+          "pct": 0.32,
+          "events": 2.0
+        },
+        {
+          "group": "embed_tokens",
+          "us": 2.04,
+          "pct": 0.07,
+          "events": 1.0
+        },
+        {
+          "group": "aten::arange",
+          "us": 0.704,
+          "pct": 0.02,
+          "events": 1.0
+        }
+      ]
+    },
+    "paired_reduction_pct": 19.82887190723784,
+    "wins": 8
+  }
+}

@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 
 from operator_agent import Verifier
+from operator_agent.core import tolerance
 from operator_agent.decide.compile_evidence import capture_compile_failure, validate_compile_failure
 from operator_agent.decide.input_fidelity import PROTOCOL, describe_inputs
 from operator_agent.decide.measurement import TRANSPORT_KEY, TRANSPORT_UNKNOWN
@@ -145,8 +146,9 @@ def test_unsupported_or_ambiguous_provenance_is_unknown(compiler, mutation):
 
 @pytest.mark.parametrize("field,value", [("source_hash", "0" * 64),
     ("helper_name", "kernel"), ("line", 8), ("line", True), ("column", -1),
-    ("end_column", 26), ("node_ast_hash", "0" * 64), ("phase", "reference"),
-    ("producer", "RuntimeError"), ("schema", "future"), ("unknown", "extra")])
+    ("end_column", 26), ("end_line", 99), ("node_ast_hash", "0" * 64),
+    ("phase", "reference"), ("producer", "RuntimeError"), ("schema", "future"),
+    ("unknown", "extra")])
 def test_consumer_rechecks_even_resealed_tampered_payloads(compiler, field, value):
     item = capture_compile_failure(failure(compiler), SOURCE, "candidate_launch")
     item[field] = value
@@ -173,7 +175,7 @@ def runner_function():
     path = Path(__file__).resolve().parents[2] / "remote_scripts" / "run_kernel.py"
     node = next(n for n in ast.parse(path.read_text()).body
                 if isinstance(n, ast.FunctionDef) and n.name == "run_verify")
-    scope = {"capture_compile_failure": capture_compile_failure,
+    scope = {"capture_compile_failure": capture_compile_failure, "tolerance": tolerance,
              "ReferenceIdentityError": type("ReferenceIdentityError", (Exception,), {}),
              "InputFidelityError": type("InputFidelityError", (Exception,), {}),
              "JSON_PROTOCOL": "exact", "shield_torch": nullcontext,
@@ -205,6 +207,7 @@ def test_runner_phase_limits_evidence_to_actual_candidate_call(compiler, monkeyp
     result = scope["run_verify"](SOURCE, {}, "layernorm", 1e-5,
                                   preloaded_inputs={"X": object()})
     assert result["success"] is False
+    assert type(error).__name__ in result["error"]
     if phase == "candidate":
         assert validate_compile_failure(result["candidate_compile_failure"], SOURCE)
         assert result["device"] == "cuda"

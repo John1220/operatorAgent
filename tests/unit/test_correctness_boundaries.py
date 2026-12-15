@@ -16,6 +16,11 @@ from operator_agent.decide.correctness import as_suite, credential
 from operator_agent.decide.failure_route import ROUTE_HOLD, classify
 from operator_agent.core.report import build_report, collect_unable
 from operator_agent.core.schemas import KernelArtifact, VerificationLevel, VerificationResult
+from tests.unit.test_correctness_suite import case
+from tests.unit.test_input_wire_format import _runner
+from tests.unit.test_remote_input_fidelity import _offline_verifier
+from tests.golden_regression import _FixedCodeMockLLM
+from operator_agent.core.artifact_store import ArtifactStore
 
 GOOD = "import numpy as np\ndef kernel(A, B):\n    return A @ B\n"
 
@@ -358,35 +363,3 @@ def test_generated_fp16_extreme_gemm_overflow_remains_unknown_not_dropped():
     v._verify_performance.assert_not_called()
 
 
-@pytest.mark.parametrize("missing", [False, True])
-def test_conductor_defers_to_trusted_generation_or_holds_before_llm_and_saves_valid_runs(missing, tmp_path):
-    from tests.golden_regression import _FixedCodeMockLLM
-    from operator_agent import Conductor
-    from operator_agent.core.artifact_store import ArtifactStore
-    raw = {"coverage_policy": finite_policy().content_dict()}
-    if missing:
-        s = as_suite(raw)
-        raw = dataclasses.replace(s, cases=tuple(c for c in s.cases if c.layout == "contiguous"))
-    t = task(raw)
-    conductor = Conductor(backend=MockGPU(), llm=_FixedCodeMockLLM(code=GOOD), max_optimize_rounds=1)
-    conductor.store = ArtifactStore(str(tmp_path))
-    conductor.verifier._verify_performance = Mock(return_value=VerificationResult(
-        VerificationLevel.L3_PERFORMANCE, True, metrics={"gflops": 1, "measurement_validity": "valid"}))
-    conductor._record_failure = Mock()
-    if missing:
-        conductor.router.route = Mock(side_effect=AssertionError("do not call LLM route"))
-        conductor.designer.generate = Mock(side_effect=AssertionError("do not design"))
-    artifact = conductor.execute(t, primary())
-    c = next(r.metrics["correctness"] for r in artifact.verification_results if r.level == VerificationLevel.L2_FUNCTION)
-    assert c["verdict"] == ("unknown" if missing else "passed")
-    conductor._record_failure.assert_not_called()
-    if missing:
-        assert not artifact.all_passed and classify(artifact.verification_results).route == ROUTE_HOLD
-        conductor.router.route.assert_not_called()
-        conductor.verifier._verify_performance.assert_not_called()
-    else:
-        assert artifact.all_passed
-        saved = Path(artifact.saved_dir)
-        data = json.loads((saved / "result.json").read_text())
-        assert data["task"]["constraints"]["correctness_suite"] == as_suite(raw).content_dict()
-        assert "边界覆盖 lint: **passed**" in (saved / "report.md").read_text()

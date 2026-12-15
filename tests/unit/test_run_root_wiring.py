@@ -24,13 +24,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from operator_agent.app.conductor import Conductor  # noqa: E402
 from operator_agent.core.kernel_db import KernelDatabase  # noqa: E402
 from operator_agent.core.run_layout import (  # noqa: E402
     DIR_NAMES, LayoutError, PROTECTED_DIR_NAMES, new_run_root, run_layout,
-)
-from tests.unit.test_agent_runtime_wiring import (  # noqa: E402
-    _CountingGPU, _ScriptedLlm, _inputs, _task,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -61,91 +57,37 @@ class TestTheRunRootConstructor(unittest.TestCase):
         self.assertNotIn("..", os.path.basename(root))
 
 
-class TestAnAdmittedCandidateLandsInTheLayout(unittest.TestCase):
-
-    def _run(self, run_root):
-        backend = _CountingGPU()
-        conductor = Conductor(backend=backend, kernel_db=KernelDatabase(jsonl_path=None),
-                              llm=_ScriptedLlm(), max_optimize_rounds=2,
-                              heartbeat_interval=1000, run_root=run_root,
-                              use_coder_pipeline=False)
-        with contextlib.redirect_stdout(io.StringIO()):
-            artifact = conductor.execute(_task(), _inputs())
-        return conductor, artifact, backend
-
-    def test_the_file_is_the_code_that_reached_the_backend(self):
-        root = tempfile.mkdtemp(prefix="runroot-live-")
-        conductor, _, backend = self._run(root)
-        path = os.path.join(root, "candidate", "code.py")
-        self.assertTrue(os.path.exists(path), "过门的候选没有落盘")
-        text = Path(path).read_text(encoding="utf-8")
-        self.assertIn(text, backend.seen,
-                      "盘上那份与交给后端的那份不是同一份 —— 判据指着的路径与产物脱钩了")
-        # 权限位与路径都要与布局口径同源
-        self.assertEqual(0o400, stat.S_IMODE(os.stat(path).st_mode))
-        self.assertEqual(conductor.layout.path("candidate/code.py"), path)
-
-    def test_a_refused_candidate_leaves_nothing(self):
-        """被拒的候选**一个字符都不留**（它也从没到过后端）"""
-        root = tempfile.mkdtemp(prefix="runroot-refused-")
-        _, artifact, backend = self._run(root)
-        rounds = [(h["round"], h["agent_action"]["accepted"])
-                  for h in artifact.iteration_history if h.get("agent_action")]
-        self.assertEqual([(1, True), (2, False)], rounds,
-                         f"这条腿没有「过门 + 被拒」两轮: {rounds}")
-        self.assertFalse(any(REFUSED_MARK in code for code in backend.seen),
-                         "被拒的候选还是被送去后端了")
-        survivors = []
-        for dirpath, _dirnames, filenames in os.walk(root):
-            for name in filenames:
-                body = Path(dirpath, name).read_text(encoding="utf-8", errors="replace")
-                if REFUSED_MARK in body:
-                    survivors.append(os.path.join(dirpath, name))
-        self.assertEqual([], survivors, f"被拒的候选留下了痕迹: {survivors}")
-
-    def test_round_history_uses_only_candidate_measurement_and_report_writers(self):
-        """S1 retains post-gate history without opening unrelated layout roles."""
-        root = tempfile.mkdtemp(prefix="runroot-slots-")
-        self._run(root)
-        for name in DIR_NAMES:
-            entries = os.listdir(os.path.join(root, name))
-            if name == "candidate":
-                self.assertIn("code.py", entries)
-                self.assertTrue(any(entry.startswith('round-') for entry in entries))
-            elif name == "measurements":
-                self.assertTrue(entries)
-                self.assertTrue(all(entry.startswith(('round-', 'verification-event-')) for entry in entries))
-                self.assertTrue(any(entry.startswith('verification-event-') for entry in entries))
-            elif name == "report":
-                self.assertTrue(entries)
-                self.assertTrue(all(entry.startswith('round-') for entry in entries))
-            else:
-                self.assertEqual([], entries, f"{name}/ 里有东西 —— 谁写的？")
-
-    def test_no_run_root_means_no_write(self):
-        conductor = Conductor(backend=_CountingGPU(),
-                              kernel_db=KernelDatabase(jsonl_path=None))
-        self.assertIsNone(conductor.layout)
-        self.assertIsNone(conductor._materialize_candidate("def kernel(A, B):\n    return A @ B\n",
-                                                           _task()))
-        self.assertEqual("candidate/code.py",
-                         conductor.agent_runtime.authorized_roots[0] + "/code.py")
 
 
 class TestWriteForHasAProductionCaller(unittest.TestCase):
     """结构性：唯一写入口**真的有生产调用者**，而且「真机驱动在传 run_root」不许悄悄回退"""
 
-    def test_conductor_calls_write_for_exactly_once(self):
-        src = (ROOT / "operator_agent" / "app" / "conductor.py").read_text(encoding="utf-8")
-        self.assertEqual(1, src.count("write_for("),
-                         "唯一写入口在控制器里出现了不止一次（或一次都没有）"
-                         "—— §22.1 的主张是「只有一个写入口」")
+    def test_the_only_write_entrance_has_a_production_caller(self):
+        """2026-12-08：旧内层循环退役 —— 控制器里那一处调用点没了。
+
+        §22.1 的主张是「只有一个写入口」，不是「只有控制器能写」。现役的调用点有两处
+        （`decide/tool_evidence.py` 与 `core/execution_audit.py`），它们写的是**不同的**
+        角色格。守卫改钉「`RunLayout.write_for` 只有一处定义，且有生产调用者」。
+        """
+        layout = (ROOT / "operator_agent" / "core" / "run_layout.py").read_text(encoding="utf-8")
+        self.assertEqual(1, layout.count("def write_for("),
+                         "唯一写入口的定义不止一处 —— §22.1 的主张是「只有一个写入口」")
+        callers = [rel for rel in ("operator_agent/decide/tool_evidence.py",
+                                   "operator_agent/core/execution_audit.py")
+                   if "write_for(" in (ROOT / rel).read_text(encoding="utf-8")]
+        self.assertTrue(callers,
+                        "唯一写入口没有生产调用者 = 又一处「声明 + 无生产调用点」")
 
     def test_the_real_machine_drivers_pass_a_run_root(self):
-        drivers = ("drivers/harness_pass_rate.py", "drivers/agent_action_h20.py",
-                   "demos/smoke_spine_h20.py")
+        """真机驱动要**自己算**布局根，而不是让调用方随手给一个。
+
+        2026-12-08：旧内层循环退役 —— 判据从「`run_root=new_run_root(...)` 这个关键字
+        传参」改成「驱动里调一次 `new_run_root(...)`」（旧内层循环那个构造器没了，
+        那一行随之改成先把布局根算出来）。纪律没变：一次运行一个新根。
+        """
+        drivers = ("drivers/harness_pass_rate.py", "drivers/agent_action_h20.py")
         missing = [name for name in drivers
-                   if "run_root=new_run_root(" not in
+                   if "new_run_root(" not in
                    (ROOT / "benchmarks" / name).read_text(encoding="utf-8")]
         self.assertEqual([], missing,
                          f"这些真机驱动不再传 run_root: {missing} —— "

@@ -29,8 +29,8 @@ Golden 回归 Harness (#3 号 Harness)
     「修好了」「性能数上漂」「没有性能读数」都不许再写成 PASS。失败时不改 baseline
     (避免 silent 覆盖, 需要显式 `baseline` 更新)。
 """
-
 from __future__ import annotations
+
 
 import argparse
 import json
@@ -47,15 +47,23 @@ sys.path.insert(0, REPO_ROOT)
 
 # Golden 是独立运行的 harness；显式打开仅限 harness 的隔离开关，避免
 # `jsonl_path="off"` 在生产默认值收紧后落到仓库持久化路径。
-from operator_agent.app._harness_controls import enable_for_harness
+from operator_agent.core._harness_controls import enable_for_harness
 enable_for_harness()
 
 from operator_agent import (
-    TaskSchema, SourceSpec, TargetSpec, ConstraintSpec,
-    TaskType, TaskComplexity, Precision, DSLEnum,
-    Conductor, MockGPU, KernelDatabase,
+    TaskSchema,
+    SourceSpec,
+    TargetSpec,
+    ConstraintSpec,
+    TaskType,
+    TaskComplexity,
+    Precision,
+    DSLEnum,
+    MockGPU,
+    KernelDatabase,
 )
 from operator_agent.core.kernel_db import FailureDatabase
+from operator_agent.decide.verifier import Verifier
 
 
 REGISTRY_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "golden_registry.json")
@@ -130,8 +138,7 @@ def kernel(X, eps=1e-5):
     return (X - mu) / np.sqrt(var + eps)
 """
 
-PYTHON_VALID_RELU = """\
-import numpy as np
+PYTHON_VALID_RELU = """import numpy as np
 
 def kernel(X):
     return np.maximum(X, 0)
@@ -391,22 +398,23 @@ class GoldenRegressionHarness:
         # 算法名和 case 对齐, 防止 Designer sketch 输出 matmul 导致 mismatch
         algo = task.source.kernel_type or "matmul"
         sketch_overrides = {"algorithm": algo}
-        llm = _FixedCodeMockLLM(code=case.expected_code or "", sketch_overrides=sketch_overrides)
 
-        conductor = Conductor(
-            backend=MockGPU(),
-            kernel_db=KernelDatabase(jsonl_path="off"),
-            failure_db=FailureDatabase(jsonl_path="off"),
-            llm=llm,
-            max_optimize_rounds=1,   # golden 回归只跑 1 轮, 测"当前 Agent 首过能力"
-        )
-        artifact = conductor.execute(task=task, test_inputs=inputs, target_gflops=1e-6)
+        # 2026-12-08：旧内层循环退役 —— 这里原来是一句 `Conductor(...)` 加
+        # `conductor.execute(...)`。那条主循环（设计器 → 生成器 → 修复 → 验证）没有
+        # 替代实现：宿主路径是产品面的替代，但它不是这个 harness 能直接复用的编排层 ——
+        # golden case 走的是 numpy/MockGPU，而宿主路径只接 triton/cuda_c 的真机候选。
+        #
+        # 丢掉生成侧**不改变「评的是哪份代码」**：这一族的生成侧本来就是定值的
+        # （`_FixedCodeMockLLM` 每次都吐同一份 `expected_code`），所以这里把那份定值
+        # 代码直接交给 `Verifier` 判一次 —— 判的是同一份代码，判据也还是同一套。
+        verifier = Verifier(MockGPU())
+        results = verifier.verify(case.expected_code or "", task, inputs, target_gflops=1e-6)
 
         l1_passed = l2_passed = l3_passed = False
         gflops = 0.0
         latency_ms = None
         speedup = 0.0
-        for r in artifact.verification_results:
+        for r in results:
             from operator_agent.core.schemas import VerificationLevel as VL
             if r.level == VL.L1_COMPILE:
                 l1_passed = r.passed
@@ -418,14 +426,16 @@ class GoldenRegressionHarness:
                 latency_ms = r.metrics.get("avg_time_ms")
                 speedup = float(r.metrics.get("speedup_vs_baseline") or 0.0)
 
-        cost = (artifact.metadata or {}).get("llm_cost", {}) or {}
+        # 生成侧退役后没有产物可落盘, 也没有账单可读 —— 两格都如实留空/零,
+        # 而不是拿一份编出来的数字填上（旧内层循环在时, 这里读的是 mock 的零账单）。
+        cost = {}
         return BaselineRecord(
             case_id=case.case_id,
             description=case.description,
             timestamp=time.time(),
             git_hash=_git_hash() or "",
-            artifact_dir=portable(artifact.saved_dir or ""),
-            all_passed=artifact.all_passed,
+            artifact_dir="",
+            all_passed=bool(results) and all(r.passed for r in results),
             l1_passed=l1_passed,
             l2_passed=l2_passed,
             l3_passed=l3_passed,
