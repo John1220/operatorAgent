@@ -323,6 +323,8 @@ class ConstraintSpec:
     framework_accept: Optional[dict] = None
     _frozen_tolerance: Optional[tuple[Precision, dict]] = field(
         default=None, init=False, repr=False, compare=False)
+    # Only reconstruction of a sealed pre-37 task may opt into the old suite.
+    _legacy_attention: bool = field(default=False, init=False, repr=False, compare=False)
 
     def bind_frozen_tolerance(self, frozen: dict) -> None:
         """Bind the prepared run's L2 tolerance as runtime metadata."""

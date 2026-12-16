@@ -339,7 +339,7 @@ def test_band_falls_back_to_envelope_validity_when_the_reading_omits_it():
 
 
 def test_suite_intent_names_every_tested_scalar_value():
-    """声明值 ≠ 被测值：attention 声明 `causal=False`，但 8 条 suite 里 7 条是 True。
+    """声明值 ≠ 被测值：attention 声明 `causal=False`，但 9 条 suite 里 7 条是 True。
 
     2026-11-09 C 臂就撞在这里——只给 case 列表（数据）不够，要有句话说明"都会被测"。
     """

@@ -82,7 +82,7 @@ def verify_round(run, record, contract, gpu, tool_version):
     require(row['verification_round'] == r['round'] and r['source_hash'] == record['source_hash'] == b['source_hash']
             and r['contract_hash'] == contract['hash'] == b['contract_hash']
             and digest(r['contract']['contract']) == digest(contract['contract'])
-            and r['evidence_complete'] and b['tool_version'] == tool_version in (33, 34, 35, 36), 'Broken seal')
+            and r['evidence_complete'] and b['tool_version'] == tool_version in (33, 34, 35, 36, 37), 'Broken seal')
     device = r['environment'].get('name') == 'NVIDIA H20' and r['environment'].get('device') == 'cuda'
     if device:
         require(r['backend'] == 'ssh' and b['pinned_target']['host'] == 'h20'

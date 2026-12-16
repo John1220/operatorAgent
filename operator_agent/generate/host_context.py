@@ -179,7 +179,7 @@ def anticheat_policy():
 def _suite_intent(contract):
     """把"哪些标量取值会被真的测"说成一句话，而不是让宿主从 case 列表里自己猜。
 
-    - 被测集合在 `correctness_suite.cases` 里（8 条 case 各自的 `inputs.scalars`）；
+    - 被测集合在 `correctness_suite.cases` 里（各用例的 `inputs.scalars`）；
       `contract.cases` 只有**主用例**，只看它会得出"causal 只测 false"这个错误结论；
     - 对象形态（`CorrectnessSuite` / `CorrectnessCase`）与 JSON 形态都要认。
     """
@@ -648,7 +648,7 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
                 reference_source_hash=(code_hash(task.source.reference_source)
                     if task.source.reference_source else None)),
             inputs=inputs, interface=wrapper_calling_convention(inputs),
-            # 声明值 ≠ 被测值：attention 声明 `mask=nocausal`，但 8 条 suite 里有 7 条是
+            # 声明值 ≠ 被测值：attention 声明 `mask=nocausal`，但套件里有 7 条是
             # `causal=true`。只给 case 列表（数据）而不说这句话，宿主很容易只实现声明的那条路径。
             # 2026-11-09 C 臂就撞在这里（`s1024-causal` 等 7 条全挂）。
             suite_intent=_suite_intent(contract),

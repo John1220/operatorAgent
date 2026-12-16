@@ -36,9 +36,9 @@ def evidence(tail=False):
                   for level in ('L1', 'L2')]
 
 
-def test_tail_is_opt_in_and_bound():
-    assert freeze_from_task(evidence()[0]).hash == CASE['contract_hash']
-    assert freeze_from_task(evidence(True)[0]).hash != CASE['contract_hash']
+def test_tail_is_mandatory_for_new_tasks_and_bound():
+    assert freeze_from_task(evidence()[0]).hash == freeze_from_task(evidence(True)[0]).hash
+    assert freeze_from_task(evidence()[0]).hash != CASE['contract_hash']
     for override in [dict(attention_tail='false'), dict(operator='matmul', attention_tail=True)]:
         with pytest.raises(DeclarationError):
             parse_declaration(dict(CASE['declaration'], **override))

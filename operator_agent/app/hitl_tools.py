@@ -114,7 +114,8 @@ from ..execute.host_task_budget import FINAL_SELECTION_SCHEMA
 #: 34: 可选固定候选清单、按封存证据直接终评、精简恢复回执。
 #: 35: prepare 在落盘前校验起点，支持冻结验证上限，识别融合 LayerNorm 的显式默认语义。
 #: 36: L2 的候选 JIT 编译错误按源码定位，repair 增加已核验的编译位置或数值分组。
-TOOL_VERSION = 36
+#: 37: 融合 LayerNorm 核对公式中的 eps，新 FP16 Attention 统一冻结九例。
+TOOL_VERSION = 37
 
 SEED_SCHEMA = 'operator-seed-v1'
 SEED_MAX_BYTES = 256 * 1024
@@ -380,13 +381,34 @@ def build_task(declaration: dict) -> TaskSchema:
         task.constraints.max_error = 0.001
         return task
     try:
-        task = with_default_correctness(task)
-        if decl.attention_tail:
-            from ..decide.correctness_profiles import attention_suite
-            task.constraints.correctness_suite = attention_suite(tail=True).content_dict()
-        return task
+        return with_default_correctness(task)
     except AttentionScopeError as error:
         raise ToolError("attention_scope", str(error)) from error
+
+
+def rebuild_prepared_task(run, declaration, recorded):
+    """Reconstruct a frozen task, including pre-37 Attention runs without the tail.
+
+    Never use the persisted suite as input. Recreate it from trusted definitions
+    and let the caller compare the complete contract against the stored hash.
+    """
+    task = build_task(declaration)
+    if task.source.kernel_type == 'attention' and not declaration.get('attention_tail'):
+        from ..decide.correctness_profiles import ATTENTION_PROFILE_VERSION, restore_legacy_attention
+        identity_path = Path(run) / 'run.json'
+        if identity_path.is_file() and task.constraints.correctness_profile == ATTENTION_PROFILE_VERSION:
+            try:
+                identity = json.loads(identity_path.read_text())
+            except (OSError, ValueError) as exc:
+                raise ToolError('contract_drift', 'Cannot read the prepared task identity.') from exc
+            if not isinstance(identity, dict):
+                raise ToolError('contract_drift', 'Invalid prepared task identity.')
+            version = identity.get('tool_version')
+            if (type(version) is int and 0 < version < 37
+                    and identity.get('tool') == 'operator_prepare'
+                    and identity.get('contract_hash') == recorded.get('hash')):
+                restore_legacy_attention(task)
+    return task
 
 
 def declaration_assumptions(declaration: dict) -> tuple:
@@ -884,7 +906,7 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
                 seed_hash = (_read_seed_manifest(run) or {}).get('source_hash')
             plan = freeze_candidate_plan(candidate_plan, limits, seed_hash)
             if (run/'declaration.json').exists():
-                _, _, existing = prepared_task(run)
+                _, task, existing = prepared_task(run)
                 stored = json.loads((run/'declaration.json').read_text())
                 if stored != declaration:
                     raise ToolError('host_task_binding', 'Use the frozen declaration for this host task.')
@@ -952,7 +974,15 @@ def _prepare_unlocked(declaration: dict, run_dir: str | Path, *, now: Optional[f
                       task: Optional[TaskSchema] = None) -> dict:
     """把一份声明冻结成「可复算的回合」：契约 + 输入 + 身份，落进 run 目录。"""
     if task is None:
-        task = build_task(declaration)
+        if (isinstance(declaration, dict) and declaration.get('operator') == 'attention'
+                and (Path(run_dir)/'contract.json').is_file()
+                and (Path(run_dir)/'declaration.json').is_file()):
+            from .host_workflow import prepared_task
+            _, task, _ = prepared_task(run_dir)
+            if json.loads((Path(run_dir)/'declaration.json').read_text()) != declaration:
+                raise ToolError('contract_drift', 'Use the frozen declaration for this task.')
+        else:
+            task = build_task(declaration)
     try:
         contract = freeze_from_task(task)
     except ValueError as exc:                     # ContractError / BenchCaseError
@@ -2129,7 +2159,7 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
     declaration = json.loads(decl_path.read_text(encoding="utf-8"))
     recorded_payload = json.loads((run / "contract.json").read_text(encoding="utf-8"))
     recorded = recorded_payload["hash"]
-    task = build_task(declaration)
+    task = rebuild_prepared_task(run, declaration, recorded_payload)
     try:
         contract = freeze_from_task(task)
     except ValueError as exc:

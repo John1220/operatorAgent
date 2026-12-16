@@ -24,6 +24,15 @@ DEV = ('fused_ln_compile_20261118', 'fused_ln_tail_20261118')
 HOLDOUT = ('matmul_strided_20261107', 'attention_causal_20261109')
 
 
+def archived_task(declaration):
+    """Reproduce the v0.17 eight-case fixture, never a new operator_prepare."""
+    task = build_task(declaration)
+    if task.source.kernel_type == 'attention':
+        from operator_agent.decide.correctness_profiles import restore_legacy_attention
+        restore_legacy_attention(task)
+    return task
+
+
 @dataclass(frozen=True)
 class Fixture:
     name: str
@@ -41,7 +50,7 @@ class Fixture:
         prior = os.environ.get(key)
         try:
             os.environ[key] = '1'
-            contract = freeze_from_task(build_task(case['declaration']))
+            contract = freeze_from_task(archived_task(case['declaration']))
         finally:
             if prior is None:
                 os.environ.pop(key, None)

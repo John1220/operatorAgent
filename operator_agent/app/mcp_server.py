@@ -424,7 +424,7 @@ def _tool_definitions(host_mode=None) -> list[dict]:
                     "hardware": {"type": "string", "description": "默认 mock_gpu"},
                     "dsl": {"type": "string", "description": "默认 python（真机上是 triton）"},
                     "min_speedup": {"type": "number", "description": "性能门槛"},
-                    "attention_tail": {"type": "boolean", "description": "FP16 Attention 追加非因果 1537 回归"},
+                    "attention_tail": {"type": "boolean", "description": "兼容旧声明。新 FP16 Attention 固定九例，含非因果 1537 尾块，省略或传 false 均不减例。"},
                     "required_caps": {"type": "array", "items": {"type": "string"},
                                       "description": "执行侧必须具备的能力，如 real_device"},
                     "framework": {"type": "string", "description": "默认 pytorch"},

@@ -378,7 +378,8 @@ def freeze(kernel_type: str,
            case_weights=(),
            aggregate: str = "",
            cases=(), correctness_suite=None, correctness_profile=None,
-           reference_contract=None, tolerance=None, framework_accept=None) -> FrozenContract:
+           reference_contract=None, tolerance=None, framework_accept=None,
+           *, _legacy_attention=False) -> FrozenContract:
     """CONTRACT_LINT + 冻结。任何 validate 失败都抛 ContractError —— **失败关闭**。
 
     「不可判定就交还给人」(设计 §10.1 REJECT): 这里不猜默认值。缺数值语义的契约
@@ -431,7 +432,8 @@ def freeze(kernel_type: str,
     if correctness_profile is not None:
         from ..decide.correctness_profiles import declaration_check
         profile = declaration_check(kernel_type, dtype_semantics.dtype,
-                                    correctness_profile, correctness_suite, reference_contract)
+                                    correctness_profile, correctness_suite, reference_contract,
+                                    legacy_attention=_legacy_attention)
         if profile["status"] != "passed":
             errs.append("correctness profile: " + profile.get("reason", "未确立"))
     if errs:
@@ -527,6 +529,8 @@ def load_dict(payload: Mapping[str, Any]) -> FrozenContract:
                         for d in (payload.get("cases") or ())),
             correctness_suite=payload.get("correctness_suite"),
             correctness_profile=payload.get("correctness_profile"),
+            # Historical payloads must carry a hash, verified against the reconstruction below.
+            _legacy_attention=bool(payload.get("hash")),
             reference_contract=payload.get("reference_contract"),
             # 老载荷没有这一格 ⇒ None（判定退回现查，与它冻结时的行为一致）。
             tolerance=payload.get("tolerance"),
@@ -677,6 +681,7 @@ def freeze_from_task(task, *, dtype: Optional[str] = None,
         cases=cases,
         correctness_suite=correctness_suite,
         correctness_profile=getattr(cons, "correctness_profile", None),
+        _legacy_attention=getattr(cons, "_legacy_attention", False),
         reference_contract=getattr(cons, "reference_contract", None),
         tolerance=(dict(atol=0.0, rtol=0.0, rho=1.0) if kt == 'swiglu'
                    else _effective_tolerance(dtype_s, max_error)),

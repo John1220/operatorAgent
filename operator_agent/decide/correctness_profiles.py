@@ -44,9 +44,10 @@ _SEMANTIC_MARKER = (r"\b(?:eps|epsilon|affine|normalized_shape|dim|axis|bias|wei
 
 # Only the registered residual profile entails these literals. Consume a whole
 # value, never the prefix of an expression such as eps=1e-5*2 or no affine=True.
+_DEFAULT_EPS = r"(?:1e-0?5|0\.00001)"
 _RESIDUAL_DEFAULT = re.compile(
     r"(?<![a-z0-9_])(?:"
-    r"(?:eps|epsilon)\s*[:=]\s*(?:1e-0?5|0\.00001)"
+    rf"(?P<eps>eps|epsilon)\s*[:=]\s*{_DEFAULT_EPS}"
     r"|(?:elementwise_)?affine\s*[:=]\s*false"
     r"|(?:no[-\s]+|without\s+|无\s*)affine(?:\s+weight\s*/\s*bias)?"
     r")(?=\s*(?:$|[,，。；;、)）\]]|\.(?=\s|$))"
@@ -56,6 +57,28 @@ _RESIDUAL_CONFLICT = re.compile(
     r"|\b(?:unbiased|sample)\s+variance\b|无偏方差|\+\s*(?:relu|softmax|bias)\b"
     r"|\bwith\s+(?:weight|bias)\b"
     r"|(?<![a-z0-9_])(?:axis|dim|bias|weight|normalized_axis|unbiased)\s*[:=]", re.I)
+
+# Recognize a complete denominator, never evaluate the user's expression. An
+# unknown root (including a nested or compound argument) must remain visible.
+_RESIDUAL_ROOT = re.compile(
+    rf"(?<![a-z0-9_])r?sqrt\s*\(\s*(?:var|variance)\s*\+\s*"
+    rf"(?:{_DEFAULT_EPS}|(?P<symbol>eps|epsilon))\s*\)"
+    r"(?![a-z0-9_]|\s*[+*/^-])", re.I)
+
+
+def _residual_unresolved(request):
+    bound = any(m['eps'] for m in _RESIDUAL_DEFAULT.finditer(request))
+
+    def consume_root(match):
+        if match['symbol'] and not bound:
+            return match[0]
+        return " "
+
+    remaining = _RESIDUAL_ROOT.sub(consume_root, request)
+    remaining = _RESIDUAL_DEFAULT.sub(" ", remaining)
+    return (re.search(r"sqrt(?![a-z0-9_])|√", remaining, re.I)
+            or _RESIDUAL_CONFLICT.search(remaining)
+            or re.search(_SEMANTIC_MARKER, remaining, re.I))
 
 
 def unresolved_semantics(request: str, kernel_type: str) -> tuple:
@@ -70,8 +93,7 @@ def unresolved_semantics(request: str, kernel_type: str) -> tuple:
     if kernel_type == "log_softmax":
         request = re.sub(r"\blog[ _]softmax\b", "softmax", request, flags=re.I)
     if kernel_type == "fused_layernorm_residual":
-        remaining = _RESIDUAL_DEFAULT.sub(" ", request)
-        if _RESIDUAL_CONFLICT.search(remaining) or re.search(_SEMANTIC_MARKER, remaining, re.I):
+        if _residual_unresolved(request):
             parameters["unresolved_request"] = request
         return fused, parameters
     if kernel_type == 'layernorm':
@@ -116,7 +138,7 @@ FUSED_LN_RESIDUAL_CASES = (
       for layout in ("contiguous", "strided")),
 )
 
-ATTENTION_CASES = (
+_LEGACY_ATTENTION_CASES = (
     ("s1024-nocausal", (1, 16, 1024, 128), False, "random", "contiguous"),
     ("s1024-causal", (1, 16, 1024, 128), True, "random", "contiguous"),
     ("s2048-causal", (1, 16, 2048, 128), True, "random", "contiguous"),
@@ -126,10 +148,13 @@ ATTENTION_CASES = (
     ("s1024-causal-zeros", (1, 16, 1024, 128), True, "zeros", "contiguous"),
     ("s1024-causal-large", (1, 16, 1024, 128), True, "large", "contiguous"),
 )
+ATTENTION_CASES = _LEGACY_ATTENTION_CASES + (
+    ("s1537-nocausal", (1, 16, 1537, 128), False, "random", "contiguous"),
+)
 
 
 #: Scope A 的**几何边界**。它不是"建议"，是这套 profile 唯一标定过的范围：
-#: 参考实现（SDPA）、8 条 case 与容差（3e-4）都在这个范围里量出来的。越界不是"没测过"，
+#: 参考实现（SDPA）、派生用例与容差（3e-4）都在这个范围里量出来的。越界不是"没测过"，
 #: 是"用一份标定去判另一件事"——所以入口直接拒绝，不静默补齐（与 attention + fp32
 #: 那条拒绝同一条纪律）。
 ATTENTION_SCOPE = dict(batch=1, heads=16, head_dim=128, sequence_lengths=(1024, 2048, 4096))
@@ -147,7 +172,7 @@ ATTENTION_FAMILY = dict(
               "GQA / MQA", "D != 128", "bf16 / fp8",
               "sliding window", "additive bias", "paged KV",
               "非 2 的幂的 S 作为**声明**形状（只在派生 case 里出现）"],
-    correctness_cases=8,
+    correctness_cases=len(ATTENTION_CASES),
     performance="只测主用例；roofline 是粗估模型 attention_coarse_v1，reference_lower_bound=false",
     gate="preflight --op attention --shape B,H,S,D [--causal]",
 )
@@ -200,16 +225,13 @@ def attention_scope_problem(shapes):
     return "; ".join(dict.fromkeys(problems)) or None
 
 
-def attention_suite(seed=23, *, tail=False):
-    """attention 的默认正确性套件：8 条显式 case（不是全域证明）。
+def attention_suite(seed=23, *, tail=True):
+    """新任务固定九例。tail=False 仅用于重建契约 36 及更早的八例账本。
 
-    声明的是"这 8 条", 不是"attention 都一样"。causal 走 case 级标量按值直传;
-    strided 与 large 各一条, 后者对应标定里那个容差抓不住的失败模式。
+    causal 按用例传值。非因果 1537 覆盖了整块长度无法暴露的掩码缺陷。
     """
     cases = []
-    specs = ATTENTION_CASES
-    if tail:
-        specs += (("s1537-nocausal", (1, 16, 1537, 128), False, "random", "contiguous"),)
+    specs = ATTENTION_CASES if tail else _LEGACY_ATTENTION_CASES
     for case_id, (b, h, s_len, d), causal, pattern, layout in specs:
         inputs = BenchmarkCase(
             name=f"attention-b{b}h{h}s{s_len}d{d}",
@@ -219,6 +241,14 @@ def attention_suite(seed=23, *, tail=False):
             seed=seed, scalars={"causal": causal})
         cases.append(CorrectnessCase(case_id, inputs, pattern, layout))
     return as_suite({"cases": [case.content_dict() for case in cases]})
+
+
+def restore_legacy_attention(task):
+    """For archived runs only. The caller must still verify the original hash."""
+    if task.constraints.correctness_profile != ATTENTION_PROFILE_VERSION:
+        raise BenchCaseError("历史八例仅适用于已登记的 FP16 Attention")
+    task.constraints.correctness_suite = attention_suite(tail=False).content_dict()
+    task.constraints._legacy_attention = True
 
 
 def fused_ln_residual_suite(seed=17):
@@ -310,7 +340,7 @@ def expected_output_elements(spec, inputs):
     return int(np.size(only))
 
 
-def declaration_check(kernel_type, dtype, version, suite, reference_contract=None):
+def declaration_check(kernel_type, dtype, version, suite, reference_contract=None, *, legacy_attention=False):
     result = dict(status="not_declared", profile=version, scope=SCOPE)
     if version is None:
         return result
@@ -324,10 +354,12 @@ def declaration_check(kernel_type, dtype, version, suite, reference_contract=Non
             spec = as_reference(reference_contract)
             if spec.profile != ATTENTION_PROFILE_VERSION:
                 raise BenchCaseError("attention profile 与参考身份不一致")
-            actual = as_suite(suite).digest()
-            count = 9 if actual == attention_suite(tail=True).digest() else 8
-            if count == 8 and actual != attention_suite().digest():
-                raise BenchCaseError("attention 必须保留全部 8 条显式 case（含 strided 与 large）")
+            declared = as_suite(suite)
+            actual = declared.digest()
+            count = len(declared.cases)
+            if actual != attention_suite().digest() and not (
+                    legacy_attention and actual == attention_suite(tail=False).digest()):
+                raise BenchCaseError("新 attention 任务必须保留完整九例套件（含非因果 1537 尾块）")
             result.update(status="passed", reference_hash=spec.digest(),
                           scope=f"H20 CUDA SDPA 参考；{count} 条有限 L2 case，不证明任意 S/D/mask",
                           policy_hash=actual)
@@ -375,10 +407,15 @@ def profile_check(task, inputs=None):
     # Built-ins cannot stand in for custom reference/fusion semantics.
     if (src.reference_source or src.fused_ops or src.code_path or src.framework != "pytorch"
             or src.semantic_parameters):
+        if src.kernel_type == "fused_layernorm_residual" and (src.semantic_parameters or {}).get("unresolved_request"):
+            return dict(status="unknown", profile=version, scope=SCOPE,
+                        reason="融合 LayerNorm 声明与内建参考不符或语义不明。仅支持末轴、总体方差、"
+                               "无 affine、eps=1e-5。公式引用 eps 时须显式声明，并与公式常量保持一致。")
         return dict(status="unknown", profile=version, scope=SCOPE,
                     reason="内建 profile 不适用于外挂参考/融合/源文件/非 PyTorch/自定义参数语义；需要独立可信套件")
     result = declaration_check(src.kernel_type, getattr(c.precision, "value", None),
-                               version, c.correctness_suite, getattr(c, "reference_contract", None))
+                               version, c.correctness_suite, getattr(c, "reference_contract", None),
+                               legacy_attention=getattr(c, "_legacy_attention", False))
     if result["status"] == "passed" and version == PROFILE_V2:
         try:
             validate_gate(c.reference_contract, c.precision.value, c.max_error)

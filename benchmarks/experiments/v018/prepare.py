@@ -57,7 +57,17 @@ def replay_one(args, before, session, run):
                 and body['contract_hash'] == freeze_from_task(canonical).hash,
                 'Fused reference, suite or contract changed')
     if before == 'accepted':
-        require(body['contract_hash'] == session['contract'], 'Previously accepted contract changed')
+        if hitl_tools.TOOL_VERSION == 37 and args['operator'] == 'attention' and not args.get('attention_tail'):
+            # The only permitted change is appending the exact noncausal tail.
+            from operator_agent.decide.correctness_profiles import attention_suite, restore_legacy_attention
+            task = hitl_tools.build_task(read(run/'declaration.json'))
+            current = freeze_from_task(task)
+            require(current.hash == body['contract_hash'] and current.correctness_suite.digest() == attention_suite().digest(),
+                    'Incomplete new Attention suite')
+            restore_legacy_attention(task)
+            require(freeze_from_task(task).hash == session['contract'], 'Historical Attention contract drift')
+        else:
+            require(body['contract_hash'] == session['contract'], 'Previously accepted contract changed')
         if session['with_l3']:
             require(policy.get('stop_after') == body['host_task'].get('stop_after') == 'L2',
                     'Unintended performance dispatch is still possible')
@@ -65,7 +75,7 @@ def replay_one(args, before, session, run):
 
 
 def report(root):
-    require(hitl_tools.TOOL_VERSION in (35, 36), 'Replay requires the contract 35 prepare semantics')
+    require(hitl_tools.TOOL_VERSION in (35, 36, 37), 'Unsupported prepare version')
     campaign = natural34.report(root)
     changes, prior_l3, retried = {}, Counter(), []
     with TemporaryDirectory() as folder, patch.dict(os.environ, OPERATOR_AGENT_WORKFLOW='host',

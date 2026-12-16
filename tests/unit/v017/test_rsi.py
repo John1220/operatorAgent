@@ -5,8 +5,7 @@ import pytest
 
 from benchmarks.experiments.v017 import campaign as bench
 from benchmarks.experiments.v017.policy import BASE, parse_policy, promote, repair_prompt, revision_prompt
-from benchmarks.experiments.v017.replay import DEV, HOLDOUT, Fixture
-from operator_agent.app.hitl_tools import build_task
+from benchmarks.experiments.v017.replay import DEV, HOLDOUT, Fixture, archived_task
 from operator_agent.core.contract import freeze_from_task
 from operator_agent.core.run_contract import digest
 from operator_agent.decide.reference_contract import (
@@ -69,7 +68,7 @@ def test_runtime_fingerprint_and_historical_hash(monkeypatch):
     for name in DEV + HOLDOUT:
         f = Fixture.load(name)
         monkeypatch.delenv('OPERATOR_AGENT_INSTALLED_PY312', raising=False)
-        historical = freeze_from_task(build_task(f.case['declaration']))
+        historical = freeze_from_task(archived_task(f.case['declaration']))
         assert historical.hash == f.case['contract_hash']
         assert historical.correctness_suite == f.contract.correctness_suite
         assert historical.tolerance == f.contract.tolerance

@@ -1,0 +1,102 @@
+{
+  "tool_version": 37,
+  "controls": {
+    "fused": {
+      "contract": "d722ef70001f0cd8ead7c25e48bd5f12786c389de96b3d6eb3ecf14039d281a6",
+      "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+      "cases": 32,
+      "device": "NVIDIA H20",
+      "primary_receipts": 3,
+      "case_receipts": 96,
+      "rounds": [
+        {
+          "n": 1,
+          "purpose": "explore",
+          "source": "55ce8b952751ed8ac5dc43b64dbdd2a247d588044ddec5515eea7527419edc6a",
+          "passed": false,
+          "cases": {
+            "passed": 26,
+            "failed": 6
+          },
+          "failed": {
+            "fused-ln-residual-8x33-large_varying-contiguous": 1,
+            "fused-ln-residual-8x33-large_varying-strided": 1,
+            "fused-ln-residual-8x33-near_constant-contiguous": 0,
+            "fused-ln-residual-8x33-near_constant-strided": 0,
+            "fused-ln-residual-8x33-small_varying-contiguous": 1,
+            "fused-ln-residual-8x33-small_varying-strided": 1
+          },
+          "cache": false
+        },
+        {
+          "n": 2,
+          "purpose": "explore",
+          "source": "3a8f0c629bd8b7e310a02b453f48f61c5325644ccee9ff666a5478712eec1f49",
+          "passed": true,
+          "cases": {
+            "passed": 32
+          },
+          "failed": {},
+          "cache": false
+        },
+        {
+          "n": 3,
+          "purpose": "final",
+          "source": "3a8f0c629bd8b7e310a02b453f48f61c5325644ccee9ff666a5478712eec1f49",
+          "passed": true,
+          "cases": {
+            "passed": 32
+          },
+          "failed": {},
+          "cache": false
+        }
+      ]
+    },
+    "attention": {
+      "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda",
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "cases": 9,
+      "device": "NVIDIA H20",
+      "primary_receipts": 3,
+      "case_receipts": 27,
+      "rounds": [
+        {
+          "n": 1,
+          "purpose": "explore",
+          "source": "846cb1b7b495bd78a4ac1f57c2994ce609f050788a5dc2a5b3e5f4332757246f",
+          "passed": false,
+          "cases": {
+            "passed": 8,
+            "failed": 1
+          },
+          "failed": {
+            "s1537-nocausal": 0
+          },
+          "cache": false
+        },
+        {
+          "n": 2,
+          "purpose": "explore",
+          "source": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+          "passed": true,
+          "cases": {
+            "passed": 9
+          },
+          "failed": {},
+          "cache": false
+        },
+        {
+          "n": 3,
+          "purpose": "final",
+          "source": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+          "passed": true,
+          "cases": {
+            "passed": 9
+          },
+          "failed": {},
+          "cache": false
+        }
+      ]
+    }
+  }
+}

@@ -5,13 +5,12 @@ import json
 
 from benchmarks.experiments.v014.audit import require
 from benchmarks.kernelbench.run import ROOT
-from operator_agent.app.hitl_tools import build_task
 from operator_agent.core.run_contract import code_hash, digest
 from operator_agent.core.schemas import VerificationLevel, VerificationResult
 from operator_agent.decide.input_fidelity import check_readback
 from operator_agent.generate.repair_diagnoser import diagnose_candidate
 from .campaign import read
-from .replay import DEV, Fixture, inspect_run
+from .replay import DEV, Fixture, archived_task, inspect_run
 from .traces import snapshot
 
 FEATURES = ('failed_nonunit', 'paired_pass', 'failed_unit', 'paired_failure',
@@ -143,7 +142,7 @@ def manual(f, receipt):
     require(receipt['source_hash'] == code_hash(f.source) and receipt['contract_hash'] == f.contract.hash,
             'Unbound manual feedback')
     results = [VerificationResult(**dict(v, level=VerificationLevel(v['level']))) for v in receipt['verdicts']]
-    result = diagnose_candidate(f.source, build_task(f.case['declaration']), results)
+    result = diagnose_candidate(f.source, archived_task(f.case['declaration']), results)
     require(result['bindings']['contract_hash'] == f.contract.hash, 'Manual contract drift')
     for finding in result['findings']:
         if finding['kind'] == 'missing_input_column_stride':

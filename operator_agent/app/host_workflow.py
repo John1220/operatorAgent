@@ -169,14 +169,14 @@ def _round_of(name):
 
 
 def prepared_task(run_dir):
-    from .hitl_tools import ToolError, build_task
+    from .hitl_tools import ToolError, rebuild_prepared_task
     run = Path(run_dir).resolve()
     try:
         declaration = json.loads((run/'declaration.json').read_text())
         recorded = json.loads((run/'contract.json').read_text())
     except (OSError, ValueError) as error:
         raise ToolError('run_not_prepared', 'Prepare a valid task directory first.') from error
-    task = build_task(declaration)
+    task = rebuild_prepared_task(run, declaration, recorded)
     contract = freeze_from_task(task)
     if recorded.get('hash') != contract.hash or digest(recorded.get('contract')) != digest(contract.as_dict()):
         raise ToolError('contract_drift', 'The prepared task or frozen contract changed.')
