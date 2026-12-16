@@ -5,9 +5,10 @@ import { spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
+import { toolNames } from "../manifest.mjs";
 
 const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const plugin = process.env.OPERATOR_AGENT_TEST_DSH_MODEL_RELAY_PLUGIN ?? fileURLToPath(new URL("../index.mjs", import.meta.url));
@@ -77,21 +78,22 @@ const verify = (runDir, purpose) => ({ tool: "mcp__operator__operator_verify", a
   run_dir: runDir, backend: "fake", stop_after: "L2", candidate_origin: "outer", code: correct, verification_purpose: purpose,
 } });
 
-async function fixture(t, choose) {
+async function fixture(t, choose, preset, hostModelBudget = {}) {
   const work = realpathSync(mkdtempSync(join(tmpdir(), "operator-dsh-host-lifecycle-")));
   const installed = process.env.OPERATOR_AGENT_TEST_DSH_MODEL_RELAY_INSTALLED_PYTHON;
   const python = installed ?? process.env.OPERATOR_AGENT_PYTHON ??
     (existsSync(join(repo, ".venv/bin/python")) ? join(repo, ".venv/bin/python") : "python3");
   const observer = join(work, "observer.mjs"), observerLog = join(work, "observer.jsonl");
   writeFileSync(observer, `import {appendFileSync} from 'node:fs';
-export const inject=['commands'];
+export const inject=['commands'${preset ? ",'agentPresets'" : ''}];
 export function apply(ctx, config) {
   const log = row => appendFileSync(config.log,JSON.stringify({...row,phase:config.phase})+'\\n');
   ctx.on('session/event',(session,event)=>{
-    if(['command/run','command/done','turn/end'].includes(event.type))log({sessionId:session.id,type:event.type,data:event.data});
+    if(['command/run','command/done','turn/end','agent-preset/selected'].includes(event.type))log({sessionId:session.id,type:event.type,data:event.data});
   });
   ctx.on('agent/created',async ({agent})=>{
     log({type:'agent/created',sessionId:agent.session.id});
+    if(config.preset === 'standard') await ctx.agentPresets.select(agent,config.preset);
     if(config.authorizeNew){
       const receipt=await ctx.commands.execute(agent,'/op new',[],new AbortController().signal);
       log({type:'native-command-result',sessionId:agent.session.id,receipt});
@@ -129,7 +131,14 @@ export function apply(ctx, config) {
       { id: "llm-pi-ai", config: { providers: { fixture: { api: "openai-completions", baseURL: `http://127.0.0.1:${port}/v1`,
         apiKeyEnv: "HOST_LIFECYCLE_FIXTURE_KEY", compat: { maxTokensField: "max_tokens" },
         models: [{ id: model, contextWindow: 65536, maxTokens: 4096 }] } } } },
+      ...(preset === "operator" ? load(join(dirname(plugin), "examples/v018/headless.patch.json")) : []),
       { insert: [
+        ...(preset === "standard" ? [
+          { id: "agent-preset-registry", name: join(app, "node_modules/@deepseek-ai/dsh-agent-preset-registry/lib/index.js"),
+            config: { default: "standard" } },
+          { id: "preset-standard", name: join(app, "node_modules/@deepseek-ai/dsh-agent-preset/lib/index.js"),
+            config: { id: "standard", plugins: [] } },
+        ] : []),
         { id: "mcp-operator", name: join(app, "node_modules/@deepseek-ai/dsh-mcp-client/lib/index.js"), config: {
           serverName: "operator", transport: "stdio", command: python,
           args: [...(installed ? ["-I"] : []), "-m", "operator_agent.app.mcp_server"], cwd: installed ? work : repo,
@@ -139,13 +148,15 @@ export function apply(ctx, config) {
             OPERATOR_AGENT_KERNEL_DB: join(work, "kernel_db.jsonl"), OPERATOR_AGENT_FAILURE_DB: join(work, "failure_db.jsonl") } } },
         { id: "operator-tools", name: plugin, config: { command: python,
           args: [...(installed ? ["-I"] : []), "-m", "operator_agent"],
-          ...(installed ? {} : { env: { PYTHONPATH: repo } }), hostModelBudget: {} } },
-        { id: "lifecycle-observer", name: observer, config: { log: observerLog, phase: name, authorizeNew } },
+          ...(installed ? {} : { env: { PYTHONPATH: repo } }), hostModelBudget } },
+        { id: "lifecycle-observer", name: observer, config: { log: observerLog, preset, phase: name, authorizeNew } },
       ] },
     ]));
     const result = await run(["--profile", "headless", "--patch", patch, "--json",
       ...(sessionId ? ["--session-id", sessionId] : []), prompt], env, work, name);
-    assert.deepEqual(faults, [], `local fixture failure; receipts: ${work}`);
+    if (preset && faults.length) t.diagnostic(result.stderr.slice(-1800));
+    if (faults[0]) throw faults[0];
+    if (hostModelBudget === false) return result;
     const own = records(observerLog).filter(row => row.type === "agent/created");
     sessionId ??= own[0].sessionId;
     assert.ok(own.every(row => row.sessionId === sessionId), "every process must use the original session");
@@ -282,4 +293,359 @@ test("real DSH stops the exhausted turn then permits discussion while keeping ol
     assert.equal(existsSync(join(dir, "verify-1/result.json")), false);
     f.pass();
   } finally { await f.close(); }
+});
+
+// Same forced defect and corrected source. Only the control has to request
+// repair explicitly. This tests protocol turns, not model quality or cost.
+for (const preset of ["operator", "standard"]) test(`Operator preset repair and independent final — ${preset}`, {
+  skip, timeout: 100_000,
+}, async t => {
+  const dedicated = preset === "operator";
+  const f = await fixture(t, ({ index, body, work }) => {
+    const dir = join(work, "repair");
+    const names = body.tools.map(tool => tool.function.name).sort();
+    if (dedicated) assert.deepEqual(names, toolNames("host_tools").sort());
+    else assert.ok(names.includes("list_mcp_resources"), "generic inherited tools remain available");
+    const system = body.messages.filter(m => m.role === "system").map(m => m.content).join("\n");
+    assert.equal(system.includes("You are Operator Agent"), dedicated);
+    assert.match(system, /workflow=host/);
+    const last = JSON.stringify(body.messages.at(-1));
+    if (!dedicated) assert.ok(!last.includes("已读取本轮 repair"));
+    if (index === 1) return prepare(dir);
+    if (index === 2) return context(dir);
+    if (index === 3) {
+      const generation = decoded(toolReplyText(body));
+      assert.ok(generation.context.rules.generation_spec.text);
+      assert.ok(generation.context.materials);
+      const broken = verify(dir, "explore");
+      broken.args.code = correct.replace("maximum", "minimum");
+      return broken;
+    }
+    if (index === 4) {
+      const failed = decoded(toolReplyText(body));
+      assert.equal(failed?.levels?.L2, false);
+      if (!dedicated) {
+        const read = context(dir);
+        Object.assign(read.args, { phase: "repair", verification_round: failed.round });
+        return read;
+      }
+      assert.match(last, /已读取本轮 repair/);
+      assert.ok(last.includes(failed.source_hash));
+      assert.match(last, /bad_elements/);
+    }
+    const step = dedicated ? index : index - 1;
+    if (step === 4) {
+      if (!dedicated) assert.equal(decoded(toolReplyText(body))?.context?.phase, "repair");
+      return verify(dir, "explore");
+    }
+    if (step === 5) {
+      const call = verify(dir, "final");
+      if (dedicated) {
+        assert.match(last, /独立终评/);
+        delete call.args.code;
+      }
+      return call;
+    }
+    assert.equal(step, 6);
+    const final = decoded(toolReplyText(body));
+    assert.equal(final?.verification_purpose, "final");
+    if (dedicated) assert.equal(final.final_selection.reason, "sealed_ledger_source");
+    assert.equal(final?.levels?.L2, true);
+    assert.equal(final?.execution_context?.test_only, true);
+    if (dedicated) {
+      assert.equal(final.host_task.can_reserve_exploration, false);
+      assert.equal(final.host_task.terminal, true);
+      assert.match(last, /独立终评已完成。直接依据本回执报告.*无需再查 operator_status/);
+    }
+    return { text: "Independent final passed." };
+  }, preset);
+  try {
+    const result = await f.launch("repair", "Repair and verify ReLU on fake.");
+    assert.equal(result.code, 0, result.stderr.slice(-800));
+    assert.deepEqual(records(f.observerLog).filter(e => e.type === "agent-preset/selected")
+      .map(e => e.data.agentPreset), [preset]);
+    assert.equal(f.requests.length, dedicated ? 6 : 7);
+    const task = join(f.work, "repair");
+    const ledger = load(join(task, "host-model-budget.json"));
+    assert.equal(ledger.records.length, f.requests.length - 1);
+    assert.ok(ledger.records.every(r => r.status === "answered"));
+    const contexts = join(task, "contexts");
+    const phases = readdirSync(contexts).map(file => load(join(contexts, file)));
+    assert.deepEqual(phases.map(m => m.phase).sort(), ["generate", "repair"]);
+    const [failed, fixed, final] = [1, 2, 3].map(i => load(join(task, "verify-" + i, "result.json")));
+    assert.equal(phases.find(m => m.phase === "repair").feedback.source_hash, failed.source_hash);
+    assert.notEqual(fixed.source_hash, failed.source_hash);
+    assert.equal(final.source_hash, fixed.source_hash);
+    assert.equal(final.contract_hash, failed.contract_hash);
+    assert.ok(final.round > fixed.round && !final.cache_hit);
+    f.pass();
+  } finally { await f.close(); }
+});
+
+test("Operator retries a placeholder in the same directory and inherits L2 through independent final", {
+  skip, timeout: 60_000,
+}, async t => {
+  const f = await fixture(t, ({ index, body, work }) => {
+    const dir = join(work, "only-l2");
+    if (index <= 2) {
+      const call = prepare(dir);
+      call.args.request = "从零实现 ReLU，只做正确性到 L2，不做性能测量。";
+      if (index === 1) call.args.seed_source = "empty";
+      else {
+        assert.match(toolReplyText(body), /seed_source_placeholder/);
+        assert.equal(existsSync(join(dir, "run.json")), false);
+        assert.equal(existsSync(join(dir, "host-model-budget.json")), false);
+      }
+      return call;
+    }
+    const receipt = decoded(toolReplyText(body));
+    assert.equal(receipt.host_task.stop_after, "L2");
+    if (index === 3) return context(dir);
+    if (index === 4 || index === 5) {
+      const call = verify(dir, index === 4 ? "explore" : "final");
+      delete call.args.stop_after;
+      if (index === 5) {
+        assert.deepEqual(receipt.levels, { L1: true, L2: true });
+        delete call.args.code;
+      }
+      return call;
+    }
+    assert.equal(index, 6);
+    assert.equal(receipt.host_task.phase, "final_complete");
+    assert.equal(receipt.host_task.reserved, 2);
+    assert.equal(receipt.stop_after, "L2");
+    assert.deepEqual(receipt.levels, { L1: true, L2: true });
+    return { text: "Independent L2 final passed." };
+  }, "operator");
+  try {
+    const result = await f.launch("only-l2", "Verify ReLU on fake. Correctness only.");
+    assert.equal(result.code, 0, result.stderr.slice(-800));
+    assert.equal(f.requests.length, 6);
+    assert.equal(load(join(f.work, "only-l2", "host-model-budget.json")).records.length, 4);
+    f.pass();
+  } finally { await f.close(); }
+});
+
+test("Operator preset requested without budget fails before any provider request", {
+  skip, timeout: 50_000,
+}, async t => {
+  const f = await fixture(t, () => assert.fail("unexpected model request"), "operator", false);
+  try {
+    const result = await f.launch("disabled", "Do not dispatch.");
+    assert.notEqual(result.code, 0);
+    assert.match(result.stdout + result.stderr, /Unknown agent preset: operator|agent-preset\/not-found/);
+    assert.equal(f.requests.length, 0);
+    f.pass();
+  } finally { await f.close(); }
+});
+
+test("Operator preset cannot spend a second bound request on exhausted credit", {
+  skip, timeout: 80_000,
+}, async t => {
+  const f = await fixture(t, ({ index, work }) => {
+    const dir = join(work, "limit");
+    if (index === 1) return prepare(dir, 1, 128, 128);
+    assert.equal(index, 2);
+    return context(dir);
+  }, "operator");
+  try {
+    const result = await f.launch("limit", "Use one bound request.");
+    assert.equal(f.requests.length, 2);
+    assert.match(result.stdout + result.stderr, /预算|额度|exhausted|停止/);
+    assert.equal(load(join(f.work, "limit", "host-model-budget.json")).records.length, 1);
+    assert.ok(!existsSync(join(f.work, "limit", "verify-1")));
+    f.pass();
+  } finally { await f.close(); }
+});
+
+test("Operator preset presents fixed-plan facts once and supports a full generate reread", {
+  skip, timeout: 80_000,
+}, async t => {
+  const f = await fixture(t, ({ index, body, work }) => {
+    const dir = join(work, "plan-context"), file = join(work, "fixed.py");
+    if (index === 1) {
+      writeFileSync(file, correct);
+      const call = prepare(dir);
+      call.args.candidate_plan = { level: "L2", files: [file] };
+      return call;
+    }
+    if (index === 2) return context(dir);
+    const reply = decoded(toolReplyText(body));
+    if (index === 3) {
+      assert.equal(reply.view, "plan_generate");
+      assert.equal(reply.host_task.candidate_progress.next_candidate.code_file, file);
+      const full = load(reply.evidence);
+      assert.equal(reply.full_context_hash, full.hash);
+      assert.ok(full.materials.templates.length);
+      assert.equal(reply.context.materials, undefined);
+      const facts = reply.context.authoritative;
+      assert.equal(facts.execution_backend.test_only, true);
+      assert.deepEqual(facts.contract, full.authoritative.contract);
+      assert.deepEqual(facts.interface, full.authoritative.interface);
+      assert.equal(facts.correctness_suite.cases_total, full.authoritative.correctness_suite.cases.length);
+      assert.equal(facts.correctness_suite.cases, undefined);
+      return context(dir);
+    }
+    assert.equal(index, 4);
+    assert.equal(reply.view, undefined);
+    assert.ok(reply.context.rules.generation_spec.text);
+    assert.ok(reply.context.materials.templates.length);
+    return { text: "Full context available on request." };
+  }, "operator");
+  try {
+    const result = await f.launch("plan-context", "Read prepared file facts on fake, then read the complete materials.");
+    assert.equal(result.code, 0, result.stderr.slice(-800));
+    assert.equal(f.requests.length, 4);
+    f.pass();
+  } finally { await f.close(); }
+});
+
+test("Operator preset follows frozen files and preserves final credit after an early final", {
+  skip, timeout: 80_000,
+}, async t => {
+  const f = await fixture(t, ({ index, body, work }) => {
+    const dir = join(work, "sweep");
+    const files = ["01.py", "02.py"].map(name => join(work, name));
+    if (index === 1) {
+      files.forEach((path, i) => writeFileSync(path, correct + "# variant " + i + "\n"));
+      const call = prepare(dir);
+      call.args.candidate_plan = { level: "L2", files };
+      return call;
+    }
+    const last = JSON.stringify(body.messages.at(-1));
+    if (index === 3) {
+      assert.match(last, /next_candidate/);
+      const first = decoded(toolReplyText(body));
+      assert.equal(first.host_task.candidate_progress.next_candidate.code_file, files[1]);
+      assert.equal(first.view, "candidate_progress");
+      assert.equal(first.verdicts, undefined);
+      assert.ok(load(first.evidence).verdicts.length >= 2);
+    }
+    if (index === 4) assert.match(toolReplyText(body), /candidate_plan_incomplete/);
+    if (index === 5) {
+      assert.match(last, /独立终评/);
+      const second = decoded(toolReplyText(body));
+      assert.equal(second.host_task.reserved, 2);
+      assert.equal(second.view, "candidate_progress");
+    }
+    if (index === 6) {
+      const result = decoded(toolReplyText(body));
+      assert.equal(result.host_task.phase, "final_complete");
+      assert.ok(result.verdicts.length >= 2);
+      assert.equal(result.final_selection.recommended_round, 2);
+      assert.equal(result.host_task.reserved, 3);
+      assert.match(last, /独立终评已完成/);
+      return { tool: "mcp__operator__operator_status", args: { run_dir: dir } };
+    }
+    if (index === 7) {
+      const status = decoded(toolReplyText(body));
+      assert.equal(status.view, "terminal_status");
+      assert.equal(status.host_task.candidate_progress.completed, 2);
+      assert.equal(status.latest_verification.full_l2_passed, true);
+      assert.equal(status.latest_verification.source_hash, status.final_selection.actual_source);
+      assert.equal(status.measurement, null);
+      return { tool: "mcp__operator__operator_status", args: { run_dir: dir } };
+    }
+    if (index === 8) {
+      assert.doesNotMatch(toolReplyText(body), /"view":"terminal_status"/);
+      assert.match(toolReplyText(body), /"calls"/);
+      return { text: "Both candidates covered and independently verified." };
+    }
+    const explore = index === 2 || index === 4;
+    const call = verify(dir, explore ? "explore" : "final");
+    delete call.args.code;
+    if (explore) call.args.code_file = files[index === 2 ? 0 : 1];
+    return call;
+  }, "operator");
+  try {
+    const result = await f.launch("sweep", "Verify both prepared files in order on fake.");
+    assert.equal(result.code, 0, result.stderr.slice(-800));
+    assert.equal(f.requests.length, 8);
+    f.pass();
+  } finally { await f.close(); }
+});
+
+test("Operator preset rebinds a partial plan in a new DSH session without resetting budget or order", {
+  skip, timeout: 80_000,
+}, async t => {
+  let dir, files, deadline, taskId;
+  const first = await fixture(t, ({ index, body, work }) => {
+    dir = join(work, "interrupted");
+    files = ["one.py", "two.py"].map(name => join(work, name));
+    if (index === 1) {
+      files.forEach((path, i) => writeFileSync(path, correct + "# file " + i + "\n"));
+      const call = prepare(dir);
+      call.args.stop_after = "L2";
+      call.args.candidate_plan = { level: "L2", files };
+      return call;
+    }
+    if (index === 2) {
+      const task = decoded(toolReplyText(body)).host_task;
+      deadline = task.deadline_epoch;
+      taskId = task.task_id;
+      const call = verify(dir, "explore");
+      delete call.args.code;
+      call.args.code_file = files[0];
+      return call;
+    }
+    assert.equal(index, 3);
+    assert.equal(decoded(toolReplyText(body)).host_task.candidate_progress.completed, 1);
+    return { text: "Checkpoint after one file." };
+  }, "operator");
+  let second;
+  try {
+    const start = await first.launch("before", "Prepare and run one fixed file on fake.");
+    assert.equal(start.code, 0, start.stderr.slice(-800));
+    const journal = join(dir, "host-model-budget.json");
+    assert.equal(load(journal).records.length, 2);
+    second = await fixture(t, ({ index, body }) => {
+      const resume = { tool: "mcp__operator__operator_resume", args: { run_dir: dir, backend: "fake" } };
+      if (index === 1) return resume;
+      const receipt = decoded(toolReplyText(body));
+      if (index === 2) {
+        assert.equal(receipt.view, "plan_resume");
+        assert.equal(receipt.host_task.stop_after, "L2");
+        assert.equal(receipt.host_task.task_id, taskId);
+        assert.equal(receipt.host_task.deadline_epoch, deadline);
+        assert.equal(receipt.host_task.reserved, 1);
+        assert.equal(receipt.host_task.remaining_exploration, 1);
+        assert.equal(receipt.host_task.remaining_final, 1);
+        assert.equal(receipt.host_task.model_calls.reserved, 2);
+        assert.equal(receipt.next_context.code_file, files[1]);
+        assert.equal(receipt.latest_completed_verification, 1);
+        assert.equal(receipt.latest_candidate.source_hash, receipt.candidate.source_hash);
+        assert.equal(receipt.candidates, undefined);
+        assert.equal(load(journal).records.length, 3);
+        return resume;
+      }
+      if (index === 3) {
+        assert.equal(receipt.view, undefined);
+        assert.equal(receipt.candidates.length, 1);
+        assert.equal(receipt.host_task.candidate_progress.next_candidate.code_file, files[1]);
+        const call = verify(dir, "explore");
+        delete call.args.code;
+        call.args.code_file = files[1];
+        return call;
+      }
+      if (index === 4) {
+        assert.equal(receipt.host_task.reserved, 2);
+        const call = verify(dir, "final");
+        delete call.args.code;
+        return call;
+      }
+      assert.equal(index, 5);
+      assert.equal(receipt.host_task.phase, "final_complete");
+      assert.equal(receipt.host_task.reserved, 3);
+      assert.equal(receipt.final_selection.recommended_round, 2);
+      return { text: "Resumed and independently verified." };
+    }, "operator");
+    const finish = await second.launch("after", "Resume the same bounded task on fake and finish it.");
+    assert.equal(finish.code, 0, finish.stderr.slice(-800));
+    assert.equal(load(journal).records.length, 6);
+    first.pass();
+    second.pass();
+  } finally {
+    await second?.close();
+    await first.close();
+  }
 });

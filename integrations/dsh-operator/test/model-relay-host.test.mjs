@@ -2,7 +2,7 @@
 // The provider is a loopback fixture. No GPU or provider account is used.
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createConnection, createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -22,11 +22,6 @@ const outerModel = "relay-test-outer";
 const innerModel = "relay-test-inner";
 const providerKey = "fixture-provider-key";
 const responseText = "bounded host answer";
-const sketch = JSON.stringify({
-  algorithm: "matmul", tiling: { block_m: 16, block_n: 16, block_k: 16 },
-  memory_plan: {}, pipeline: [], optimization_hints: [],
-});
-const source = "import numpy as np\n\ndef kernel(A, B):\n    return np.matmul(A, B)\n";
 const messages = [
   { role: "system", content: "Keep the frozen kernel contract." },
   { role: "user", content: "Write an FP16 Softmax kernel for shape 4096×4096." },
@@ -112,7 +107,7 @@ async function waitForRelay(port) {
   throw new Error("DSH model relay did not listen");
 }
 
-async function verifyWorker(python, pythonArgs, cwd, env, work) {
+async function verifyRetiredWorker(python, pythonArgs, cwd, env, work) {
   const fromApp = (name) => import(pathToFileURL(join(app, "node_modules", name)).href);
   const [{ Client }, { StdioClientTransport }] = await Promise.all([
     fromApp("@modelcontextprotocol/client/dist/index.mjs"),
@@ -122,44 +117,21 @@ async function verifyWorker(python, pythonArgs, cwd, env, work) {
   await client.connect(new StdioClientTransport({
     command: python, args: [...pythonArgs, "-m", "operator_agent.app.mcp_server"], cwd, env,
   }));
-  const tool = async (name, args) => {
-    const reply = await client.callTool({ name, arguments: args });
-    const body = JSON.parse(reply.content[0].text);
-    assert.ok(!reply.isError && body.ok, JSON.stringify(body));
-    return body;
-  };
-  const runDir = join(work, "operator-run");
-  let invocation;
-  let status;
   try {
-    const launched = await tool("operator_run", {
+    // The host owns generation now. Even a working relay must not allow
+    // the retired MCP worker to launch an independent inner model loop.
+    const runDir = join(work, "operator-run");
+    const reply = await client.callTool({ name: "operator_run", arguments: {
       run_dir: runDir, request: "matmul fp32", shapes: [[8, 8, 8]], dsl: "python", precision: "fp32",
       backend: "fake", fake: { llm: "live" }, max_rounds: 1, wall_clock_s: 20, max_llm_calls: 2,
-    });
-    invocation = { run_dir: runDir, invocation_id: launched.invocation_id };
-    const deadline = Date.now() + 16_000;
-    do {
-      status = await tool("operator_status", invocation);
-      if (status.phase !== "running") break;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    } while (Date.now() < deadline);
-    assert.equal(status.phase, "done", JSON.stringify(status));
-    assert.equal(status.execution_context.model_mode, "live");
-    assert.equal(status.execution_context.test_only, true);
-    assert.deepEqual(status.summary.levels, { L1: true, L2: true, L3: false });
-    const journal = JSON.parse(readFileSync(join(runDir, "model-journal/summary.json"), "utf8"));
-    assert.deepEqual(journal.attempts.map(({ caller }) => caller), ["Designer", "Coder"]);
-    assert.equal(journal.dispatched_calls, 2);
-    assert.equal(journal.api_usage.known_calls, 2);
-    assert.equal(journal.api_usage.totals.total_tokens, 36);
+    } });
+    assert.equal(reply.isError, true);
+    const body = JSON.parse(reply.content[0].text);
+    assert.equal(body.ok, false);
+    assert.equal(body.error, "unknown_tool");
+    assert.ok(!existsSync(runDir));
   } finally {
-    try {
-      if (invocation && (!status || status.phase === "running")) {
-        await tool("operator_cancel", invocation);
-      }
-    } finally {
-      await client.close();
-    }
+    await client.close();
   }
 }
 
@@ -201,9 +173,8 @@ test("bounded Python model call uses the real DSH host route and returns provide
         return;
       }
       assert.equal(body.model, innerModel);
-      const output = new Map([[64, responseText], [2048, sketch], [40960, source]]).get(body.max_tokens);
-      assert.notEqual(output, undefined, `unexpected worker request cap ${body.max_tokens}`);
-      finish(response, innerModel, output, { prompt_tokens: 13, completion_tokens: 5, total_tokens: 18 });
+      assert.equal(body.max_tokens, 64);
+      finish(response, innerModel, responseText, { prompt_tokens: 13, completion_tokens: 5, total_tokens: 18 });
     } catch (error) {
       faults.push(error);
       response.writeHead(400).end();
@@ -263,9 +234,9 @@ test("bounded Python model call uses the real DSH host route and returns provide
     assert.deepEqual(inner[0].messages.map(({ role, content }) => ({ role, content })), messages);
     assert.equal(inner[0].temperature, 0.1);
     assert.equal(inner[0].max_tokens, 64);
-    await verifyWorker(python, pythonArgs, pythonCwd, env, work);
+    await verifyRetiredWorker(python, pythonArgs, pythonCwd, env, work);
     assert.deepEqual(requests.filter(({ model }) => model === innerModel)
-      .map(({ max_tokens }) => max_tokens), [64, 2048, 40960]);
+      .map(({ max_tokens }) => max_tokens), [64]);
     assert.deepEqual(faults, []);
     finish(outer, outerModel, "Finished the local test.");
     assert.equal(await withTimeout(exited, 5_000, "DSH did not stop"), 0, stderr);
