@@ -459,13 +459,15 @@ def main(argv=None) -> int:
                 held_out=_read_receipt(args.held_out_receipt))
         else:
             from ..app.tool_calls import run_tool_call
-            payload = run_tool_call('operator_verify', dict(run_dir=args.run_dir, code=_read_code(args),
+            arguments = dict(run_dir=args.run_dir, code=_read_code(args),
                              stop_after=args.stop_after, backend=args.backend,
                              target_gflops=args.target_gflops,
                              host=args.host, port=args.port, user=args.user,
                              key_path=args.key_path, work_dir=args.work_dir,
                              timeout=args.timeout, persistent=args.persistent,
-                             candidate_origin=args.candidate_origin))
+                             candidate_origin=args.candidate_origin)
+            # argparse uses None for omitted options. Omit them on the wire too.
+            payload = run_tool_call('operator_verify', {k: v for k, v in arguments.items() if v is not None})
     except ToolError as exc:
         _emit(exc.as_dict(), getattr(args, "json_out", None))
         return 2

@@ -41,7 +41,8 @@ from typing import Any, BinaryIO, Optional, TextIO
 
 from .. import __version__
 from ..core.task_declaration import SUPPORTED_PRECISIONS
-from ..app.hitl_tools import (CANDIDATE_ORIGINS, TOOL_VERSION, ToolError, autonomous_status, cancel_task,
+from ..app.hitl_tools import (TOOL_VERSION, ToolError, autonomous_status, cancel_task,
+                         check_verify_options, verify_option_schema,
                          normalize_declaration, capabilities, prepare, profile, verify)
 from ..execute.fake_backend.config import PROFILES, SCENARIOS
 from .tool_calls import (TRAINING_REPRO_SELECT_TOOL, TRAINING_REPRO_TOOL,
@@ -383,13 +384,12 @@ _SHAPES = {"type": "array", "minItems": 1,
 #: 2026-12-08：旧内层循环退役，产品不再产出 `inner_fixer` / `inner_coder`。
 #: 词表**不收窄** —— 历史回执按这套词表读过，收窄会让旧记录读不出来；留着这两项
 #: 只是允许（不可信的）声明，不是承认产品还能产出它们。
-_ORIGIN = {"type": "string", "enum": list(CANDIDATE_ORIGINS),
-           "description": ("这份源码是谁写的（归因用，**不进判据**）：outer = 你/人写的，"
+_ORIGIN_DESCRIPTION = ("这份源码是谁写的（归因用，**不进判据**）：outer = 你/人写的，"
                            "inner_fixer = 旧内层修复模型改的（该路径已于 2026-12-08 退役，"
                            "现在只可能来自历史记录或外部声明），"
                            "inner_coder = 本仓生成器产的（同样已退役）。省略则回包记 undeclared。"
                            "**如实填**：这一格是用来事后区分「裸写」与「走过 spec/技能注入」的，"
-                           "不是为了好看 —— 自己写的核填 outer，不要填 inner_coder。")}
+                           "不是为了好看 —— 自己写的核填 outer，不要填 inner_coder。")
 
 
 def _tool_definitions(host_mode=None) -> list[dict]:
@@ -470,23 +470,9 @@ def _tool_definitions(host_mode=None) -> list[dict]:
                     "run_dir": {"type": "string"},
                     "code": {"type": "string", "description": "候选源码文本"},
                     "code_file": {"type": "string", "description": "候选源码文件路径（与 code 二选一）"},
-                    "candidate_origin": _ORIGIN,
-                    "stop_after": {"type": "string", "enum": ["L1", "L2", "L3"]},
-                    "backend": {"type": "string", "enum": ["mock", "local", "ssh", "fake"],
-                                "default": "mock"},
-                    "host": {"type": "string",
-                             "description": "backend=ssh 必需：主机名或 ~/.ssh/config 别名"},
-                    "port": {"type": "integer"},
-                    "user": {"type": "string"},
-                    "key_path": {"type": "string", "description": "私钥路径（引用；值不落库）"},
-                    "work_dir": {"type": "string"},
-                    "timeout": {"type": "integer", "default": 300},
-                    "persistent": {"type": "boolean", "default": False},
+                    **verify_option_schema(),
                     "wait": {"type": "boolean", "default": True,
                              "description": "false = 异步提交：立即返回 invocation_id，operator_status 查终态"},
-                    "target_gflops": {"type": "number"},
-                    "override_reason": {"type": "string",
-                        "description": "仅 verification_purpose=final：显式覆盖账本推荐源码的理由；省略则使用推荐源码"},
                 },
             },
         },
@@ -551,12 +537,7 @@ def _tool_definitions(host_mode=None) -> list[dict]:
             }},
     })
     verify_tool = next(tool for tool in definitions if tool['name'] == 'operator_verify')
-    verify_tool['inputSchema']['properties']['verification_purpose'] = {
-        'type': 'string', 'enum': ['explore', 'final'], 'default': 'explore',
-        'description': 'host task 的探索验证或预留的独立终评；final 需相同源码已完整 L2 通过。'}
-    verify_tool['inputSchema']['properties']['experiment_id'] = {
-        'type': 'string', 'maxLength': 64,
-        'description': '把这个实验标记为已验证（实验 id 来自 operator_context 的 optimization.experiment.id）'}
+    verify_tool['inputSchema']['properties']['candidate_origin']['description'] = _ORIGIN_DESCRIPTION
     if host_mode:
         verify_tool['inputSchema']['anyOf'].append({
             'required': ['verification_purpose'],
@@ -725,8 +706,30 @@ def _text_result(payload: dict, *, is_error: bool = False, compact=False) -> dic
     return out
 
 
+def _check_verify_arguments(arguments):
+    """Check the wire format before launch, including detached submissions and worker replays."""
+    if not isinstance(arguments, dict):
+        raise ToolError('invalid_tool_arguments', 'Tool arguments must be an object.')
+    options = dict(arguments)
+    run = options.pop('run_dir', None)
+    if not isinstance(run, str) or not run.strip():
+        raise ToolError('run_dir_required', 'operator_verify 需要 run_dir。')
+    if type(options.pop('wait', True)) is not bool:
+        raise ToolError('invalid_verify_arguments', 'wait 必须是布尔值。未占用验证额度。')
+    sources = [options.pop(k) for k in ('code', 'code_file') if k in options]
+    check_verify_options(options)
+    if not sources and options.get('verification_purpose') == 'final':
+        if options.get('override_reason') is not None:
+            raise ToolError('code_required', 'An explicit override needs code or code_file.')
+        return
+    if len(sources) != 1 or not isinstance(sources[0], str) or not sources[0].strip():
+        raise ToolError('code_source_ambiguous', '探索需提供 code 或 code_file 之一。终评复用推荐版可同时省略。')
+
+
 def _call_tool(name: str, arguments: dict) -> dict:
     _guard_host_tool(name)
+    if name == 'operator_verify':
+        _check_verify_arguments(arguments)
     if name == 'operator_resume':
         from .host_workflow import resume, resume_preview
         return _text_result(resume_preview(resume(**dict(arguments or {}))), compact=True)
@@ -813,10 +816,6 @@ def _call_tool(name: str, arguments: dict) -> dict:
         run_dir = args.pop("run_dir", None)
         code = args.pop("code", None)
         code_file = args.pop("code_file", None)
-        implicit = (args.get('verification_purpose') == 'final'
-                    and 'code' not in arguments and 'code_file' not in arguments)
-        if not implicit and (bool(code) == bool(code_file) or ('code' in arguments and 'code_file' in arguments)):
-            raise ToolError("code_source_ambiguous", "探索需提供 code 或 code_file 之一。终评复用推荐版可同时省略。")
         if code_file:
             code = Path(code_file).read_bytes().decode("utf-8")
         return _text_result(verify(run_dir, code, **args))
@@ -939,7 +938,9 @@ def serve(instream: TextIO, outstream: TextIO, *, log: Optional[TextIO] = None) 
                     detail='Tool arguments must be an object.'), is_error=True)))
                 return
             arguments = dict(arguments)
-            detach = arguments.pop('wait', True) is False
+            detach = arguments.get('wait', True) is False
+            if params['name'] != 'operator_verify':
+                arguments.pop('wait', None)
             try:
                 call = ToolCall(params['name'], arguments)
             except (ToolError, OSError, ValueError) as exc:

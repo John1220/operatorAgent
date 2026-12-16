@@ -214,7 +214,7 @@ class ToolCall:
     """One parent-owned Popen, immutable identity, cancel marker and final receipt."""
     def __init__(self, name, arguments):
         from ..app.hitl_tools import ToolError
-        from ..app.mcp_server import _check_repro_arguments, _guard_host_tool
+        from ..app.mcp_server import _check_repro_arguments, _check_verify_arguments, _guard_host_tool
         _guard_host_tool(name)
         if name not in LONG_TOOLS:
             raise ToolError('unknown_tool', str(name))
@@ -224,6 +224,12 @@ class ToolCall:
                 or not isinstance(arguments.get('run_dir'), (str, Path))
                 or not arguments['run_dir']):
             raise ToolError('run_dir_required', f'{name} requires run_dir')
+        if name == 'operator_verify':
+            arguments = dict(arguments, run_dir=str(arguments['run_dir']))
+            if isinstance(arguments.get('code_file'), Path):
+                arguments['code_file'] = str(arguments['code_file'])
+            _check_verify_arguments(arguments)
+            arguments.pop('wait', None)
         self.run = Path(arguments['run_dir']).resolve()
         self.context = tool_context(arguments.get('backend'), model_mode='not_used')
         from ..execute.backend_ownership import owned_persistent_ssh

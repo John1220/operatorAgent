@@ -76,6 +76,10 @@ dsh --profile headless \
 | [主模型预算](../../integrations/dsh-operator/host-model-budget.mjs) | 成功 prepare 或 resume 绑定任务后，在发往模型前预留调用和输出额度。绑定前首轮与辅助模型不计入该任务账本。 |
 | [Python 工作流](../../operator_agent/app/host_workflow.py) | 沿用原有契约、验证资格、预算、证据、候选选择和独立终评。预设无权改写验证结果、自动审批候选或开启第二个模型循环。 |
 
+### 验证参数被拒绝时
+
+`operator_verify` 在启动验证进程前检查提交字段、类型、枚举和源码来源，`wait=false` 同样生效。例如误传模型参数 `max_output_tokens` 时，工具返回 `invalid_verify_arguments`、`unexpected_fields` 和 `verification_reserved=false`。移除多余字段后，在原任务上重试即可。探索次数和独立终评预留均保持不变。已发出的模型请求仍计入模型预算，进入验证后的运行失败也照常计数。
+
 ### 一次失败后发生什么
 
 1. DSH 正常接收 `operator_verify` 回执。只对已接受、未被替换、未取消的结果追加有来源标记的上下文。异步提交只提示查询 `operator_status`，初版不跟踪异步回执自动取材。

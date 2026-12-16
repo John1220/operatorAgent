@@ -1073,6 +1073,82 @@ def _recommended_final(snapshot, run, submitted_code, override_reason):
 
 
 # ── 动作 2: verify ───────────────────────────────────────────────────────
+def verify_option_schema():
+    """Common verification options. The MCP adapter adds its own source and wait fields."""
+    return {
+        'candidate_origin': {'type': 'string', 'enum': list(CANDIDATE_ORIGINS)},
+        'stop_after': {'type': 'string', 'enum': list(_STOP_AFTER)},
+        'backend': {'type': 'string', 'enum': list(_BACKENDS), 'default': 'mock'},
+        'host': {'type': 'string', 'description': 'backend=ssh 必需：主机名或 ~/.ssh/config 别名'},
+        'port': {'type': 'integer'},
+        'user': {'type': 'string'},
+        'key_path': {'type': 'string', 'description': '私钥路径（引用；值不落库）'},
+        'work_dir': {'type': 'string'},
+        'timeout': {'type': 'integer', 'default': 300},
+        'persistent': {'type': 'boolean', 'default': False},
+        'target_gflops': {'type': 'number'},
+        'override_reason': {'type': 'string',
+            'description': '仅 verification_purpose=final：显式覆盖账本推荐源码的理由；省略则使用推荐源码'},
+        'verification_purpose': {'type': 'string', 'enum': ['explore', 'final'], 'default': 'explore',
+            'description': 'host task 的探索验证或预留的独立终评；final 需相同源码已完整 L2 通过。'},
+        'experiment_id': {'type': 'string', 'maxLength': 64,
+            'description': '把这个实验标记为已验证（实验 id 来自 operator_context 的 optimization.experiment.id）'},
+    }
+
+
+def check_verify_options(options, *, python=False):
+    """Reject malformed options before a worker, reservation or GPU lease can be created."""
+    schema = verify_option_schema()
+    if python:
+        schema['now'] = {'type': 'number'}  # local clock injection, never exposed via MCP
+    unknown = options.keys() - schema.keys()
+    if unknown:
+        # Return only short field names, never the source or argument values.
+        fields = sorted(k for k in unknown if isinstance(k, str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]{0,63}', k))[:8]
+        raise ToolError('invalid_verify_arguments',
+                        'operator_verify 不支持这些参数，请移除后重试。未占用验证额度。',
+                        extra=dict(unexpected_fields=fields, verification_reserved=False))
+
+    types = {'integer': (int,), 'number': (int, float), 'string': (str,), 'boolean': (bool,)}
+    for name, value in options.items():
+        if python:
+            if value is None and name in ('now', 'host', 'port', 'user', 'key_path', 'work_dir',
+                                          'stop_after', 'candidate_origin', 'experiment_id', 'override_reason'):
+                continue
+            if name == 'stop_after':
+                _level_of(value)  # Python also accepts VerificationLevel
+                continue
+            if name == 'candidate_origin' and value == '':
+                continue
+            if name in ('key_path', 'work_dir') and isinstance(value, Path):
+                continue
+        rule = schema[name]
+        kind = rule['type']
+        valid = type(value) in types[kind]
+        if valid and kind in ('integer', 'number'):
+            try:
+                valid = math.isfinite(value)
+            except OverflowError:
+                valid = False
+        if not valid:
+            raise ToolError('invalid_verify_arguments', f'{name} 需要符合 {kind} 约束。未占用验证额度。')
+        if 'maxLength' in rule and len(value) > rule['maxLength']:
+            raise ToolError('invalid_verify_arguments', f"{name} 最多 {rule['maxLength']} 个字符。未占用验证额度。")
+        if 'enum' in rule and value not in rule['enum']:
+            error = {'candidate_origin': 'unknown_candidate_origin', 'backend': 'backend_not_wired',
+                     'verification_purpose': 'host_task_purpose', 'stop_after': 'bad_stop_after'}[name]
+            raise ToolError(error, f"{name} 只接受 {' / '.join(rule['enum'])}。未占用验证额度。")
+    port = options.get('port')
+    if port is not None and not 1 <= port <= 65535:
+        raise ToolError('invalid_verify_arguments', 'port 须在 1 到 65535 之间。未占用验证额度。')
+    if options.get('timeout', 300) <= 0:
+        raise ToolError('invalid_verify_arguments', 'timeout 必须为正数。未占用验证额度。')
+    if options.get('backend') == 'ssh' and not (options.get('host') or '').strip():
+        raise ToolError('host_required', 'backend=ssh 需要显式 host，本层不提供 auto 降级。未占用验证额度。')
+    if options.get('override_reason') is not None and options.get('verification_purpose') != 'final':
+        raise ToolError('override_reason', 'override_reason 仅适用于独立终评。未占用验证额度。')
+
+
 def _pinned_target(host, port, user):
     gpu = os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID', '').strip()
     if gpu and host:
@@ -1151,6 +1227,8 @@ def _sealed_final(run, contract, snapshot, options):
 def verify(run_dir: str | Path, code: Optional[str] = None, *, verification_purpose='explore',
            override_reason=None, experiment_id=None, **options) -> dict:
     from ..execute.host_task_budget import HostTaskBudget, HostTaskBudgetError, host_task_enabled
+    check_verify_options(dict(options, verification_purpose=verification_purpose,
+                              override_reason=override_reason, experiment_id=experiment_id), python=True)
     run = Path(run_dir)
     if not host_task_enabled(run):
         if verification_purpose != 'explore':
@@ -1163,10 +1241,6 @@ def verify(run_dir: str | Path, code: Optional[str] = None, *, verification_purp
     reservation = None
     final_selection = None
     try:
-        if options.get('backend') == 'ssh' and not options.get('host'):
-            raise ToolError('host_required', 'backend=ssh 需要显式 host，本层不提供 auto 降级。未占用验证额度。')
-        if override_reason is not None and not isinstance(override_reason, str):
-            raise ToolError('override_reason', 'override_reason must be a string.')
         if verification_purpose == 'final' and code is None:
             if override_reason is not None:
                 raise ToolError('code_required', 'An explicit override needs code or code_file.')

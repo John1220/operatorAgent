@@ -88,7 +88,8 @@ sys.exit(tool_calls.main([sys.argv[1]]))
     monkeypatch.setattr(tool_calls, '_start_call_worker', lambda directory:
         start(script, directory, log_path=directory / 'execution.log'))
     call = tool_calls.ToolCall('operator_verify',
-        dict(run_dir=str(tmp_path), backend='ssh', host='local-fixture', persistent=True))
+        dict(run_dir=str(tmp_path), code='def kernel(X): return X',
+             backend='ssh', host='local-fixture', persistent=True))
     try:
         wait_for((call.directory / 'ready').exists)
         assert call.graceful_remote is True

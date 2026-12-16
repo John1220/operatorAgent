@@ -56,7 +56,7 @@ def test_supervised_foreground_terminal_replies_and_status_are_marked(
     monkeypatch.setattr(tool_calls.exec_guard, 'stop_task_worker',
         lambda *a, **kw: dict(worker_reaped=True, status='fixture_cleanup'))
     call = tool_calls.ToolCall('operator_verify', dict(run_dir=str(tmp_path),
-        code=CODE, backend='fake', wall_clock_s=1))
+        code=CODE, backend='fake'))
     assert_context(ht.autonomous_status(tmp_path, call.invocation_id))
     if outcome == 'cancel':
         assert_context(call.cancel())
