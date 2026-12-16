@@ -13,7 +13,7 @@
 
 当独立终评已完成、账本封账且没有待办验收时，预设保留完整终评回执，提示直接报告。L2 通过时仍需单独报告 L3 是否达标和 `formal_delivery` 的判定。首次用 `operator_status(run_dir)` 查询符合条件的终态任务时，模型看到 `view=terminal_status`，包括实交源码、独立复测、测量资格、选版、剩余额度和证据路径。同一 Agent 再查可取得原回包，过长内容仍受 DSH 展示上限约束。指定 `invocation_id` 的调用、进行中、失败、身份不符、未结算及框架验收任务沿用原路径。参见[终评与状态对照](../../docs/v018/terminal.md)。
 
-当前开发树为 Python **0.7.2** / 插件 **0.2.14** / 工具契约 **36**（15 个 host 工具）。请使用同一份源码构建的 Python 和插件，单看 Python 版本号无法确认配对。参见 [v0.18 隔离试跑与验收](../../docs/v018/README.md)。Headless 使用包内 [可选补丁](examples/v018/headless.patch.json)，只用于已加载插件的全新主会话。
+当前开发树为 Python **0.7.2** / 插件 **0.2.14** / 工具契约 **37**（15 个 host 工具）。请使用同一份源码构建的 Python 和插件，单看 Python 版本号无法确认配对。参见 [v0.18 隔离试跑与验收](../../docs/v018/README.md)。Headless 使用包内 [可选补丁](examples/v018/headless.patch.json)，只用于已加载插件的全新主会话。
 
 ---
 
@@ -251,7 +251,9 @@ compat:
 dsh --profile <非desktop的profile> --dump-config | rg mcp-operator
 ```
 
-使用 v0.18 开发包时，重开 Desktop 后核对插件 `0.2.14` 的两个组件均在运行，用 `/op doctor` 和 `/op capabilities` 核对 Python `0.7.2` 与工具契约 `36`。在会话中调用 `operator_capabilities` 可进一步核对 MCP 链路。后端的 `wired` 字段只说明接线情况。
+使用 v0.18 开发包时，重开 Desktop 后核对插件 `0.2.14` 的两个组件均在运行，用 `/op doctor` 和 `/op capabilities` 核对 Python `0.7.2` 与工具契约 `37`。在会话中调用 `operator_capabilities` 可进一步核对 MCP 链路。后端的 `wired` 字段只说明接线情况。
+
+契约 37 的 `operator_prepare` 接受 `eps=1e-5, no affine, out=(s-mu)/sqrt(var+eps)`。非默认常量、冲突声明或未绑定的 eps 会在冻结前被拒绝。新 FP16 Attention 任务固定九例，旧字段 `attention_tail` 不能关闭非因果尾块。历史任务保留原用例，见[验收报告](../../docs/v018/final.md)。
 
 ## 5. 工具与工作流
 

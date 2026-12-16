@@ -31,6 +31,8 @@ flowchart LR
 
 [v0.17 有界策略自改进实验](docs/v017/README.md) 已完成。H20 上两代四份提案均未通过配对复验，保留固定工作流。见[三组对照](docs/v017/p4.md)和[权重级自改进展望](docs/v017/p5.md)。
 
+[v0.18 最终报告](docs/v018/final.md) 汇总七项工程目标和 H20 正反例。Operator Agent 保留为可选预设。工具契约 37 核对融合 LayerNorm 公式中的 eps，新 FP16 FlashAttention Prefill 任务固定九例，覆盖非因果尾块。
+
 [v0.18 Operator 专用 Harness 初版](docs/v018/README.md) 在 DSH 新会话提供可选的 Operator Agent 预设。只向模型开放清单中的算子工具，按验证回执取回修复证据。[P1 真实模型 H20 对照](docs/v018/p1.md)中两组独立终评均为 3/3，专用组总 Token 多 11.08%。每题每组仅跑一次。 [P2–P5 扩展对照](docs/v018/README.md#p2p5-真实模型扩展对照)中，自然任务的标准组与专用组均通过 7/8，专用组每个成功任务少用 34.56% Token，精简插件以更低成本通过 8/8。后续[契约 34 优化](docs/v018/improvements.md)支持封存源码终评和固定清单恢复。
 
 [契约 34 十候选实测](docs/v018/incremental.md)中，精简插件与专用 Harness 各发出 14 次模型请求，均按序完成 10/10，独立终评通过同一份源码的全部正确性用例，均未达到 1.2× 性能目标。专用组使用增量回执，总 Token 从精简组的 760,201 降至 478,801。每组仅一次固定清单实验。

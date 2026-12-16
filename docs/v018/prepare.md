@@ -50,7 +50,7 @@
 | DSH 插件 | 238 项通过。用打包后的插件与 wheel 再测同目录纠错、跨会话恢复，两项均通过 |
 | 历史报告 | 契约 33、34 的 17 份 JSON 均与原始记录复算一致 |
 
-第一条回放命令需要原始会话目录、Node 和 zstd。契约 36 的准备语义未变，核对回放时单独检查实际工具版本。单元测试和 DSH 脚本模型测试不依赖原始会话。DSH 测试使用本机安装的 DSH、隔离的临时配置和本地 HTTP 服务。
+第一条回放命令需要原始会话目录、Node 和 zstd。核对回放时单独检查实际工具版本。契约 37 另检查新 Attention 套件的完整九例，并重建旧八例核对原始哈希。单元测试和 DSH 脚本模型测试不依赖原始会话。DSH 测试使用本机安装的 DSH、隔离的临时配置和本地 HTTP 服务。
 
 ```bash
 set -eo pipefail
@@ -58,7 +58,7 @@ py="$PWD/.venv/bin/python3.12"
 "$py" -m benchmarks.experiments.v018.prepare debug/v018/regression | "$py" -c '
 import json, sys
 old, new = json.load(open("docs/v018/prepare.json")), json.load(sys.stdin)
-assert old.pop("tool_version") == 35 and new.pop("tool_version") in (35, 36) and old == new'
+assert old.pop("tool_version") == 35 and new.pop("tool_version") in (35, 36, 37) and old == new'
 "$py" -m pytest -q tests/unit/v018 tests/unit/host tests/unit/test_host_task_budget.py tests/unit/test_hitl_tools.py tests/unit/test_mcp_server.py tests/hygiene
 export OPERATOR_AGENT_PYTHON="$py"
 cd integrations/dsh-operator
