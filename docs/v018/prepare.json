@@ -1,0 +1,244 @@
+{
+  "source": "natural34",
+  "tool_version": 35,
+  "sessions": 24,
+  "replayed": 40,
+  "transitions": {
+    "unknown_parameter": {
+      "unknown_parameter": 7
+    },
+    "accepted": {
+      "accepted": 19,
+      "seed_source_placeholder": 1
+    },
+    "profile_refused": {
+      "accepted": 12,
+      "seed_source_path": 1
+    },
+    "host_guard": {
+      "not_dispatched": 1
+    }
+  },
+  "accepted_after_omitting_seed": [
+    "softmax/2-compact",
+    "fused/1-compact"
+  ],
+  "prior_l3_now_capped": {
+    "sessions": 10,
+    "explore": 10,
+    "final": 7
+  },
+  "calls": {
+    "softmax/1-standard": [
+      [
+        "unknown_parameter",
+        "unknown_parameter"
+      ],
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "softmax/1-compact": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "softmax/1-operator": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "softmax/2-operator": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "softmax/2-compact": [
+      [
+        "accepted",
+        "seed_source_placeholder"
+      ]
+    ],
+    "softmax/2-standard": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "matmul/1-compact": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "matmul/1-operator": [
+      [
+        "unknown_parameter",
+        "unknown_parameter"
+      ],
+      [
+        "unknown_parameter",
+        "unknown_parameter"
+      ],
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "matmul/1-standard": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "matmul/2-standard": [
+      [
+        "unknown_parameter",
+        "unknown_parameter"
+      ],
+      [
+        "unknown_parameter",
+        "unknown_parameter"
+      ],
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "matmul/2-operator": [
+      [
+        "unknown_parameter",
+        "unknown_parameter"
+      ],
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "matmul/2-compact": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "fused/1-operator": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "fused/1-standard": [
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "profile_refused",
+        "accepted"
+      ]
+    ],
+    "fused/1-compact": [
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "profile_refused",
+        "seed_source_path"
+      ],
+      [
+        "host_guard",
+        "not_dispatched"
+      ],
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "fused/2-compact": [
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "profile_refused",
+        "accepted"
+      ],
+      [
+        "profile_refused",
+        "accepted"
+      ]
+    ],
+    "fused/2-standard": [
+      [
+        "profile_refused",
+        "accepted"
+      ]
+    ],
+    "fused/2-operator": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "attention/1-standard": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "attention/1-compact": [
+      [
+        "unknown_parameter",
+        "unknown_parameter"
+      ],
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "attention/1-operator": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "attention/2-operator": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "attention/2-compact": [
+      [
+        "accepted",
+        "accepted"
+      ]
+    ],
+    "attention/2-standard": []
+  }
+}

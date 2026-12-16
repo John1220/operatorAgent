@@ -1,0 +1,111 @@
+{
+  "by_task": {
+    "softmax": {
+      "n": 4,
+      "final_pp": 0.0,
+      "first_pp": 25.0,
+      "tokens_saved_pct": 15.503415503415507,
+      "calls_saved_pct": 7.692307692307687,
+      "elapsed_saved_pct": 8.460918614020951,
+      "paired_successes": 4,
+      "cheaper_when_both_pass": 2,
+      "first_gained": 1,
+      "first_lost": 0,
+      "lower_total_tokens": 2,
+      "calls_avoided": 2,
+      "repairs_avoided": 1,
+      "manual_reads_avoided": 1,
+      "after_seed_saved_pct": 20.894684858377268,
+      "total_saved_pct": 15.503415503415507
+    },
+    "fused": {
+      "n": 4,
+      "final_pp": 0.0,
+      "first_pp": 50.0,
+      "tokens_saved_pct": 19.918034368637894,
+      "calls_saved_pct": 11.111111111111116,
+      "elapsed_saved_pct": 13.880308626559223,
+      "paired_successes": 4,
+      "cheaper_when_both_pass": 3,
+      "first_gained": 2,
+      "first_lost": 0,
+      "lower_total_tokens": 3,
+      "calls_avoided": 3,
+      "repairs_avoided": 2,
+      "manual_reads_avoided": 1,
+      "after_seed_saved_pct": 26.14618943082878,
+      "total_saved_pct": 19.918034368637894
+    },
+    "attention": {
+      "n": 4,
+      "final_pp": 25.0,
+      "first_pp": 0.0,
+      "tokens_saved_pct": 47.70044141729217,
+      "calls_saved_pct": 13.793103448275868,
+      "elapsed_saved_pct": 26.92531959493372,
+      "paired_successes": 3,
+      "cheaper_when_both_pass": 3,
+      "first_gained": 0,
+      "first_lost": 0,
+      "lower_total_tokens": 4,
+      "calls_avoided": 4,
+      "repairs_avoided": 0,
+      "manual_reads_avoided": 4,
+      "after_seed_saved_pct": 38.12742727945173,
+      "total_saved_pct": 30.26725522305623
+    }
+  },
+  "overall": {
+    "n": 12,
+    "final_pp": 8.333333333333334,
+    "first_pp": 25.0,
+    "tokens_saved_pct": 29.525429615546894,
+    "calls_saved_pct": 10.97560975609756,
+    "elapsed_saved_pct": 16.157551979074924,
+    "paired_successes": 11,
+    "cheaper_when_both_pass": 8,
+    "first_gained": 3,
+    "first_lost": 0,
+    "lower_total_tokens": 9,
+    "calls_avoided": 9,
+    "repairs_avoided": 3,
+    "manual_reads_avoided": 6,
+    "after_seed_saved_pct": 30.06350620623337,
+    "total_saved_pct": 23.11865048968751
+  },
+  "sensitivity": {
+    "excluded": [
+      "attention/2"
+    ],
+    "paired": {
+      "n": 11,
+      "final_pp": 0.0,
+      "first_pp": 27.272727272727273,
+      "tokens_saved_pct": 19.948437809252372,
+      "calls_saved_pct": 9.459459459459463,
+      "elapsed_saved_pct": 10.04597845940669,
+      "paired_successes": 11,
+      "cheaper_when_both_pass": 8,
+      "first_gained": 3,
+      "first_lost": 0,
+      "lower_total_tokens": 8,
+      "calls_avoided": 7,
+      "repairs_avoided": 3,
+      "manual_reads_avoided": 5,
+      "after_seed_saved_pct": 26.220559929517794,
+      "total_saved_pct": 19.948437809252383
+    }
+  },
+  "paired_success_by_auto_request_count": {
+    "fewer": {
+      "n": 6,
+      "manual": 1462623,
+      "auto": 1014515
+    },
+    "same": {
+      "n": 5,
+      "manual": 876688,
+      "auto": 858140
+    }
+  }
+}

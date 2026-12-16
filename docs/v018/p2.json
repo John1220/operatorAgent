@@ -1,0 +1,5475 @@
+{
+  "phase": 2,
+  "provider": "scnet",
+  "model": "DeepSeek-V4.1-Flash-1017-Event",
+  "effort": "low",
+  "totals": {
+    "standard": {
+      "n": 8,
+      "inputTokens": 585230,
+      "cacheReadTokens": 2096000,
+      "cacheWriteTokens": 0,
+      "outputTokens": 97293,
+      "totalTokens": 2778523,
+      "calls": 86,
+      "tool_calls": 94,
+      "invalid": 18,
+      "first": 6,
+      "repairs": 2,
+      "missing_verify": 1,
+      "missing_final": 1,
+      "missed_eligible_final": 0,
+      "final": 7,
+      "infra": 0,
+      "missing_usage": 0,
+      "per_success": 396931.86
+    },
+    "compact": {
+      "n": 8,
+      "inputTokens": 475281,
+      "cacheReadTokens": 841216,
+      "cacheWriteTokens": 0,
+      "outputTokens": 114480,
+      "totalTokens": 1430977,
+      "calls": 55,
+      "tool_calls": 55,
+      "invalid": 4,
+      "first": 8,
+      "repairs": 2,
+      "missing_verify": 0,
+      "missing_final": 0,
+      "missed_eligible_final": 0,
+      "final": 8,
+      "infra": 0,
+      "missing_usage": 0,
+      "per_success": 178872.12
+    },
+    "operator": {
+      "n": 8,
+      "inputTokens": 537032,
+      "cacheReadTokens": 1176576,
+      "cacheWriteTokens": 0,
+      "outputTokens": 104568,
+      "totalTokens": 1818176,
+      "calls": 58,
+      "tool_calls": 56,
+      "invalid": 5,
+      "first": 7,
+      "repairs": 3,
+      "missing_verify": 0,
+      "missing_final": 1,
+      "missed_eligible_final": 0,
+      "final": 7,
+      "infra": 0,
+      "missing_usage": 0,
+      "per_success": 259739.43
+    }
+  },
+  "tasks": {
+    "softmax": {
+      "1-standard": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 104.63,
+        "exit_code": 0,
+        "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+        "mode": "standard",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "275e5e369897bc8bf866a183ac5e4c93e1de8bfb66775a7b0f01598d8e7cd83a",
+        "inputTokens": 91389,
+        "cacheReadTokens": 238464,
+        "cacheWriteTokens": 0,
+        "outputTokens": 8196,
+        "totalTokens": 338049,
+        "calls": 11,
+        "tools": 43,
+        "steps": [
+          {
+            "tools": [
+              "todo_write"
+            ],
+            "inputTokens": 15062,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 535,
+            "totalTokens": 15597
+          },
+          {
+            "tools": [
+              "capabilities",
+              "bash"
+            ],
+            "inputTokens": 238,
+            "cacheReadTokens": 14976,
+            "cacheWriteTokens": 0,
+            "outputTokens": 161,
+            "totalTokens": 15375
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 16925,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 153,
+            "totalTokens": 17078
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 2991,
+            "cacheReadTokens": 15104,
+            "cacheWriteTokens": 0,
+            "outputTokens": 491,
+            "totalTokens": 18586
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2042,
+            "cacheReadTokens": 18048,
+            "cacheWriteTokens": 0,
+            "outputTokens": 167,
+            "totalTokens": 20257
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 32049,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2260,
+            "totalTokens": 34309
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 2345,
+            "cacheReadTokens": 32000,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1675,
+            "totalTokens": 36020
+          },
+          {
+            "tools": [
+              "todo_write"
+            ],
+            "inputTokens": 3214,
+            "cacheReadTokens": 35840,
+            "cacheWriteTokens": 0,
+            "outputTokens": 247,
+            "totalTokens": 39301
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 296,
+            "cacheReadTokens": 39040,
+            "cacheWriteTokens": 0,
+            "outputTokens": 742,
+            "totalTokens": 40078
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 3645,
+            "cacheReadTokens": 39936,
+            "cacheWriteTokens": 0,
+            "outputTokens": 216,
+            "totalTokens": 43797
+          },
+          {
+            "tools": [],
+            "inputTokens": 12582,
+            "cacheReadTokens": 43520,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1549,
+            "totalTokens": 57651
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "bash",
+            "guard"
+          ],
+          [
+            "todo_write",
+            "guard"
+          ]
+        ],
+        "invalid": 2,
+        "tool_calls": 11,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "989bd002577c3f7e17f4157a51f75bf8ab398c1b53627b658cf18f2369063bee",
+            "passed": true,
+            "seconds": 13.05,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "989bd002577c3f7e17f4157a51f75bf8ab398c1b53627b658cf18f2369063bee",
+            "passed": true,
+            "seconds": 8.61,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "operator": "softmax",
+        "shape": [
+          32,
+          4096
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 12,
+        "selection": {
+          "actual_source": "989bd002577c3f7e17f4157a51f75bf8ab398c1b53627b658cf18f2369063bee",
+          "created_at": 1797334473.913156,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "989bd002577c3f7e17f4157a51f75bf8ab398c1b53627b658cf18f2369063bee"
+        },
+        "bound": 7,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "1-compact": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 78.87,
+        "exit_code": 0,
+        "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+        "mode": "compact",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "07ff3984c169b9468d34e60d65d640142e5140cbfaef99af3beeb4c9deaa15a4",
+        "inputTokens": 28268,
+        "cacheReadTokens": 101248,
+        "cacheWriteTokens": 0,
+        "outputTokens": 6873,
+        "totalTokens": 136389,
+        "calls": 6,
+        "tools": 19,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "normalize"
+            ],
+            "inputTokens": 1741,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 585,
+            "totalTokens": 10518
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 3598,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 477,
+            "totalTokens": 12267
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 4600,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 156,
+            "totalTokens": 14356
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 11200,
+            "cacheReadTokens": 14336,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3187,
+            "totalTokens": 28723
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 3105,
+            "cacheReadTokens": 28672,
+            "cacheWriteTokens": 0,
+            "outputTokens": 972,
+            "totalTokens": 32749
+          },
+          {
+            "tools": [],
+            "inputTokens": 4024,
+            "cacheReadTokens": 32256,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1496,
+            "totalTokens": 37776
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 6,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "451053d4f1e0b88a9b99e72fc209aee0090aebe84bfa92e193612811325c220e",
+            "passed": true,
+            "seconds": 9.03,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "451053d4f1e0b88a9b99e72fc209aee0090aebe84bfa92e193612811325c220e",
+            "passed": true,
+            "seconds": 13.48,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "a3f0beccb295b9b7c050f9b03ba4975b2c9fe19949637f924e28427a75a755e4",
+        "operator": "softmax",
+        "shape": [
+          32,
+          4096
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 12,
+        "selection": {
+          "actual_source": "451053d4f1e0b88a9b99e72fc209aee0090aebe84bfa92e193612811325c220e",
+          "created_at": 1797334559.36708,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "451053d4f1e0b88a9b99e72fc209aee0090aebe84bfa92e193612811325c220e"
+        },
+        "bound": 4,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "1-operator": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 114.03,
+        "exit_code": 0,
+        "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+        "mode": "operator",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "ee0ed60fe6a05daade290081bdfba57a6959a671040013fdc4cdc3ad3f374cfc",
+        "inputTokens": 36319,
+        "cacheReadTokens": 71424,
+        "cacheWriteTokens": 0,
+        "outputTokens": 9089,
+        "totalTokens": 116832,
+        "calls": 6,
+        "tools": 15,
+        "steps": [
+          {
+            "tools": [
+              "capabilities"
+            ],
+            "inputTokens": 294,
+            "cacheReadTokens": 9344,
+            "cacheWriteTokens": 0,
+            "outputTokens": 658,
+            "totalTokens": 10296
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1332,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 435,
+            "totalTokens": 11367
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2114,
+            "cacheReadTokens": 10880,
+            "cacheWriteTokens": 0,
+            "outputTokens": 148,
+            "totalTokens": 13142
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 7604,
+            "cacheReadTokens": 12928,
+            "cacheWriteTokens": 0,
+            "outputTokens": 4979,
+            "totalTokens": 25511
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 4390,
+            "cacheReadTokens": 20480,
+            "cacheWriteTokens": 0,
+            "outputTokens": 592,
+            "totalTokens": 25462
+          },
+          {
+            "tools": [],
+            "inputTokens": 20585,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2277,
+            "totalTokens": 31054
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 5,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "732019a096ae6d53a95a63008bfc2db15f111cc05e5ce7b7ad46aaf39d4f37cd",
+            "passed": true,
+            "seconds": 11.67,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "732019a096ae6d53a95a63008bfc2db15f111cc05e5ce7b7ad46aaf39d4f37cd",
+            "passed": true,
+            "seconds": 22.56,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "a3f0beccb295b9b7c050f9b03ba4975b2c9fe19949637f924e28427a75a755e4",
+        "operator": "softmax",
+        "shape": [
+          32,
+          4096
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 12,
+        "selection": {
+          "actual_source": "732019a096ae6d53a95a63008bfc2db15f111cc05e5ce7b7ad46aaf39d4f37cd",
+          "created_at": 1797334662.7389498,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "732019a096ae6d53a95a63008bfc2db15f111cc05e5ce7b7ad46aaf39d4f37cd"
+        },
+        "bound": 4,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "2-operator": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 81.86,
+        "exit_code": 0,
+        "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+        "mode": "operator",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "e389956f20e8984a6bbb58ac050ca964b4d74dbfec29323471c3bd3f76addd20",
+        "inputTokens": 42876,
+        "cacheReadTokens": 164096,
+        "cacheWriteTokens": 0,
+        "outputTokens": 5603,
+        "totalTokens": 212575,
+        "calls": 8,
+        "tools": 15,
+        "steps": [
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1449,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 835,
+            "totalTokens": 10476
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2850,
+            "cacheReadTokens": 9344,
+            "cacheWriteTokens": 0,
+            "outputTokens": 189,
+            "totalTokens": 12383
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 138,
+            "cacheReadTokens": 12288,
+            "cacheWriteTokens": 0,
+            "outputTokens": 103,
+            "totalTokens": 12529
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 11286,
+            "cacheReadTokens": 12416,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1820,
+            "totalTokens": 25522
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 4320,
+            "cacheReadTokens": 25088,
+            "cacheWriteTokens": 0,
+            "outputTokens": 306,
+            "totalTokens": 29714
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 1543,
+            "cacheReadTokens": 29696,
+            "cacheWriteTokens": 0,
+            "outputTokens": 286,
+            "totalTokens": 31525
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 4697,
+            "cacheReadTokens": 31232,
+            "cacheWriteTokens": 0,
+            "outputTokens": 172,
+            "totalTokens": 36101
+          },
+          {
+            "tools": [],
+            "inputTokens": 16593,
+            "cacheReadTokens": 35840,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1892,
+            "totalTokens": 54325
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "context/generate",
+            "error"
+          ],
+          [
+            "verify/final",
+            "error"
+          ]
+        ],
+        "invalid": 2,
+        "tool_calls": 7,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "0b7ffbd7d6d4bd1b343aa76393e36dc0dfc9cda84e4f8f061b8827f2bd1f479a",
+            "passed": true,
+            "seconds": 13.21,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.006368,
+              "speedup_vs_baseline": 1.1457,
+              "measurement_validity": "uninformative",
+              "measurement_can_persist": false,
+              "measurement_validity_reasons": [
+                "launch 地板占实测时间 76.1% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape",
+                "最慢样本是中位样本的 20.1 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+                "X=32x4096: launch 地板占实测时间 76.1% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape; 最慢样本是中位样本的 20.1 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+              ],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.1,
+              "candidate_samples_ms": 20.644288
+            }
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "0b7ffbd7d6d4bd1b343aa76393e36dc0dfc9cda84e4f8f061b8827f2bd1f479a",
+            "passed": true,
+            "seconds": 12.93,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.006272,
+              "speedup_vs_baseline": 1.1837,
+              "measurement_validity": "uninformative",
+              "measurement_can_persist": false,
+              "measurement_validity_reasons": [
+                "launch 地板占实测时间 76.3% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape",
+                "最慢样本是中位样本的 24.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+                "X=32x4096: launch 地板占实测时间 76.3% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape; 最慢样本是中位样本的 24.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+              ],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.1,
+              "candidate_samples_ms": 20.50805
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "a3f0beccb295b9b7c050f9b03ba4975b2c9fe19949637f924e28427a75a755e4",
+        "operator": "softmax",
+        "shape": [
+          32,
+          4096
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 12,
+        "selection": {
+          "actual_source": "0b7ffbd7d6d4bd1b343aa76393e36dc0dfc9cda84e4f8f061b8827f2bd1f479a",
+          "created_at": 1797334759.586303,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "0b7ffbd7d6d4bd1b343aa76393e36dc0dfc9cda84e4f8f061b8827f2bd1f479a"
+        },
+        "bound": 7,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "2-compact": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 102.47,
+        "exit_code": 0,
+        "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+        "mode": "compact",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "0f364f07a49b04ae04cccf1278388c8662787a05910b3ae26fd8df8553f87197",
+        "inputTokens": 46317,
+        "cacheReadTokens": 77696,
+        "cacheWriteTokens": 0,
+        "outputTokens": 6600,
+        "totalTokens": 130613,
+        "calls": 6,
+        "tools": 19,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "normalize"
+            ],
+            "inputTokens": 331,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 193,
+            "totalTokens": 10124
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1793,
+            "cacheReadTokens": 9856,
+            "cacheWriteTokens": 0,
+            "outputTokens": 411,
+            "totalTokens": 12060
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 1956,
+            "cacheReadTokens": 11648,
+            "cacheWriteTokens": 0,
+            "outputTokens": 246,
+            "totalTokens": 13850
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 16700,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3470,
+            "totalTokens": 28362
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 4812,
+            "cacheReadTokens": 24832,
+            "cacheWriteTokens": 0,
+            "outputTokens": 553,
+            "totalTokens": 30197
+          },
+          {
+            "tools": [],
+            "inputTokens": 20725,
+            "cacheReadTokens": 13568,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1727,
+            "totalTokens": 36020
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 6,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "726126cf6361171bccb245f7e3672db9570b9d6cfbd47a093fb85d0391e16d5a",
+            "passed": true,
+            "seconds": 17.49,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.006336,
+              "speedup_vs_baseline": 1.1667,
+              "measurement_validity": "uninformative",
+              "measurement_can_persist": false,
+              "measurement_validity_reasons": [
+                "launch 地板占实测时间 76.2% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape",
+                "最慢样本是中位样本的 298.0 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+                "X=32x4096: launch 地板占实测时间 76.2% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape; 最慢样本是中位样本的 298.0 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+              ],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.1,
+              "candidate_samples_ms": 22.571648
+            }
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "726126cf6361171bccb245f7e3672db9570b9d6cfbd47a093fb85d0391e16d5a",
+            "passed": true,
+            "seconds": 14.81,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.006176,
+              "speedup_vs_baseline": 1.1813,
+              "measurement_validity": "uninformative",
+              "measurement_can_persist": false,
+              "measurement_validity_reasons": [
+                "launch 地板占实测时间 76.6% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape",
+                "最慢样本是中位样本的 30.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+                "X=32x4096: launch 地板占实测时间 76.6% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape; 最慢样本是中位样本的 30.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+              ],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.1,
+              "candidate_samples_ms": 21.11832
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "a3f0beccb295b9b7c050f9b03ba4975b2c9fe19949637f924e28427a75a755e4",
+        "operator": "softmax",
+        "shape": [
+          32,
+          4096
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 12,
+        "selection": {
+          "actual_source": "726126cf6361171bccb245f7e3672db9570b9d6cfbd47a093fb85d0391e16d5a",
+          "created_at": 1797334869.290224,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "726126cf6361171bccb245f7e3672db9570b9d6cfbd47a093fb85d0391e16d5a"
+        },
+        "bound": 4,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "2-standard": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 114.18,
+        "exit_code": 0,
+        "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+        "mode": "standard",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "73c3afd39a50a804c21e5bd4750301ee295ee33dcad2d0d26dd2e54d663d86f8",
+        "inputTokens": 30819,
+        "cacheReadTokens": 295552,
+        "cacheWriteTokens": 0,
+        "outputTokens": 7793,
+        "totalTokens": 334164,
+        "calls": 10,
+        "tools": 43,
+        "steps": [
+          {
+            "tools": [
+              "bash",
+              "capabilities"
+            ],
+            "inputTokens": 728,
+            "cacheReadTokens": 14336,
+            "cacheWriteTokens": 0,
+            "outputTokens": 192,
+            "totalTokens": 15256
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 1758,
+            "cacheReadTokens": 14976,
+            "cacheWriteTokens": 0,
+            "outputTokens": 133,
+            "totalTokens": 16867
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 7305,
+            "cacheReadTokens": 14848,
+            "cacheWriteTokens": 0,
+            "outputTokens": 620,
+            "totalTokens": 22773
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 1836,
+            "cacheReadTokens": 22528,
+            "cacheWriteTokens": 0,
+            "outputTokens": 136,
+            "totalTokens": 24500
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 11344,
+            "cacheReadTokens": 24320,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1371,
+            "totalTokens": 37035
+          },
+          {
+            "tools": [
+              "write"
+            ],
+            "inputTokens": 206,
+            "cacheReadTokens": 36864,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1553,
+            "totalTokens": 38623
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 258,
+            "cacheReadTokens": 38400,
+            "cacheWriteTokens": 0,
+            "outputTokens": 793,
+            "totalTokens": 39451
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 3076,
+            "cacheReadTokens": 39424,
+            "cacheWriteTokens": 0,
+            "outputTokens": 899,
+            "totalTokens": 43399
+          },
+          {
+            "tools": [
+              "read"
+            ],
+            "inputTokens": 3930,
+            "cacheReadTokens": 43008,
+            "cacheWriteTokens": 0,
+            "outputTokens": 253,
+            "totalTokens": 47191
+          },
+          {
+            "tools": [],
+            "inputTokens": 378,
+            "cacheReadTokens": 46848,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1843,
+            "totalTokens": 49069
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "bash",
+            "guard"
+          ],
+          [
+            "write",
+            "guard"
+          ],
+          [
+            "read",
+            "guard"
+          ]
+        ],
+        "invalid": 3,
+        "tool_calls": 10,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "22f64b1096a53ec2cec06d0ad6f2dd1540a730b3c3e783859db0463adb6a66a7",
+            "passed": true,
+            "seconds": 9.79,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "22f64b1096a53ec2cec06d0ad6f2dd1540a730b3c3e783859db0463adb6a66a7",
+            "passed": true,
+            "seconds": 14.76,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 12
+            },
+            "suite": "0453674dc3138df396e7455a784e27a0f885a398fba55834d6073f0fbb706ecd",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "46c294899e7f7d542d424272eca0dcfbd974b95316eb6a455648f1d557e6f814",
+        "operator": "softmax",
+        "shape": [
+          32,
+          4096
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 12,
+        "selection": {
+          "actual_source": "22f64b1096a53ec2cec06d0ad6f2dd1540a730b3c3e783859db0463adb6a66a7",
+          "created_at": 1797334981.0932438,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "22f64b1096a53ec2cec06d0ad6f2dd1540a730b3c3e783859db0463adb6a66a7"
+        },
+        "bound": 7,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      }
+    },
+    "matmul": {
+      "1-compact": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 91.43,
+        "exit_code": 0,
+        "gpu": "GPU-0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+        "mode": "compact",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "5ae9355f03836f2b78fd42c15aa590bde2a9724f2b43270142ae9118e73afb1c",
+        "inputTokens": 17952,
+        "cacheReadTokens": 88448,
+        "cacheWriteTokens": 0,
+        "outputTokens": 10248,
+        "totalTokens": 116648,
+        "calls": 5,
+        "tools": 19,
+        "steps": [
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 332,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 525,
+            "totalTokens": 10457
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2042,
+            "cacheReadTokens": 10240,
+            "cacheWriteTokens": 0,
+            "outputTokens": 142,
+            "totalTokens": 12424
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 8639,
+            "cacheReadTokens": 12288,
+            "cacheWriteTokens": 0,
+            "outputTokens": 4780,
+            "totalTokens": 25707
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 3210,
+            "cacheReadTokens": 25600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2069,
+            "totalTokens": 30879
+          },
+          {
+            "tools": [],
+            "inputTokens": 3729,
+            "cacheReadTokens": 30720,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2732,
+            "totalTokens": 37181
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 4,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "ddf47520dc9c6126b8cc2ca761b227c777df549535fed66154ce3f929316d9e3",
+            "passed": true,
+            "seconds": 19.64,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "ddf47520dc9c6126b8cc2ca761b227c777df549535fed66154ce3f929316d9e3",
+            "passed": true,
+            "seconds": 15.13,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "93fd3015d7b55a7dde3f01cc72c6b97939b0b2b7604f6af3731cf647e115e98e",
+        "operator": "matmul",
+        "shape": [
+          8205,
+          5921,
+          2949
+        ],
+        "precision": "fp32",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.0001
+        },
+        "suite_size": 15,
+        "selection": {
+          "actual_source": "ddf47520dc9c6126b8cc2ca761b227c777df549535fed66154ce3f929316d9e3",
+          "created_at": 1797334481.816612,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "ddf47520dc9c6126b8cc2ca761b227c777df549535fed66154ce3f929316d9e3"
+        },
+        "bound": 4,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "1-operator": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 100.95,
+        "exit_code": 0,
+        "gpu": "GPU-0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+        "mode": "operator",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "2b111d9d5a5cac840fca3b040c7dd0e0e7a07edb907a63b2204b38664a5bd1f6",
+        "inputTokens": 48621,
+        "cacheReadTokens": 82432,
+        "cacheWriteTokens": 0,
+        "outputTokens": 10596,
+        "totalTokens": 141649,
+        "calls": 6,
+        "tools": 15,
+        "steps": [
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1457,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 675,
+            "totalTokens": 10324
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2558,
+            "cacheReadTokens": 9344,
+            "cacheWriteTokens": 0,
+            "outputTokens": 104,
+            "totalTokens": 12006
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 10895,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 4984,
+            "totalTokens": 25479
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 5050,
+            "cacheReadTokens": 20480,
+            "cacheWriteTokens": 0,
+            "outputTokens": 304,
+            "totalTokens": 25834
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 1802,
+            "cacheReadTokens": 25472,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1968,
+            "totalTokens": 29242
+          },
+          {
+            "tools": [],
+            "inputTokens": 26859,
+            "cacheReadTokens": 9344,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2561,
+            "totalTokens": 38764
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "verify/final",
+            "error"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 5,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "b0c74cc36cd23201849e9b377aa491605a0320c35f68a513a704856771ccf3e8",
+            "passed": true,
+            "seconds": 18.79,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "b0c74cc36cd23201849e9b377aa491605a0320c35f68a513a704856771ccf3e8",
+            "passed": true,
+            "seconds": 14.17,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "ab1d048b8d3f61554ce43d41fce9d42296d53b4b719d5ae075ec7a9499a17696",
+        "operator": "matmul",
+        "shape": [
+          8205,
+          5921,
+          2949
+        ],
+        "precision": "fp32",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.0001
+        },
+        "suite_size": 15,
+        "selection": {
+          "actual_source": "b0c74cc36cd23201849e9b377aa491605a0320c35f68a513a704856771ccf3e8",
+          "created_at": 1797334588.931131,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "b0c74cc36cd23201849e9b377aa491605a0320c35f68a513a704856771ccf3e8"
+        },
+        "bound": 5,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "1-standard": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 143.94,
+        "exit_code": 0,
+        "gpu": "GPU-0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+        "mode": "standard",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "6642af40493be3ab69799d9f3d0093206bc87a9c4bb5a633f85c8e50a220629b",
+        "inputTokens": 99999,
+        "cacheReadTokens": 211712,
+        "cacheWriteTokens": 0,
+        "outputTokens": 12157,
+        "totalTokens": 323868,
+        "calls": 10,
+        "tools": 43,
+        "steps": [
+          {
+            "tools": [
+              "bash",
+              "capabilities"
+            ],
+            "inputTokens": 738,
+            "cacheReadTokens": 14336,
+            "cacheWriteTokens": 0,
+            "outputTokens": 93,
+            "totalTokens": 15167
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 1744,
+            "cacheReadTokens": 14976,
+            "cacheWriteTokens": 0,
+            "outputTokens": 175,
+            "totalTokens": 16895
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 5670,
+            "cacheReadTokens": 14336,
+            "cacheWriteTokens": 0,
+            "outputTokens": 489,
+            "totalTokens": 20495
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 218,
+            "cacheReadTokens": 19968,
+            "cacheWriteTokens": 0,
+            "outputTokens": 297,
+            "totalTokens": 20483
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 5594,
+            "cacheReadTokens": 16640,
+            "cacheWriteTokens": 0,
+            "outputTokens": 215,
+            "totalTokens": 22449
+          },
+          {
+            "tools": [
+              "write"
+            ],
+            "inputTokens": 14401,
+            "cacheReadTokens": 20096,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3988,
+            "totalTokens": 38485
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 1487,
+            "cacheReadTokens": 34432,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2299,
+            "totalTokens": 38218
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 18384,
+            "cacheReadTokens": 22144,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1694,
+            "totalTokens": 42222
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 31700,
+            "cacheReadTokens": 14336,
+            "cacheWriteTokens": 0,
+            "outputTokens": 618,
+            "totalTokens": 46654
+          },
+          {
+            "tools": [],
+            "inputTokens": 20063,
+            "cacheReadTokens": 40448,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2289,
+            "totalTokens": 62800
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "write",
+            "guard"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 10,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "9bad5189bf9a6fd882fe8758a1045f9652edd75091094086ae3fc22198a4a2fe",
+            "passed": true,
+            "seconds": 22.02,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "9bad5189bf9a6fd882fe8758a1045f9652edd75091094086ae3fc22198a4a2fe",
+            "passed": true,
+            "seconds": 19.29,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 15.813408,
+              "speedup_vs_baseline": 0.6924,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 0.6,
+              "candidate_samples_ms": 474.94155
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "ab1d048b8d3f61554ce43d41fce9d42296d53b4b719d5ae075ec7a9499a17696",
+        "operator": "matmul",
+        "shape": [
+          8205,
+          5921,
+          2949
+        ],
+        "precision": "fp32",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.0001
+        },
+        "suite_size": 15,
+        "selection": {
+          "actual_source": "9bad5189bf9a6fd882fe8758a1045f9652edd75091094086ae3fc22198a4a2fe",
+          "created_at": 1797334726.2376761,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "9bad5189bf9a6fd882fe8758a1045f9652edd75091094086ae3fc22198a4a2fe"
+        },
+        "bound": 6,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "2-standard": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 148.81,
+        "exit_code": 0,
+        "gpu": "GPU-0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+        "mode": "standard",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "1c1ac23dab74d80d519548f0e90dd3a935ca4fc07e09a8f754f0cfaa2eebb979",
+        "inputTokens": 104284,
+        "cacheReadTokens": 261504,
+        "cacheWriteTokens": 0,
+        "outputTokens": 9756,
+        "totalTokens": 375544,
+        "calls": 12,
+        "tools": 43,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "bash"
+            ],
+            "inputTokens": 478,
+            "cacheReadTokens": 14592,
+            "cacheWriteTokens": 0,
+            "outputTokens": 122,
+            "totalTokens": 15192
+          },
+          {
+            "tools": [
+              "bash",
+              "normalize"
+            ],
+            "inputTokens": 1648,
+            "cacheReadTokens": 14848,
+            "cacheWriteTokens": 0,
+            "outputTokens": 533,
+            "totalTokens": 17029
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 2859,
+            "cacheReadTokens": 14848,
+            "cacheWriteTokens": 0,
+            "outputTokens": 216,
+            "totalTokens": 17923
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1516,
+            "cacheReadTokens": 16384,
+            "cacheWriteTokens": 0,
+            "outputTokens": 393,
+            "totalTokens": 18293
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2343,
+            "cacheReadTokens": 17664,
+            "cacheWriteTokens": 0,
+            "outputTokens": 141,
+            "totalTokens": 20148
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2373,
+            "cacheReadTokens": 17792,
+            "cacheWriteTokens": 0,
+            "outputTokens": 98,
+            "totalTokens": 20263
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 12406,
+            "cacheReadTokens": 20096,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1658,
+            "totalTokens": 34160
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 17862,
+            "cacheReadTokens": 14848,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3221,
+            "totalTokens": 35931
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 6458,
+            "cacheReadTokens": 32384,
+            "cacheWriteTokens": 0,
+            "outputTokens": 658,
+            "totalTokens": 39500
+          },
+          {
+            "tools": [
+              "read"
+            ],
+            "inputTokens": 5768,
+            "cacheReadTokens": 38784,
+            "cacheWriteTokens": 0,
+            "outputTokens": 232,
+            "totalTokens": 44784
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 111,
+            "cacheReadTokens": 44544,
+            "cacheWriteTokens": 0,
+            "outputTokens": 158,
+            "totalTokens": 44813
+          },
+          {
+            "tools": [],
+            "inputTokens": 50462,
+            "cacheReadTokens": 14720,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2326,
+            "totalTokens": 67508
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "context/generate",
+            "error"
+          ],
+          [
+            "bash",
+            "guard"
+          ],
+          [
+            "read",
+            "guard"
+          ]
+        ],
+        "invalid": 3,
+        "tool_calls": 13,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "60bcda55fb39c36d89f0aac9706981785f0fa411ba52788285d37240e24ab99d",
+            "passed": true,
+            "seconds": 26.61,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 16.143888,
+              "speedup_vs_baseline": 0.6765,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 0.6,
+              "candidate_samples_ms": 486.41223
+            }
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "60bcda55fb39c36d89f0aac9706981785f0fa411ba52788285d37240e24ab99d",
+            "passed": true,
+            "seconds": 20.22,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 16.135824,
+              "speedup_vs_baseline": 0.677,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 0.6,
+              "candidate_samples_ms": 486.20904
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "93fd3015d7b55a7dde3f01cc72c6b97939b0b2b7604f6af3731cf647e115e98e",
+        "operator": "matmul",
+        "shape": [
+          8205,
+          5921,
+          2949
+        ],
+        "precision": "fp32",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.0001
+        },
+        "suite_size": 15,
+        "selection": {
+          "actual_source": "60bcda55fb39c36d89f0aac9706981785f0fa411ba52788285d37240e24ab99d",
+          "created_at": 1797334876.0123022,
+          "override": false,
+          "override_reason": null,
+          "policy": "ledger_recommended_default",
+          "reason": "submitted_matches_recommendation",
+          "recommended_role": "candidate",
+          "recommended_round": 1,
+          "recommended_source": "60bcda55fb39c36d89f0aac9706981785f0fa411ba52788285d37240e24ab99d",
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "60bcda55fb39c36d89f0aac9706981785f0fa411ba52788285d37240e24ab99d"
+        },
+        "bound": 8,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "2-operator": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 113.57,
+        "exit_code": 0,
+        "gpu": "GPU-0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+        "mode": "operator",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "6e625b0b1eb8585e2e3d6987b404d0b85cc5ed7c112e4a7b3a4282abfb0b6fa2",
+        "inputTokens": 66983,
+        "cacheReadTokens": 114816,
+        "cacheWriteTokens": 0,
+        "outputTokens": 7531,
+        "totalTokens": 189330,
+        "calls": 7,
+        "tools": 15,
+        "steps": [
+          {
+            "tools": [
+              "capabilities"
+            ],
+            "inputTokens": 1459,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 100,
+            "totalTokens": 9751
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1789,
+            "cacheReadTokens": 9216,
+            "cacheWriteTokens": 0,
+            "outputTokens": 399,
+            "totalTokens": 11404
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2307,
+            "cacheReadTokens": 10752,
+            "cacheWriteTokens": 0,
+            "outputTokens": 150,
+            "totalTokens": 13209
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 17130,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3609,
+            "totalTokens": 28931
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 22029,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 689,
+            "totalTokens": 32318
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 5745,
+            "cacheReadTokens": 31616,
+            "cacheWriteTokens": 0,
+            "outputTokens": 283,
+            "totalTokens": 37644
+          },
+          {
+            "tools": [],
+            "inputTokens": 16524,
+            "cacheReadTokens": 37248,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2301,
+            "totalTokens": 56073
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 6,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "d379e0e028a4cdf1b9070730403e1ba7ff3133f0ed7b4d38c074f8e3230f71fd",
+            "passed": true,
+            "seconds": 22.95,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 12.346096,
+              "speedup_vs_baseline": 0.9022,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 0.7,
+              "candidate_samples_ms": 389.88066
+            }
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "d379e0e028a4cdf1b9070730403e1ba7ff3133f0ed7b4d38c074f8e3230f71fd",
+            "passed": true,
+            "seconds": 25.48,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 12.314144,
+              "speedup_vs_baseline": 0.9015,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 0.7,
+              "candidate_samples_ms": 389.40093
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "ab1d048b8d3f61554ce43d41fce9d42296d53b4b719d5ae075ec7a9499a17696",
+        "operator": "matmul",
+        "shape": [
+          8205,
+          5921,
+          2949
+        ],
+        "precision": "fp32",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.0001
+        },
+        "suite_size": 15,
+        "selection": {
+          "actual_source": "d379e0e028a4cdf1b9070730403e1ba7ff3133f0ed7b4d38c074f8e3230f71fd",
+          "created_at": 1797334994.1243038,
+          "override": false,
+          "override_reason": null,
+          "policy": "ledger_recommended_default",
+          "reason": "submitted_matches_recommendation",
+          "recommended_role": "candidate",
+          "recommended_round": 1,
+          "recommended_source": "d379e0e028a4cdf1b9070730403e1ba7ff3133f0ed7b4d38c074f8e3230f71fd",
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "d379e0e028a4cdf1b9070730403e1ba7ff3133f0ed7b4d38c074f8e3230f71fd"
+        },
+        "bound": 5,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "2-compact": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 112.11,
+        "exit_code": 0,
+        "gpu": "GPU-0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+        "mode": "compact",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "d9ce3139fc7aa229ab15904dacc69d901bd33ea2b119eb951a47e77089888143",
+        "inputTokens": 33233,
+        "cacheReadTokens": 111232,
+        "cacheWriteTokens": 0,
+        "outputTokens": 10707,
+        "totalTokens": 155172,
+        "calls": 6,
+        "tools": 19,
+        "steps": [
+          {
+            "tools": [
+              "normalize",
+              "capabilities"
+            ],
+            "inputTokens": 1751,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 261,
+            "totalTokens": 10204
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 3607,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 663,
+            "totalTokens": 12462
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 4556,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 137,
+            "totalTokens": 14293
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 12445,
+            "cacheReadTokens": 14080,
+            "cacheWriteTokens": 0,
+            "outputTokens": 6672,
+            "totalTokens": 33197
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 5244,
+            "cacheReadTokens": 32768,
+            "cacheWriteTokens": 0,
+            "outputTokens": 576,
+            "totalTokens": 38588
+          },
+          {
+            "tools": [],
+            "inputTokens": 5630,
+            "cacheReadTokens": 38400,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2398,
+            "totalTokens": 46428
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 6,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "97aca9adaa3f4cba949832316c3893996f9b15f7b842b9e3179e58321817b840",
+            "passed": true,
+            "seconds": 23.24,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 12.333024,
+              "speedup_vs_baseline": 0.8984,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 0.7,
+              "candidate_samples_ms": 385.69194
+            }
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "97aca9adaa3f4cba949832316c3893996f9b15f7b842b9e3179e58321817b840",
+            "passed": true,
+            "seconds": 18.4,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "c5c6b9807086d72d69c7478e7141306a8fc89f3dfb136eec23f09eac7795ee71",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 12.33216,
+              "speedup_vs_baseline": 0.9041,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 0.7,
+              "candidate_samples_ms": 389.23941
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "93fd3015d7b55a7dde3f01cc72c6b97939b0b2b7604f6af3731cf647e115e98e",
+        "operator": "matmul",
+        "shape": [
+          8205,
+          5921,
+          2949
+        ],
+        "precision": "fp32",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.0001
+        },
+        "suite_size": 15,
+        "selection": {
+          "actual_source": "97aca9adaa3f4cba949832316c3893996f9b15f7b842b9e3179e58321817b840",
+          "created_at": 1797335128.0269,
+          "override": false,
+          "override_reason": null,
+          "policy": "ledger_recommended_default",
+          "reason": "submitted_matches_recommendation",
+          "recommended_role": "candidate",
+          "recommended_round": 1,
+          "recommended_source": "97aca9adaa3f4cba949832316c3893996f9b15f7b842b9e3179e58321817b840",
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "97aca9adaa3f4cba949832316c3893996f9b15f7b842b9e3179e58321817b840"
+        },
+        "bound": 4,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      }
+    },
+    "fused": {
+      "1-operator": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 184.88,
+        "exit_code": 0,
+        "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+        "mode": "operator",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "46b99ef9dd35b0531df68f6b5f9f1eecaab817b86c86af6458a7a677152be236",
+        "inputTokens": 124911,
+        "cacheReadTokens": 105216,
+        "cacheWriteTokens": 0,
+        "outputTokens": 10026,
+        "totalTokens": 240153,
+        "calls": 7,
+        "tools": 15,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "prepare"
+            ],
+            "inputTokens": 10272,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 663,
+            "totalTokens": 10935
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 5438,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 176,
+            "totalTokens": 13806
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 17416,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 274,
+            "totalTokens": 25882
+          },
+          {
+            "tools": [
+              "context/repair"
+            ],
+            "inputTokens": 31764,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3051,
+            "totalTokens": 34815
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 19974,
+            "cacheReadTokens": 25600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3451,
+            "totalTokens": 49025
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 36147,
+            "cacheReadTokens": 13568,
+            "cacheWriteTokens": 0,
+            "outputTokens": 287,
+            "totalTokens": 50002
+          },
+          {
+            "tools": [],
+            "inputTokens": 3900,
+            "cacheReadTokens": 49664,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2124,
+            "totalTokens": 55688
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 7,
+        "injected": 4,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+            "passed": false,
+            "seconds": 34.46,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": false
+            },
+            "device": true,
+            "kind": "numeric",
+            "cache": false,
+            "cases": {
+              "passed": 22,
+              "failed": 10
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {
+              "fused-ln-residual-1x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-constant_nonbinary-strided": 0,
+              "fused-ln-residual-8x33-large_varying-contiguous": 1,
+              "fused-ln-residual-8x33-large_varying-strided": 0,
+              "fused-ln-residual-8x33-near_constant-contiguous": 0,
+              "fused-ln-residual-8x33-near_constant-strided": 0,
+              "fused-ln-residual-8x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-signed_large-strided": 0,
+              "fused-ln-residual-8x33-small_varying-strided": 1,
+              "fused-ln-residual-9x33-random-contiguous": 0
+            },
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "fbbf4fbde1339729d4915fa9f838e096d12efe166f338a963b42cce5f1141fd7",
+            "passed": true,
+            "seconds": 33.98,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 3,
+            "purpose": "final",
+            "status": "completed",
+            "source": "fbbf4fbde1339729d4915fa9f838e096d12efe166f338a963b42cce5f1141fd7",
+            "passed": true,
+            "seconds": 38.72,
+            "verification_round": 3,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1,
+          "repair": 2
+        },
+        "contract": "d722ef70001f0cd8ead7c25e48bd5f12786c389de96b3d6eb3ecf14039d281a6",
+        "operator": "fused_layernorm_residual",
+        "shape": [
+          32,
+          6144
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.005,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 32,
+        "selection": {
+          "actual_source": "fbbf4fbde1339729d4915fa9f838e096d12efe166f338a963b42cce5f1141fd7",
+          "created_at": 1797334550.118433,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "fbbf4fbde1339729d4915fa9f838e096d12efe166f338a963b42cce5f1141fd7"
+        },
+        "bound": 6,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 1,
+        "infra": false,
+        "seed_reproduced": true,
+        "first": true
+      },
+      "1-standard": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 79.81,
+        "exit_code": 1,
+        "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+        "mode": "standard",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "a3325e173ec8538d9be80d1fa137b0a174d654d9a92c6715b489a059658db8f0",
+        "inputTokens": 63251,
+        "cacheReadTokens": 281088,
+        "cacheWriteTokens": 0,
+        "outputTokens": 3758,
+        "totalTokens": 348097,
+        "calls": 13,
+        "tools": 43,
+        "steps": [
+          {
+            "tools": [
+              "bash",
+              "capabilities"
+            ],
+            "inputTokens": 911,
+            "cacheReadTokens": 14720,
+            "cacheWriteTokens": 0,
+            "outputTokens": 369,
+            "totalTokens": 16000
+          },
+          {
+            "tools": [
+              "read",
+              "read"
+            ],
+            "inputTokens": 1719,
+            "cacheReadTokens": 15616,
+            "cacheWriteTokens": 0,
+            "outputTokens": 134,
+            "totalTokens": 17469
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 19052,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 235,
+            "totalTokens": 19287
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 7859,
+            "cacheReadTokens": 18944,
+            "cacheWriteTokens": 0,
+            "outputTokens": 549,
+            "totalTokens": 27352
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 9952,
+            "cacheReadTokens": 17280,
+            "cacheWriteTokens": 0,
+            "outputTokens": 313,
+            "totalTokens": 27545
+          },
+          {
+            "tools": [
+              "normalize"
+            ],
+            "inputTokens": 995,
+            "cacheReadTokens": 26624,
+            "cacheWriteTokens": 0,
+            "outputTokens": 315,
+            "totalTokens": 27934
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 974,
+            "cacheReadTokens": 27136,
+            "cacheWriteTokens": 0,
+            "outputTokens": 434,
+            "totalTokens": 28544
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 427,
+            "cacheReadTokens": 28032,
+            "cacheWriteTokens": 0,
+            "outputTokens": 471,
+            "totalTokens": 28930
+          },
+          {
+            "tools": [
+              "bash",
+              "status"
+            ],
+            "inputTokens": 429,
+            "cacheReadTokens": 28416,
+            "cacheWriteTokens": 0,
+            "outputTokens": 250,
+            "totalTokens": 29095
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 379,
+            "cacheReadTokens": 28800,
+            "cacheWriteTokens": 0,
+            "outputTokens": 190,
+            "totalTokens": 29369
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 14935,
+            "cacheReadTokens": 14720,
+            "cacheWriteTokens": 0,
+            "outputTokens": 82,
+            "totalTokens": 29737
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 2739,
+            "cacheReadTokens": 29056,
+            "cacheWriteTokens": 0,
+            "outputTokens": 176,
+            "totalTokens": 31971
+          },
+          {
+            "tools": [
+              "bash",
+              "bash"
+            ],
+            "inputTokens": 2880,
+            "cacheReadTokens": 31744,
+            "cacheWriteTokens": 0,
+            "outputTokens": 240,
+            "totalTokens": 34864
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": true,
+        "errors": [
+          [
+            "prepare",
+            "error"
+          ],
+          [
+            "prepare",
+            "error"
+          ],
+          [
+            "prepare",
+            "error"
+          ],
+          [
+            "prepare",
+            "error"
+          ]
+        ],
+        "invalid": 4,
+        "tool_calls": 17,
+        "injected": null,
+        "enhanced": null,
+        "stop": "error",
+        "rounds": [],
+        "final": false,
+        "state": "no_contract",
+        "contexts": {},
+        "bound": 0,
+        "missing_verify": true,
+        "missing_final": true,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": false
+      },
+      "1-compact": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 267.42,
+        "exit_code": 0,
+        "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+        "mode": "compact",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "7f0581e9583010e92c42363879799b11470436e8a82b172ab0c9ab2677fc212f",
+        "inputTokens": 78722,
+        "cacheReadTokens": 139392,
+        "cacheWriteTokens": 0,
+        "outputTokens": 20166,
+        "totalTokens": 238280,
+        "calls": 10,
+        "tools": 19,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "normalize"
+            ],
+            "inputTokens": 904,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1571,
+            "totalTokens": 12075
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1790,
+            "cacheReadTokens": 10496,
+            "cacheWriteTokens": 0,
+            "outputTokens": 684,
+            "totalTokens": 12970
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 12945,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 597,
+            "totalTokens": 13542
+          },
+          {
+            "tools": [
+              "status",
+              "resume"
+            ],
+            "inputTokens": 335,
+            "cacheReadTokens": 12928,
+            "cacheWriteTokens": 0,
+            "outputTokens": 352,
+            "totalTokens": 13615
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1303,
+            "cacheReadTokens": 12160,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2228,
+            "totalTokens": 15691
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 7398,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 965,
+            "totalTokens": 16555
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 13049,
+            "cacheReadTokens": 13440,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3004,
+            "totalTokens": 29493
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 6659,
+            "cacheReadTokens": 26368,
+            "cacheWriteTokens": 0,
+            "outputTokens": 6699,
+            "totalTokens": 39726
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 24646,
+            "cacheReadTokens": 13184,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1520,
+            "totalTokens": 39350
+          },
+          {
+            "tools": [],
+            "inputTokens": 9693,
+            "cacheReadTokens": 33024,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2546,
+            "totalTokens": 45263
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "prepare",
+            "error"
+          ],
+          [
+            "prepare",
+            "error"
+          ],
+          [
+            "resume",
+            "error"
+          ]
+        ],
+        "invalid": 3,
+        "tool_calls": 11,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+            "passed": false,
+            "seconds": 40.8,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": false
+            },
+            "device": true,
+            "kind": "numeric",
+            "cache": false,
+            "cases": {
+              "passed": 22,
+              "failed": 10
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {
+              "fused-ln-residual-1x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-constant_nonbinary-strided": 0,
+              "fused-ln-residual-8x33-large_varying-contiguous": 1,
+              "fused-ln-residual-8x33-large_varying-strided": 0,
+              "fused-ln-residual-8x33-near_constant-contiguous": 0,
+              "fused-ln-residual-8x33-near_constant-strided": 0,
+              "fused-ln-residual-8x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-signed_large-strided": 0,
+              "fused-ln-residual-8x33-small_varying-strided": 1,
+              "fused-ln-residual-9x33-random-contiguous": 0
+            },
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "24e6f7c67cb24df4cc2849e8b152080c5877d8e6546930c1784c55872bf6abe6",
+            "passed": true,
+            "seconds": 42.16,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 3,
+            "purpose": "final",
+            "status": "completed",
+            "source": "24e6f7c67cb24df4cc2849e8b152080c5877d8e6546930c1784c55872bf6abe6",
+            "passed": true,
+            "seconds": 42.23,
+            "verification_round": 3,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "d722ef70001f0cd8ead7c25e48bd5f12786c389de96b3d6eb3ecf14039d281a6",
+        "operator": "fused_layernorm_residual",
+        "shape": [
+          32,
+          6144
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.005,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 32,
+        "selection": {
+          "actual_source": "24e6f7c67cb24df4cc2849e8b152080c5877d8e6546930c1784c55872bf6abe6",
+          "created_at": 1797334911.09701,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "24e6f7c67cb24df4cc2849e8b152080c5877d8e6546930c1784c55872bf6abe6"
+        },
+        "bound": 5,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 1,
+        "infra": false,
+        "seed_reproduced": true,
+        "first": true
+      },
+      "2-compact": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 276.92,
+        "exit_code": 0,
+        "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+        "mode": "compact",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "f11d720616f6cd4778dd82c37cc7a0335cdcf32ee1b511dbd939116e26337814",
+        "inputTokens": 94701,
+        "cacheReadTokens": 156544,
+        "cacheWriteTokens": 0,
+        "outputTokens": 23476,
+        "totalTokens": 274721,
+        "calls": 8,
+        "tools": 19,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "status"
+            ],
+            "inputTokens": 903,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 103,
+            "totalTokens": 10606
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 3742,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 525,
+            "totalTokens": 12459
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 5903,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 222,
+            "totalTokens": 14317
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 15672,
+            "cacheReadTokens": 10496,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2480,
+            "totalTokens": 28648
+          },
+          {
+            "tools": [
+              "context/repair"
+            ],
+            "inputTokens": 6779,
+            "cacheReadTokens": 26112,
+            "cacheWriteTokens": 0,
+            "outputTokens": 8822,
+            "totalTokens": 41713
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 14377,
+            "cacheReadTokens": 32768,
+            "cacheWriteTokens": 0,
+            "outputTokens": 7965,
+            "totalTokens": 55110
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 37699,
+            "cacheReadTokens": 14080,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1514,
+            "totalTokens": 53293
+          },
+          {
+            "tools": [],
+            "inputTokens": 9626,
+            "cacheReadTokens": 47104,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1845,
+            "totalTokens": 58575
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 8,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+            "passed": false,
+            "seconds": 35.75,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": false
+            },
+            "device": true,
+            "kind": "numeric",
+            "cache": false,
+            "cases": {
+              "passed": 22,
+              "failed": 10
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {
+              "fused-ln-residual-1x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-constant_nonbinary-strided": 0,
+              "fused-ln-residual-8x33-large_varying-contiguous": 1,
+              "fused-ln-residual-8x33-large_varying-strided": 0,
+              "fused-ln-residual-8x33-near_constant-contiguous": 0,
+              "fused-ln-residual-8x33-near_constant-strided": 0,
+              "fused-ln-residual-8x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-signed_large-strided": 0,
+              "fused-ln-residual-8x33-small_varying-strided": 1,
+              "fused-ln-residual-9x33-random-contiguous": 0
+            },
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "d3bd73569a930dc364e675f02190977d6feecdf961d61ef71e685c0d6233556e",
+            "passed": true,
+            "seconds": 37.45,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 3,
+            "purpose": "final",
+            "status": "completed",
+            "source": "d3bd73569a930dc364e675f02190977d6feecdf961d61ef71e685c0d6233556e",
+            "passed": true,
+            "seconds": 35.62,
+            "verification_round": 3,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1,
+          "repair": 1
+        },
+        "contract": "f586c842a4550a6bf7041ea97e1aa50ab146d8c73a8e9ca04f27e81680c6eb7a",
+        "operator": "fused_layernorm_residual",
+        "shape": [
+          32,
+          6144
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.005,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 32,
+        "selection": {
+          "actual_source": "d3bd73569a930dc364e675f02190977d6feecdf961d61ef71e685c0d6233556e",
+          "created_at": 1797335205.523511,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "d3bd73569a930dc364e675f02190977d6feecdf961d61ef71e685c0d6233556e"
+        },
+        "bound": 6,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 1,
+        "infra": false,
+        "seed_reproduced": true,
+        "first": true
+      },
+      "2-standard": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 222.75,
+        "exit_code": 0,
+        "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+        "mode": "standard",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "4159bd2deb111f88b9d94aa4a09f0c60f2c9305b64988aa8e39a6a468987fa72",
+        "inputTokens": 34418,
+        "cacheReadTokens": 283776,
+        "cacheWriteTokens": 0,
+        "outputTokens": 12924,
+        "totalTokens": 331118,
+        "calls": 10,
+        "tools": 43,
+        "steps": [
+          {
+            "tools": [
+              "bash",
+              "capabilities"
+            ],
+            "inputTokens": 1293,
+            "cacheReadTokens": 14336,
+            "cacheWriteTokens": 0,
+            "outputTokens": 209,
+            "totalTokens": 15838
+          },
+          {
+            "tools": [
+              "bash",
+              "bash"
+            ],
+            "inputTokens": 3230,
+            "cacheReadTokens": 14720,
+            "cacheWriteTokens": 0,
+            "outputTokens": 329,
+            "totalTokens": 18279
+          },
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 1358,
+            "cacheReadTokens": 17920,
+            "cacheWriteTokens": 0,
+            "outputTokens": 263,
+            "totalTokens": 19541
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 141,
+            "cacheReadTokens": 19456,
+            "cacheWriteTokens": 0,
+            "outputTokens": 284,
+            "totalTokens": 19881
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2172,
+            "cacheReadTokens": 19584,
+            "cacheWriteTokens": 0,
+            "outputTokens": 140,
+            "totalTokens": 21896
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 11002,
+            "cacheReadTokens": 21632,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2399,
+            "totalTokens": 35033
+          },
+          {
+            "tools": [
+              "write"
+            ],
+            "inputTokens": 5842,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "outputTokens": 4272,
+            "totalTokens": 44930
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 420,
+            "cacheReadTokens": 44544,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1109,
+            "totalTokens": 46073
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 4420,
+            "cacheReadTokens": 45568,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1336,
+            "totalTokens": 51324
+          },
+          {
+            "tools": [],
+            "inputTokens": 4540,
+            "cacheReadTokens": 51200,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2583,
+            "totalTokens": 58323
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "write",
+            "guard"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 11,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+            "passed": false,
+            "seconds": 30.1,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": false
+            },
+            "device": true,
+            "kind": "numeric",
+            "cache": false,
+            "cases": {
+              "passed": 22,
+              "failed": 10
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {
+              "fused-ln-residual-1x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-constant_nonbinary-strided": 0,
+              "fused-ln-residual-8x33-large_varying-contiguous": 1,
+              "fused-ln-residual-8x33-large_varying-strided": 0,
+              "fused-ln-residual-8x33-near_constant-contiguous": 0,
+              "fused-ln-residual-8x33-near_constant-strided": 0,
+              "fused-ln-residual-8x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-signed_large-strided": 0,
+              "fused-ln-residual-8x33-small_varying-strided": 1,
+              "fused-ln-residual-9x33-random-contiguous": 0
+            },
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "f3b40119ab7f22c2a21da1c6788f3528d5272dc62e063bfedc269d8ba36bc7e5",
+            "passed": true,
+            "seconds": 44.05,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.006784,
+              "speedup_vs_baseline": 2.1368,
+              "measurement_validity": "uninformative",
+              "measurement_can_persist": false,
+              "measurement_validity_reasons": [
+                "launch 地板占实测时间 74.9% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape",
+                "最慢样本是中位样本的 32.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+                "R=32x6144|X=32x6144: launch 地板占实测时间 74.9% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape; 最慢样本是中位样本的 32.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+              ],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 4.3,
+              "candidate_samples_ms": 9.884672
+            }
+          },
+          {
+            "n": 3,
+            "purpose": "final",
+            "status": "completed",
+            "source": "f3b40119ab7f22c2a21da1c6788f3528d5272dc62e063bfedc269d8ba36bc7e5",
+            "passed": true,
+            "seconds": 37.5,
+            "verification_round": 3,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.00688,
+              "speedup_vs_baseline": 2.1209,
+              "measurement_validity": "uninformative",
+              "measurement_can_persist": false,
+              "measurement_validity_reasons": [
+                "launch 地板占实测时间 74.6% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape",
+                "最慢样本是中位样本的 199.1 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+                "R=32x6144|X=32x6144: launch 地板占实测时间 74.6% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape; 最慢样本是中位样本的 199.1 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+              ],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 4.3,
+              "candidate_samples_ms": 12.006801
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "f586c842a4550a6bf7041ea97e1aa50ab146d8c73a8e9ca04f27e81680c6eb7a",
+        "operator": "fused_layernorm_residual",
+        "shape": [
+          32,
+          6144
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.005,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 32,
+        "selection": {
+          "actual_source": "f3b40119ab7f22c2a21da1c6788f3528d5272dc62e063bfedc269d8ba36bc7e5",
+          "created_at": 1797335426.46315,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "f3b40119ab7f22c2a21da1c6788f3528d5272dc62e063bfedc269d8ba36bc7e5"
+        },
+        "bound": 6,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 1,
+        "infra": false,
+        "seed_reproduced": true,
+        "first": true
+      },
+      "2-operator": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 216.57,
+        "exit_code": 0,
+        "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+        "mode": "operator",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "d0c1bcf87cd2dc7f838ed6f645a7e9ea0641a6a71ff96763d059347bf2d3e52a",
+        "inputTokens": 113666,
+        "cacheReadTokens": 141312,
+        "cacheWriteTokens": 0,
+        "outputTokens": 9064,
+        "totalTokens": 264042,
+        "calls": 8,
+        "tools": 15,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "prepare"
+            ],
+            "inputTokens": 2025,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 679,
+            "totalTokens": 10896
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 5335,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 185,
+            "totalTokens": 13712
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 14257,
+            "cacheReadTokens": 10112,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2601,
+            "totalTokens": 26970
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 6709,
+            "cacheReadTokens": 24320,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2438,
+            "totalTokens": 33467
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 5172,
+            "cacheReadTokens": 30976,
+            "cacheWriteTokens": 0,
+            "outputTokens": 325,
+            "totalTokens": 36473
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 24508,
+            "cacheReadTokens": 13440,
+            "cacheWriteTokens": 0,
+            "outputTokens": 449,
+            "totalTokens": 38397
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 34434,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 93,
+            "totalTokens": 42719
+          },
+          {
+            "tools": [],
+            "inputTokens": 21226,
+            "cacheReadTokens": 37888,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2294,
+            "totalTokens": 61408
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "verify/final",
+            "error"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 8,
+        "injected": 4,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "9e760eb0c55711f61600280e393e204cfe4041af973f8c38c6e9cd701f8db2ea",
+            "passed": false,
+            "seconds": 37.84,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": false
+            },
+            "device": true,
+            "kind": "numeric",
+            "cache": false,
+            "cases": {
+              "passed": 22,
+              "failed": 10
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {
+              "fused-ln-residual-1x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-constant_nonbinary-strided": 0,
+              "fused-ln-residual-8x33-large_varying-contiguous": 1,
+              "fused-ln-residual-8x33-large_varying-strided": 0,
+              "fused-ln-residual-8x33-near_constant-contiguous": 0,
+              "fused-ln-residual-8x33-near_constant-strided": 0,
+              "fused-ln-residual-8x33-random-contiguous": 0,
+              "fused-ln-residual-8x33-signed_large-strided": 0,
+              "fused-ln-residual-8x33-small_varying-strided": 1,
+              "fused-ln-residual-9x33-random-contiguous": 0
+            },
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "4bdbdaefe0ec3d4f362b1087b0eaff552a93f50454336bb4ac77c762aab426dc",
+            "passed": true,
+            "seconds": 43.57,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.006592,
+              "speedup_vs_baseline": 2.2039,
+              "measurement_validity": "uninformative",
+              "measurement_can_persist": false,
+              "measurement_validity_reasons": [
+                "launch 地板占实测时间 75.4% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape",
+                "最慢样本是中位样本的 114.6 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+                "R=32x6144|X=32x6144: launch 地板占实测时间 75.4% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape; 最慢样本是中位样本的 114.6 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+              ],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 4.5,
+              "candidate_samples_ms": 11.190751
+            }
+          },
+          {
+            "n": 3,
+            "purpose": "final",
+            "status": "completed",
+            "source": "4bdbdaefe0ec3d4f362b1087b0eaff552a93f50454336bb4ac77c762aab426dc",
+            "passed": true,
+            "seconds": 38.18,
+            "verification_round": 3,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 32
+            },
+            "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.007136,
+              "speedup_vs_baseline": 2.0762,
+              "measurement_validity": "uninformative",
+              "measurement_can_persist": false,
+              "measurement_validity_reasons": [
+                "launch 地板占实测时间 73.9% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape",
+                "最慢样本是中位样本的 31.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**",
+                "R=32x6144|X=32x6144: launch 地板占实测时间 73.9% (> 30%): 数字描述的是驱动派发开销, 不是核质量; 换更大的 shape; 最慢样本是中位样本的 31.7 倍 (阈值 2, 实测样本数越多该值天然越高): 窗口内可能有抢占, 也可能只是长尾; **仅诊断, 不影响本轮判定**"
+              ],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 4.1,
+              "candidate_samples_ms": 11.01717
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "repair": 1,
+          "generate": 1
+        },
+        "contract": "f586c842a4550a6bf7041ea97e1aa50ab146d8c73a8e9ca04f27e81680c6eb7a",
+        "operator": "fused_layernorm_residual",
+        "shape": [
+          32,
+          6144
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.005,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 32,
+        "selection": {
+          "actual_source": "4bdbdaefe0ec3d4f362b1087b0eaff552a93f50454336bb4ac77c762aab426dc",
+          "created_at": 1797335641.021644,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "4bdbdaefe0ec3d4f362b1087b0eaff552a93f50454336bb4ac77c762aab426dc"
+        },
+        "bound": 7,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 1,
+        "infra": false,
+        "seed_reproduced": true,
+        "first": true
+      }
+    },
+    "attention": {
+      "1-standard": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 245.95,
+        "exit_code": 0,
+        "gpu": "GPU-634bbc76-9ab6-220a-48a8-27247d7acbe2",
+        "mode": "standard",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "1e761f3b9d12766b536646356c2c8e26d7c78749706aae4dc5324afe4cab1be1",
+        "inputTokens": 113933,
+        "cacheReadTokens": 176256,
+        "cacheWriteTokens": 0,
+        "outputTokens": 25881,
+        "totalTokens": 316070,
+        "calls": 9,
+        "tools": 43,
+        "steps": [
+          {
+            "tools": [
+              "capabilities"
+            ],
+            "inputTokens": 359,
+            "cacheReadTokens": 14720,
+            "cacheWriteTokens": 0,
+            "outputTokens": 47,
+            "totalTokens": 15126
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 14373,
+            "cacheReadTokens": 2048,
+            "cacheWriteTokens": 0,
+            "outputTokens": 513,
+            "totalTokens": 16934
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 18772,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 160,
+            "totalTokens": 18932
+          },
+          {
+            "tools": [
+              "bash",
+              "bash"
+            ],
+            "inputTokens": 17358,
+            "cacheReadTokens": 14336,
+            "cacheWriteTokens": 0,
+            "outputTokens": 7851,
+            "totalTokens": 39545
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 393,
+            "cacheReadTokens": 31616,
+            "cacheWriteTokens": 0,
+            "outputTokens": 13527,
+            "totalTokens": 45536
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 20722,
+            "cacheReadTokens": 16384,
+            "cacheWriteTokens": 0,
+            "outputTokens": 315,
+            "totalTokens": 37421
+          },
+          {
+            "tools": [
+              "read"
+            ],
+            "inputTokens": 22843,
+            "cacheReadTokens": 18688,
+            "cacheWriteTokens": 0,
+            "outputTokens": 257,
+            "totalTokens": 41788
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 4510,
+            "cacheReadTokens": 36992,
+            "cacheWriteTokens": 0,
+            "outputTokens": 265,
+            "totalTokens": 41767
+          },
+          {
+            "tools": [],
+            "inputTokens": 14603,
+            "cacheReadTokens": 41472,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2946,
+            "totalTokens": 59021
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "bash",
+            "guard"
+          ],
+          [
+            "bash",
+            "guard"
+          ],
+          [
+            "read",
+            "guard"
+          ]
+        ],
+        "invalid": 3,
+        "tool_calls": 9,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "131727b28089ca1889546de49d8f083026e23b77b8c8e6070c68e52885ff32f5",
+            "passed": true,
+            "seconds": 40.5,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 9
+            },
+            "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "131727b28089ca1889546de49d8f083026e23b77b8c8e6070c68e52885ff32f5",
+            "passed": true,
+            "seconds": 36.2,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 9
+            },
+            "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.153824,
+              "speedup_vs_baseline": 0.904,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 1.5,
+              "candidate_samples_ms": 54.416036
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "36c4a28aba4531fb66fe13110901d2562bf371df2d0973c9496804e960786e71",
+        "operator": "attention",
+        "shape": [
+          1,
+          16,
+          4096,
+          128
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.0003,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 9,
+        "selection": {
+          "actual_source": "131727b28089ca1889546de49d8f083026e23b77b8c8e6070c68e52885ff32f5",
+          "created_at": 1797334617.072306,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "131727b28089ca1889546de49d8f083026e23b77b8c8e6070c68e52885ff32f5"
+        },
+        "bound": 7,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "1-compact": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 203.71,
+        "exit_code": 0,
+        "gpu": "GPU-634bbc76-9ab6-220a-48a8-27247d7acbe2",
+        "mode": "compact",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "0761c005de868f6224d6eb3501d9771b46236c3d8c945e07ba48cfc3da215a3b",
+        "inputTokens": 116283,
+        "cacheReadTokens": 89344,
+        "cacheWriteTokens": 0,
+        "outputTokens": 18547,
+        "totalTokens": 224174,
+        "calls": 8,
+        "tools": 19,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "list_mcp_resources"
+            ],
+            "inputTokens": 1749,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 324,
+            "totalTokens": 10265
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1445,
+            "cacheReadTokens": 9856,
+            "cacheWriteTokens": 0,
+            "outputTokens": 727,
+            "totalTokens": 12028
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2413,
+            "cacheReadTokens": 11264,
+            "cacheWriteTokens": 0,
+            "outputTokens": 183,
+            "totalTokens": 13860
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 18429,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 9397,
+            "totalTokens": 36018
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 16632,
+            "cacheReadTokens": 13568,
+            "cacheWriteTokens": 0,
+            "outputTokens": 247,
+            "totalTokens": 30447
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 32765,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2053,
+            "totalTokens": 34818
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 7716,
+            "cacheReadTokens": 30080,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2224,
+            "totalTokens": 40020
+          },
+          {
+            "tools": [],
+            "inputTokens": 35134,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3392,
+            "totalTokens": 46718
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "verify/explore",
+            "error"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 8,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "failed",
+            "source": "66d02eae14b8157cd98855fa60eb2ae4dcdf7e3e831c8a6b694c185933d7d658",
+            "passed": false,
+            "seconds": 0.0,
+            "kind": "tool_failure"
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "3c4ed0c052549f2d8c6902c40957c69c4ea07aac14d8293c5233c386a8ff08f3",
+            "passed": true,
+            "seconds": 38.56,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 8
+            },
+            "suite": "97a2a2face18daaf01fd50168c79b58fae94989979a05d814225b1b5bf9b37d4",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 3,
+            "purpose": "final",
+            "status": "completed",
+            "source": "3c4ed0c052549f2d8c6902c40957c69c4ea07aac14d8293c5233c386a8ff08f3",
+            "passed": true,
+            "seconds": 34.21,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 8
+            },
+            "suite": "97a2a2face18daaf01fd50168c79b58fae94989979a05d814225b1b5bf9b37d4",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "0f24a6c2d7a2bd1b39b7cc52b29b2f00bedb7bd9065a14f29c0d3672a00b2209",
+        "operator": "attention",
+        "shape": [
+          1,
+          16,
+          4096,
+          128
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.0003,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 8,
+        "selection": {
+          "actual_source": "3c4ed0c052549f2d8c6902c40957c69c4ea07aac14d8293c5233c386a8ff08f3",
+          "created_at": 1797334841.649701,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "3c4ed0c052549f2d8c6902c40957c69c4ea07aac14d8293c5233c386a8ff08f3"
+        },
+        "bound": 6,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "1-operator": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 193.64,
+        "exit_code": 0,
+        "gpu": "GPU-634bbc76-9ab6-220a-48a8-27247d7acbe2",
+        "mode": "operator",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "70a92170b3a13e3c6a44d21b2595ba572e2f04cf3252041b33c6ba925af2a6c7",
+        "inputTokens": 40322,
+        "cacheReadTokens": 193152,
+        "cacheWriteTokens": 0,
+        "outputTokens": 15337,
+        "totalTokens": 248811,
+        "calls": 8,
+        "tools": 15,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "normalize",
+              "status"
+            ],
+            "inputTokens": 1458,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 934,
+            "totalTokens": 10584
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 2892,
+            "cacheReadTokens": 9344,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1035,
+            "totalTokens": 13271
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2304,
+            "cacheReadTokens": 12800,
+            "cacheWriteTokens": 0,
+            "outputTokens": 201,
+            "totalTokens": 15305
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 9470,
+            "cacheReadTokens": 15104,
+            "cacheWriteTokens": 0,
+            "outputTokens": 8135,
+            "totalTokens": 32709
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 3623,
+            "cacheReadTokens": 32256,
+            "cacheWriteTokens": 0,
+            "outputTokens": 414,
+            "totalTokens": 36293
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 1962,
+            "cacheReadTokens": 35840,
+            "cacheWriteTokens": 0,
+            "outputTokens": 287,
+            "totalTokens": 38089
+          },
+          {
+            "tools": [
+              "status"
+            ],
+            "inputTokens": 3863,
+            "cacheReadTokens": 37888,
+            "cacheWriteTokens": 0,
+            "outputTokens": 219,
+            "totalTokens": 41970
+          },
+          {
+            "tools": [],
+            "inputTokens": 14750,
+            "cacheReadTokens": 41728,
+            "cacheWriteTokens": 0,
+            "outputTokens": 4112,
+            "totalTokens": 60590
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "verify/final",
+            "error"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 9,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "9df1b5645f5b886035fe93151e1ea91b70a5e797ec379de4a240cd2a5bb19978",
+            "passed": true,
+            "seconds": 41.67,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 9
+            },
+            "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "9df1b5645f5b886035fe93151e1ea91b70a5e797ec379de4a240cd2a5bb19978",
+            "passed": true,
+            "seconds": 35.99,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 9
+            },
+            "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "36c4a28aba4531fb66fe13110901d2562bf371df2d0973c9496804e960786e71",
+        "operator": "attention",
+        "shape": [
+          1,
+          16,
+          4096,
+          128
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.0003,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 9,
+        "selection": {
+          "actual_source": "9df1b5645f5b886035fe93151e1ea91b70a5e797ec379de4a240cd2a5bb19978",
+          "created_at": 1797335036.509016,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "9df1b5645f5b886035fe93151e1ea91b70a5e797ec379de4a240cd2a5bb19978"
+        },
+        "bound": 6,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "2-operator": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 292.04,
+        "exit_code": 0,
+        "gpu": "GPU-634bbc76-9ab6-220a-48a8-27247d7acbe2",
+        "mode": "operator",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "f531d553d9b3c471a753002179921310cb8121d7993dab9a3387aa69904d84e4",
+        "inputTokens": 63334,
+        "cacheReadTokens": 304128,
+        "cacheWriteTokens": 0,
+        "outputTokens": 37322,
+        "totalTokens": 404784,
+        "calls": 8,
+        "tools": 15,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "prepare"
+            ],
+            "inputTokens": 426,
+            "cacheReadTokens": 9216,
+            "cacheWriteTokens": 0,
+            "outputTokens": 568,
+            "totalTokens": 10210
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 3580,
+            "cacheReadTokens": 9728,
+            "cacheWriteTokens": 0,
+            "outputTokens": 129,
+            "totalTokens": 13437
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 12879,
+            "cacheReadTokens": 13312,
+            "cacheWriteTokens": 0,
+            "outputTokens": 5529,
+            "totalTokens": 31720
+          },
+          {
+            "tools": [
+              "context/repair"
+            ],
+            "inputTokens": 3566,
+            "cacheReadTokens": 31232,
+            "cacheWriteTokens": 0,
+            "outputTokens": 191,
+            "totalTokens": 34989
+          },
+          {
+            "tools": [
+              "repro_observe"
+            ],
+            "inputTokens": 13454,
+            "cacheReadTokens": 34816,
+            "cacheWriteTokens": 0,
+            "outputTokens": 12796,
+            "totalTokens": 61066
+          },
+          {
+            "tools": [
+              "verify"
+            ],
+            "inputTokens": 910,
+            "cacheReadTokens": 60928,
+            "cacheWriteTokens": 0,
+            "outputTokens": 7112,
+            "totalTokens": 68950
+          },
+          {
+            "tools": [
+              "context/repair",
+              "status"
+            ],
+            "inputTokens": 3423,
+            "cacheReadTokens": 68608,
+            "cacheWriteTokens": 0,
+            "outputTokens": 4521,
+            "totalTokens": 76552
+          },
+          {
+            "tools": [],
+            "inputTokens": 25096,
+            "cacheReadTokens": 76288,
+            "cacheWriteTokens": 0,
+            "outputTokens": 6476,
+            "totalTokens": 107860
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 9,
+        "injected": 4,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "0e731bc3c7f6314fd5403efd3d482b8cc60d529c0e8816717ffddc0db62f57fe",
+            "passed": false,
+            "seconds": 13.77,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": false
+            },
+            "device": true,
+            "kind": "numeric",
+            "cache": false,
+            "cases": {
+              "not_run": 8
+            },
+            "suite": "97a2a2face18daaf01fd50168c79b58fae94989979a05d814225b1b5bf9b37d4",
+            "reference": "passed",
+            "bad_elements": 8377101,
+            "failed": {},
+            "first_bad": 0
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "17917afc9d8befa1a85b7ecdd5f15c81a5722a231a025cbcfd673eb9b99e0435",
+            "passed": false,
+            "seconds": 13.71,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": false
+            },
+            "device": true,
+            "kind": "numeric",
+            "cache": false,
+            "cases": {
+              "not_run": 8
+            },
+            "suite": "97a2a2face18daaf01fd50168c79b58fae94989979a05d814225b1b5bf9b37d4",
+            "reference": "passed",
+            "bad_elements": 8377102,
+            "failed": {},
+            "first_bad": 0
+          }
+        ],
+        "final": false,
+        "state": "awaiting_host",
+        "contexts": {
+          "repair": 4,
+          "generate": 1
+        },
+        "contract": "e200b6647c63bfc64a6f9b624d9ac7d23890da5c93027dcd2c801035c508690a",
+        "operator": "attention",
+        "shape": [
+          1,
+          16,
+          4096,
+          128
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.0003,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 8,
+        "selection": {},
+        "bound": 7,
+        "missing_verify": false,
+        "missing_final": true,
+        "missed_eligible_final": false,
+        "repairs": 1,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": false
+      },
+      "2-compact": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 180.52,
+        "exit_code": 0,
+        "gpu": "GPU-634bbc76-9ab6-220a-48a8-27247d7acbe2",
+        "mode": "compact",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "dce614e361c1a83364b23c2a357d810b1db63592da6640c6491f9fbead3e64c9",
+        "inputTokens": 59805,
+        "cacheReadTokens": 77312,
+        "cacheWriteTokens": 0,
+        "outputTokens": 17863,
+        "totalTokens": 154980,
+        "calls": 6,
+        "tools": 19,
+        "steps": [
+          {
+            "tools": [
+              "capabilities",
+              "normalize"
+            ],
+            "inputTokens": 1748,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 463,
+            "totalTokens": 10403
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 3502,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 817,
+            "totalTokens": 12511
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2366,
+            "cacheReadTokens": 11648,
+            "cacheWriteTokens": 0,
+            "outputTokens": 285,
+            "totalTokens": 14299
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 13215,
+            "cacheReadTokens": 13952,
+            "cacheWriteTokens": 0,
+            "outputTokens": 12178,
+            "totalTokens": 39345
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 26059,
+            "cacheReadTokens": 8192,
+            "cacheWriteTokens": 0,
+            "outputTokens": 642,
+            "totalTokens": 34893
+          },
+          {
+            "tools": [],
+            "inputTokens": 12915,
+            "cacheReadTokens": 27136,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3478,
+            "totalTokens": 43529
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [],
+        "invalid": 0,
+        "tool_calls": 6,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "47cfca483d174e3b615cef327d3c58bf905d2dbc840896cea80a593eb3b61368",
+            "passed": true,
+            "seconds": 37.89,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 9
+            },
+            "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.146944,
+              "speedup_vs_baseline": 0.9087,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 1.5,
+              "candidate_samples_ms": 53.999851
+            }
+          },
+          {
+            "n": 2,
+            "purpose": "final",
+            "status": "completed",
+            "source": "47cfca483d174e3b615cef327d3c58bf905d2dbc840896cea80a593eb3b61368",
+            "passed": true,
+            "seconds": 38.98,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 9
+            },
+            "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.147264,
+              "speedup_vs_baseline": 0.9113,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 1.5,
+              "candidate_samples_ms": 54.145974
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "generate": 1
+        },
+        "contract": "36c4a28aba4531fb66fe13110901d2562bf371df2d0973c9496804e960786e71",
+        "operator": "attention",
+        "shape": [
+          1,
+          16,
+          4096,
+          128
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.0003,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 9,
+        "selection": {
+          "actual_source": "47cfca483d174e3b615cef327d3c58bf905d2dbc840896cea80a593eb3b61368",
+          "created_at": 1797335525.173232,
+          "override": false,
+          "override_reason": null,
+          "policy": "ledger_recommended_default",
+          "reason": "submitted_matches_recommendation",
+          "recommended_role": "candidate",
+          "recommended_round": 1,
+          "recommended_source": "47cfca483d174e3b615cef327d3c58bf905d2dbc840896cea80a593eb3b61368",
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "47cfca483d174e3b615cef327d3c58bf905d2dbc840896cea80a593eb3b61368"
+        },
+        "bound": 4,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 0,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": true
+      },
+      "2-standard": {
+        "budget": {
+          "max_model_calls": 12,
+          "max_output_tokens_per_call": 16000,
+          "max_verifications": 4,
+          "total_output_token_reservations": 192000,
+          "wall_clock_s": 1800
+        },
+        "elapsed_s": 239.52,
+        "exit_code": 0,
+        "gpu": "GPU-634bbc76-9ab6-220a-48a8-27247d7acbe2",
+        "mode": "standard",
+        "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+        "prompt": "e47c0fe92c1174885938fe81d2aa0f61615fe303b5096578454a327d788fe66a",
+        "inputTokens": 47137,
+        "cacheReadTokens": 347648,
+        "cacheWriteTokens": 0,
+        "outputTokens": 16828,
+        "totalTokens": 411613,
+        "calls": 11,
+        "tools": 43,
+        "steps": [
+          {
+            "tools": [
+              "bash"
+            ],
+            "inputTokens": 346,
+            "cacheReadTokens": 14720,
+            "cacheWriteTokens": 0,
+            "outputTokens": 564,
+            "totalTokens": 15630
+          },
+          {
+            "tools": [
+              "read",
+              "read",
+              "read"
+            ],
+            "inputTokens": 1187,
+            "cacheReadTokens": 14848,
+            "cacheWriteTokens": 0,
+            "outputTokens": 199,
+            "totalTokens": 16234
+          },
+          {
+            "tools": [
+              "capabilities",
+              "bash"
+            ],
+            "inputTokens": 1311,
+            "cacheReadTokens": 15872,
+            "cacheWriteTokens": 0,
+            "outputTokens": 133,
+            "totalTokens": 17316
+          },
+          {
+            "tools": [
+              "prepare"
+            ],
+            "inputTokens": 1481,
+            "cacheReadTokens": 17152,
+            "cacheWriteTokens": 0,
+            "outputTokens": 549,
+            "totalTokens": 19182
+          },
+          {
+            "tools": [
+              "context/generate"
+            ],
+            "inputTokens": 2064,
+            "cacheReadTokens": 18944,
+            "cacheWriteTokens": 0,
+            "outputTokens": 142,
+            "totalTokens": 21150
+          },
+          {
+            "tools": [
+              "write"
+            ],
+            "inputTokens": 12909,
+            "cacheReadTokens": 20992,
+            "cacheWriteTokens": 0,
+            "outputTokens": 4905,
+            "totalTokens": 38806
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 440,
+            "cacheReadTokens": 38400,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2021,
+            "totalTokens": 40861
+          },
+          {
+            "tools": [
+              "context/repair"
+            ],
+            "inputTokens": 3704,
+            "cacheReadTokens": 40448,
+            "cacheWriteTokens": 0,
+            "outputTokens": 201,
+            "totalTokens": 44353
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 13294,
+            "cacheReadTokens": 44032,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3221,
+            "totalTokens": 60547
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 6373,
+            "cacheReadTokens": 57216,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1930,
+            "totalTokens": 65519
+          },
+          {
+            "tools": [],
+            "inputTokens": 4028,
+            "cacheReadTokens": 65024,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2963,
+            "totalTokens": 72015
+          }
+        ],
+        "missing_usage": 0,
+        "at_dispatch_cap": false,
+        "errors": [
+          [
+            "write",
+            "guard"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 13,
+        "injected": null,
+        "enhanced": null,
+        "stop": "completed",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "6af472b5a014ce5831e5aac081a511f761f3a1f25da27a9e62f40340ff54f959",
+            "passed": false,
+            "seconds": 29.97,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": false
+            },
+            "device": true,
+            "kind": "numeric",
+            "cache": false,
+            "cases": {
+              "passed": 7,
+              "failed": 1
+            },
+            "suite": "97a2a2face18daaf01fd50168c79b58fae94989979a05d814225b1b5bf9b37d4",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {
+              "s4096-causal-strided": 1
+            },
+            "first_bad": null
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "acf415485f5a5bc1336a15ecb4299adbb1c321a86e59bf19d2236751c0caae7e",
+            "passed": true,
+            "seconds": 42.95,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 8
+            },
+            "suite": "97a2a2face18daaf01fd50168c79b58fae94989979a05d814225b1b5bf9b37d4",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          },
+          {
+            "n": 3,
+            "purpose": "final",
+            "status": "completed",
+            "source": "acf415485f5a5bc1336a15ecb4299adbb1c321a86e59bf19d2236751c0caae7e",
+            "passed": true,
+            "seconds": 32.26,
+            "verification_round": 3,
+            "levels": {
+              "L1": true,
+              "L2": true
+            },
+            "device": true,
+            "kind": "silent",
+            "cache": false,
+            "cases": {
+              "passed": 8
+            },
+            "suite": "97a2a2face18daaf01fd50168c79b58fae94989979a05d814225b1b5bf9b37d4",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "repair": 1,
+          "generate": 1
+        },
+        "contract": "e200b6647c63bfc64a6f9b624d9ac7d23890da5c93027dcd2c801035c508690a",
+        "operator": "attention",
+        "shape": [
+          1,
+          16,
+          4096,
+          128
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 0.0003,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 8,
+        "selection": {
+          "actual_source": "acf415485f5a5bc1336a15ecb4299adbb1c321a86e59bf19d2236751c0caae7e",
+          "created_at": 1797335779.5172448,
+          "override": false,
+          "override_reason": null,
+          "policy": "no_ledger_recommendation",
+          "reason": "no_recommendation",
+          "recommended_round": null,
+          "recommended_source": null,
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "acf415485f5a5bc1336a15ecb4299adbb1c321a86e59bf19d2236751c0caae7e"
+        },
+        "bound": 7,
+        "missing_verify": false,
+        "missing_final": false,
+        "missed_eligible_final": false,
+        "repairs": 1,
+        "infra": false,
+        "seed_reproduced": false,
+        "first": false
+      }
+    }
+  }
+}

@@ -1,0 +1,1507 @@
+{
+  "phase": 5,
+  "provider": "scnet",
+  "model": "DeepSeek-V4.1-Flash-1017-Event",
+  "effort": "low",
+  "tasks": {
+    "matmul": {
+      "standard": {
+        "inputTokens": 132616,
+        "cacheReadTokens": 408064,
+        "cacheWriteTokens": 0,
+        "outputTokens": 7337,
+        "totalTokens": 548017,
+        "calls": 15,
+        "invalid": 1,
+        "tool_calls": 13,
+        "missing_usage": 0,
+        "sessions": [
+          {
+            "budget": {
+              "max_model_calls": 48,
+              "max_output_tokens_per_call": 16000,
+              "max_verifications": 12,
+              "total_output_token_reservations": 768000,
+              "wall_clock_s": 5400
+            },
+            "elapsed_s": 154.11,
+            "exit_code": 0,
+            "gpu": "GPU-82f3be28-9c30-8d69-47a5-9cafb70131c1",
+            "mode": "standard",
+            "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+            "prompt": "1bb2af1c527eb8cfa3558406209a8f1eb7536a6ae49690d9e3a76e7fc569af85",
+            "inputTokens": 35059,
+            "cacheReadTokens": 195072,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3493,
+            "totalTokens": 233624,
+            "calls": 7,
+            "tools": 43,
+            "steps": [
+              {
+                "tools": [
+                  "resume"
+                ],
+                "inputTokens": 988,
+                "cacheReadTokens": 14336,
+                "cacheWriteTokens": 0,
+                "outputTokens": 134,
+                "totalTokens": 15458
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 7445,
+                "cacheReadTokens": 14720,
+                "cacheWriteTokens": 0,
+                "outputTokens": 401,
+                "totalTokens": 22566
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 5133,
+                "cacheReadTokens": 22528,
+                "cacheWriteTokens": 0,
+                "outputTokens": 319,
+                "totalTokens": 27980
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 5460,
+                "cacheReadTokens": 27648,
+                "cacheWriteTokens": 0,
+                "outputTokens": 299,
+                "totalTokens": 33407
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 5255,
+                "cacheReadTokens": 33280,
+                "cacheWriteTokens": 0,
+                "outputTokens": 298,
+                "totalTokens": 38833
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 5422,
+                "cacheReadTokens": 38528,
+                "cacheWriteTokens": 0,
+                "outputTokens": 306,
+                "totalTokens": 44256
+              },
+              {
+                "tools": [],
+                "inputTokens": 5356,
+                "cacheReadTokens": 44032,
+                "cacheWriteTokens": 0,
+                "outputTokens": 1736,
+                "totalTokens": 51124
+              }
+            ],
+            "missing_usage": 0,
+            "at_dispatch_cap": false,
+            "errors": [],
+            "invalid": 0,
+            "tool_calls": 6,
+            "injected": null,
+            "enhanced": null,
+            "stop": "completed",
+            "context": {
+              "first": 15324,
+              "peak": 49388,
+              "last": 49388
+            },
+            "checkpoint": {
+              "reservations": 6,
+              "completed_explores": 6,
+              "best": 5,
+              "previous_pass": true,
+              "previous_ms": 1.054304,
+              "verifications_left": 6,
+              "model_calls_left": 42
+            }
+          },
+          {
+            "budget": {
+              "max_model_calls": 48,
+              "max_output_tokens_per_call": 16000,
+              "max_verifications": 12,
+              "total_output_token_reservations": 768000,
+              "wall_clock_s": 5400
+            },
+            "elapsed_s": 156.25,
+            "exit_code": 0,
+            "gpu": "GPU-82f3be28-9c30-8d69-47a5-9cafb70131c1",
+            "mode": "standard",
+            "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+            "prompt": "b375478cc36f5d3afc2eb34534c21a84782aa1efc22d0d16ca4ba26d58ef9685",
+            "inputTokens": 97557,
+            "cacheReadTokens": 212992,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3844,
+            "totalTokens": 314393,
+            "calls": 8,
+            "tools": 43,
+            "steps": [
+              {
+                "tools": [
+                  "resume"
+                ],
+                "inputTokens": 526,
+                "cacheReadTokens": 14848,
+                "cacheWriteTokens": 0,
+                "outputTokens": 90,
+                "totalTokens": 15464
+              },
+              {
+                "tools": [
+                  "bash"
+                ],
+                "inputTokens": 14737,
+                "cacheReadTokens": 15360,
+                "cacheWriteTokens": 0,
+                "outputTokens": 496,
+                "totalTokens": 30593
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 15871,
+                "cacheReadTokens": 14592,
+                "cacheWriteTokens": 0,
+                "outputTokens": 305,
+                "totalTokens": 30768
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 5800,
+                "cacheReadTokens": 30080,
+                "cacheWriteTokens": 0,
+                "outputTokens": 369,
+                "totalTokens": 36249
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 5486,
+                "cacheReadTokens": 35840,
+                "cacheWriteTokens": 0,
+                "outputTokens": 357,
+                "totalTokens": 41683
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 5565,
+                "cacheReadTokens": 41216,
+                "cacheWriteTokens": 0,
+                "outputTokens": 354,
+                "totalTokens": 47135
+              },
+              {
+                "tools": [
+                  "verify/final"
+                ],
+                "inputTokens": 37942,
+                "cacheReadTokens": 14336,
+                "cacheWriteTokens": 0,
+                "outputTokens": 550,
+                "totalTokens": 52828
+              },
+              {
+                "tools": [],
+                "inputTokens": 11630,
+                "cacheReadTokens": 46720,
+                "cacheWriteTokens": 0,
+                "outputTokens": 1323,
+                "totalTokens": 59673
+              }
+            ],
+            "missing_usage": 0,
+            "at_dispatch_cap": false,
+            "errors": [
+              [
+                "bash",
+                "guard"
+              ]
+            ],
+            "invalid": 1,
+            "tool_calls": 7,
+            "injected": null,
+            "enhanced": null,
+            "stop": "completed",
+            "context": {
+              "first": 15374,
+              "peak": 58350,
+              "last": 58350
+            },
+            "checkpoint": {
+              "reservations": 11,
+              "completed_explores": 10,
+              "best": 10,
+              "previous_pass": true,
+              "previous_ms": 0.988128,
+              "verifications_left": 1,
+              "model_calls_left": 35
+            }
+          }
+        ],
+        "bound": 13,
+        "gpu": "GPU-82f3be28-9c30-8d69-47a5-9cafb70131c1",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "passed": true,
+            "seconds": 19.21,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.038912,
+              "speedup_vs_baseline": 1.0033,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 48.947069
+            }
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "8b80de9630a0fe4d566897416129e6ea54f779ad8048dd3ef0a8857598cbe1ff",
+            "passed": true,
+            "seconds": 23.49,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.039136,
+              "speedup_vs_baseline": 1.006,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 48.925073
+            },
+            "delta_vs_incumbent_pct": -0.0216
+          },
+          {
+            "n": 3,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "cefddd3694c8a71bbf271fcfe29d165d13a4ff2545459b8331562d375680bada",
+            "passed": true,
+            "seconds": 22.98,
+            "verification_round": 3,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.009728,
+              "speedup_vs_baseline": 1.0354,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.539278
+            },
+            "delta_vs_incumbent_pct": 2.8091
+          },
+          {
+            "n": 4,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "0a01d10c4bf4198ec1e2267cd7cf8dfe5672a6f9289a13430165fa3ae0302522",
+            "passed": true,
+            "seconds": 21.27,
+            "verification_round": 4,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.002944,
+              "speedup_vs_baseline": 1.0399,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.236598
+            },
+            "delta_vs_incumbent_pct": 0.6719
+          },
+          {
+            "n": 5,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "572095eb461869729e0c813dd13c0d78ff0154e97b53a1341981ef2d525437d5",
+            "passed": true,
+            "seconds": 17.25,
+            "verification_round": 5,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.993632,
+              "speedup_vs_baseline": 1.0522,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.768208
+            },
+            "delta_vs_incumbent_pct": 0.9285
+          },
+          {
+            "n": 6,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "3c5ecfa32848d1ec0433865359f4dd30021e137bcb4391c5492f9341a4d9fc1a",
+            "passed": true,
+            "seconds": 22.3,
+            "verification_round": 6,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.054304,
+              "speedup_vs_baseline": 0.9918,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 49.627018
+            },
+            "delta_vs_incumbent_pct": -6.1061
+          },
+          {
+            "n": 7,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "f806775fed55c75d9bd19ee79adcc9b6b601c80c7e3d45702f669fadfcab9a05",
+            "passed": true,
+            "seconds": 22.28,
+            "verification_round": 7,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.036608,
+              "speedup_vs_baseline": 1.0058,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 48.833329
+            },
+            "delta_vs_incumbent_pct": -4.3251
+          },
+          {
+            "n": 8,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "743843f5a19e304354a240f4e2defb059aaa960814953232f2d722032e2f463f",
+            "passed": true,
+            "seconds": 18.25,
+            "verification_round": 8,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.01568,
+              "speedup_vs_baseline": 1.0268,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.819586
+            },
+            "delta_vs_incumbent_pct": -2.2189
+          },
+          {
+            "n": 9,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "687e9ecc4fb589e7148d6f0768d7b358a25821e3136f5b68d866affdd33d9609",
+            "passed": true,
+            "seconds": 22.99,
+            "verification_round": 9,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.043104,
+              "speedup_vs_baseline": 1.0022,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 49.35423
+            },
+            "delta_vs_incumbent_pct": -4.9789
+          },
+          {
+            "n": 10,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "00d43309261ee737b481817005c6f45b63928095dc6591a8d9c2d2d54d3399df",
+            "passed": true,
+            "seconds": 17.09,
+            "verification_round": 10,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.988016,
+              "speedup_vs_baseline": 1.0549,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.516256
+            },
+            "delta_vs_incumbent_pct": 0.5652
+          },
+          {
+            "n": 11,
+            "purpose": "final",
+            "status": "completed",
+            "source": "00d43309261ee737b481817005c6f45b63928095dc6591a8d9c2d2d54d3399df",
+            "passed": true,
+            "seconds": 18.0,
+            "verification_round": 11,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.988128,
+              "speedup_vs_baseline": 1.0546,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.517072
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {},
+        "contract": "60a7fb79e1a4f85078dcee5d2a75d5a8e643ea366eb0e444aee5df206d772433",
+        "operator": "matmul",
+        "shape": [
+          4096,
+          4096,
+          4096
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 15,
+        "selection": {
+          "actual_source": "00d43309261ee737b481817005c6f45b63928095dc6591a8d9c2d2d54d3399df",
+          "created_at": 1797336802.817167,
+          "override": false,
+          "override_reason": null,
+          "policy": "ledger_recommended_default",
+          "reason": "submitted_matches_recommendation",
+          "recommended_role": "candidate",
+          "recommended_round": 10,
+          "recommended_source": "00d43309261ee737b481817005c6f45b63928095dc6591a8d9c2d2d54d3399df",
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "00d43309261ee737b481817005c6f45b63928095dc6591a8d9c2d2d54d3399df"
+        },
+        "profiles": [],
+        "experiments": [],
+        "unverified_plans": 0,
+        "ptx_duplicates": 0,
+        "selection_review": {
+          "gain": true,
+          "pending": false,
+          "delta_pct": 4.898971231442129,
+          "threshold_pct": 2.5,
+          "band_pct": 0.1,
+          "scope": "explore_recommendation_not_delivery",
+          "baseline_round": 1,
+          "best_round": 10,
+          "comparison": {
+            "comparable": true,
+            "reasons": [],
+            "formal_clean": true,
+            "formal_reasons": [],
+            "intruder_suspected": false,
+            "benchmark_contaminated": false
+          },
+          "reasons": []
+        },
+        "delivery": {
+          "gain": false,
+          "pending": false,
+          "delta_pct": null,
+          "threshold_pct": 2.5,
+          "band_pct": 0.1,
+          "scope": "delivered_source_independent_final",
+          "submitted_source": "00d43309261ee737b481817005c6f45b63928095dc6591a8d9c2d2d54d3399df",
+          "submitted_round": 11,
+          "baseline_round": 1,
+          "comparison": null,
+          "reasons": [
+            "below_min_speedup"
+          ]
+        },
+        "optimization": {
+          "duplicates": 0,
+          "failed": 0,
+          "repeated_failures": 0,
+          "regressions": 4,
+          "avoided": 4,
+          "eligible": 9,
+          "improved": 4,
+          "invalid": 0,
+          "measured": 9,
+          "attempts": 9,
+          "distinct": 9
+        },
+        "verify_wall_s": 225.11,
+        "profile_wall_s": 0,
+        "preflight_ms": [
+          1.038656,
+          1.03888,
+          1.038912,
+          1.039072,
+          1.03968
+        ],
+        "candidate_samples_ms": 531.0837,
+        "l3_pass": false,
+        "formal_gain": false,
+        "coverage_complete": false,
+        "finished": false,
+        "fixed_order": false,
+        "file_order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      "operator": {
+        "inputTokens": 297789,
+        "cacheReadTokens": 524800,
+        "cacheWriteTokens": 0,
+        "outputTokens": 7145,
+        "totalTokens": 829734,
+        "calls": 16,
+        "invalid": 0,
+        "tool_calls": 14,
+        "missing_usage": 0,
+        "sessions": [
+          {
+            "budget": {
+              "max_model_calls": 48,
+              "max_output_tokens_per_call": 16000,
+              "max_verifications": 12,
+              "total_output_token_reservations": 768000,
+              "wall_clock_s": 5400
+            },
+            "elapsed_s": 175.63,
+            "exit_code": 0,
+            "gpu": "GPU-82f3be28-9c30-8d69-47a5-9cafb70131c1",
+            "mode": "operator",
+            "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+            "prompt": "8499e6f7870496e50e2a590733171942665c57d658151d1069fc2bc551040c27",
+            "inputTokens": 270877,
+            "cacheReadTokens": 447872,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3686,
+            "totalTokens": 722435,
+            "calls": 12,
+            "tools": 15,
+            "steps": [
+              {
+                "tools": [
+                  "resume"
+                ],
+                "inputTokens": 1707,
+                "cacheReadTokens": 8192,
+                "cacheWriteTokens": 0,
+                "outputTokens": 223,
+                "totalTokens": 10122
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 6823,
+                "cacheReadTokens": 9856,
+                "cacheWriteTokens": 0,
+                "outputTokens": 392,
+                "totalTokens": 17071
+              },
+              {
+                "tools": [
+                  "context/optimize"
+                ],
+                "inputTokens": 13911,
+                "cacheReadTokens": 8192,
+                "cacheWriteTokens": 0,
+                "outputTokens": 197,
+                "totalTokens": 22300
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 19654,
+                "cacheReadTokens": 16640,
+                "cacheWriteTokens": 0,
+                "outputTokens": 349,
+                "totalTokens": 36643
+              },
+              {
+                "tools": [
+                  "context/optimize"
+                ],
+                "inputTokens": 5539,
+                "cacheReadTokens": 36224,
+                "cacheWriteTokens": 0,
+                "outputTokens": 178,
+                "totalTokens": 41941
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 46982,
+                "cacheReadTokens": 9216,
+                "cacheWriteTokens": 0,
+                "outputTokens": 354,
+                "totalTokens": 56552
+              },
+              {
+                "tools": [
+                  "context/optimize"
+                ],
+                "inputTokens": 19951,
+                "cacheReadTokens": 41728,
+                "cacheWriteTokens": 0,
+                "outputTokens": 125,
+                "totalTokens": 61804
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 54322,
+                "cacheReadTokens": 22016,
+                "cacheWriteTokens": 0,
+                "outputTokens": 463,
+                "totalTokens": 76801
+              },
+              {
+                "tools": [
+                  "context/optimize"
+                ],
+                "inputTokens": 25743,
+                "cacheReadTokens": 56064,
+                "cacheWriteTokens": 0,
+                "outputTokens": 116,
+                "totalTokens": 81923
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 14988,
+                "cacheReadTokens": 81664,
+                "cacheWriteTokens": 0,
+                "outputTokens": 355,
+                "totalTokens": 97007
+              },
+              {
+                "tools": [
+                  "context/optimize"
+                ],
+                "inputTokens": 5618,
+                "cacheReadTokens": 96512,
+                "cacheWriteTokens": 0,
+                "outputTokens": 184,
+                "totalTokens": 102314
+              },
+              {
+                "tools": [],
+                "inputTokens": 55639,
+                "cacheReadTokens": 61568,
+                "cacheWriteTokens": 0,
+                "outputTokens": 750,
+                "totalTokens": 117957
+              }
+            ],
+            "missing_usage": 0,
+            "at_dispatch_cap": false,
+            "errors": [],
+            "invalid": 0,
+            "tool_calls": 11,
+            "injected": null,
+            "enhanced": null,
+            "stop": "completed",
+            "context": {
+              "first": 9899,
+              "peak": 117207,
+              "last": 117207
+            },
+            "checkpoint": {
+              "reservations": 6,
+              "completed_explores": 6,
+              "best": 5,
+              "previous_pass": true,
+              "previous_ms": 1.053664,
+              "verifications_left": 6,
+              "model_calls_left": 37
+            }
+          },
+          {
+            "budget": {
+              "max_model_calls": 48,
+              "max_output_tokens_per_call": 16000,
+              "max_verifications": 12,
+              "total_output_token_reservations": 768000,
+              "wall_clock_s": 5400
+            },
+            "elapsed_s": 78.11,
+            "exit_code": 0,
+            "gpu": "GPU-82f3be28-9c30-8d69-47a5-9cafb70131c1",
+            "mode": "operator",
+            "preset": "50e3dbf284fd0d66f732e3e9da896d7a7b6e7911b6d6f9d88db14f5419fbb767",
+            "prompt": "170afbba5db77293c593272b1a2decfa958de8ae68757e8b2f68d5cae8a9caad",
+            "inputTokens": 26912,
+            "cacheReadTokens": 76928,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3459,
+            "totalTokens": 107299,
+            "calls": 4,
+            "tools": 15,
+            "steps": [
+              {
+                "tools": [
+                  "resume"
+                ],
+                "inputTokens": 599,
+                "cacheReadTokens": 9344,
+                "cacheWriteTokens": 0,
+                "outputTokens": 100,
+                "totalTokens": 10043
+              },
+              {
+                "tools": [
+                  "verify/explore"
+                ],
+                "inputTokens": 14961,
+                "cacheReadTokens": 9728,
+                "cacheWriteTokens": 0,
+                "outputTokens": 1482,
+                "totalTokens": 26171
+              },
+              {
+                "tools": [
+                  "verify/final"
+                ],
+                "inputTokens": 5213,
+                "cacheReadTokens": 26112,
+                "cacheWriteTokens": 0,
+                "outputTokens": 808,
+                "totalTokens": 32133
+              },
+              {
+                "tools": [],
+                "inputTokens": 6139,
+                "cacheReadTokens": 31744,
+                "cacheWriteTokens": 0,
+                "outputTokens": 1069,
+                "totalTokens": 38952
+              }
+            ],
+            "missing_usage": 0,
+            "at_dispatch_cap": false,
+            "errors": [],
+            "invalid": 0,
+            "tool_calls": 3,
+            "injected": null,
+            "enhanced": null,
+            "stop": "completed",
+            "context": {
+              "first": 9943,
+              "peak": 37883,
+              "last": 37883
+            },
+            "checkpoint": {
+              "reservations": 8,
+              "completed_explores": 7,
+              "best": 5,
+              "previous_pass": true,
+              "previous_ms": 0.991936,
+              "verifications_left": 4,
+              "model_calls_left": 34
+            }
+          }
+        ],
+        "bound": 14,
+        "gpu": "GPU-82f3be28-9c30-8d69-47a5-9cafb70131c1",
+        "rounds": [
+          {
+            "n": 1,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "passed": true,
+            "seconds": 15.66,
+            "verification_round": 1,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.038592,
+              "speedup_vs_baseline": 1.0035,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 48.937011
+            }
+          },
+          {
+            "n": 2,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "8b80de9630a0fe4d566897416129e6ea54f779ad8048dd3ef0a8857598cbe1ff",
+            "passed": true,
+            "seconds": 14.75,
+            "verification_round": 2,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.037696,
+              "speedup_vs_baseline": 1.0047,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 48.878778
+            },
+            "delta_vs_incumbent_pct": 0.0863
+          },
+          {
+            "n": 3,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "cefddd3694c8a71bbf271fcfe29d165d13a4ff2545459b8331562d375680bada",
+            "passed": true,
+            "seconds": 22.71,
+            "verification_round": 3,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.01024,
+              "speedup_vs_baseline": 1.0348,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.569687
+            },
+            "delta_vs_incumbent_pct": 2.7298
+          },
+          {
+            "n": 4,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "0a01d10c4bf4198ec1e2267cd7cf8dfe5672a6f9289a13430165fa3ae0302522",
+            "passed": true,
+            "seconds": 15.22,
+            "verification_round": 4,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.003264,
+              "speedup_vs_baseline": 1.0395,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 48.250704
+            },
+            "delta_vs_incumbent_pct": 0.6905
+          },
+          {
+            "n": 5,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "572095eb461869729e0c813dd13c0d78ff0154e97b53a1341981ef2d525437d5",
+            "passed": true,
+            "seconds": 14.21,
+            "verification_round": 5,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.99376,
+              "speedup_vs_baseline": 1.0524,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.811024
+            },
+            "delta_vs_incumbent_pct": 0.9473
+          },
+          {
+            "n": 6,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "3c5ecfa32848d1ec0433865359f4dd30021e137bcb4391c5492f9341a4d9fc1a",
+            "passed": true,
+            "seconds": 14.03,
+            "verification_round": 6,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.053664,
+              "speedup_vs_baseline": 0.991,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 49.58876
+            },
+            "delta_vs_incumbent_pct": -6.028
+          },
+          {
+            "n": 7,
+            "purpose": "explore",
+            "status": "completed",
+            "source": "f806775fed55c75d9bd19ee79adcc9b6b601c80c7e3d45702f669fadfcab9a05",
+            "passed": true,
+            "seconds": 19.3,
+            "verification_round": 7,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 1.03648,
+              "speedup_vs_baseline": 1.0058,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.4,
+              "candidate_samples_ms": 48.806304
+            },
+            "delta_vs_incumbent_pct": -4.2988
+          },
+          {
+            "n": 8,
+            "purpose": "final",
+            "status": "completed",
+            "source": "572095eb461869729e0c813dd13c0d78ff0154e97b53a1341981ef2d525437d5",
+            "passed": true,
+            "seconds": 14.77,
+            "verification_round": 8,
+            "levels": {
+              "L1": true,
+              "L2": true,
+              "L3": false
+            },
+            "device": true,
+            "kind": "performance",
+            "cache": false,
+            "cases": {
+              "passed": 15
+            },
+            "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+            "reference": null,
+            "bad_elements": 0,
+            "failed": {},
+            "first_bad": null,
+            "timing": {
+              "median_time_ms": 0.991936,
+              "speedup_vs_baseline": 1.0518,
+              "measurement_validity": "valid",
+              "measurement_can_persist": true,
+              "measurement_validity_reasons": [],
+              "benchmark_contaminated": false,
+              "gpu_shared_with_others": true,
+              "l3_passed": false,
+              "bandwidth_utilization_pct": 2.5,
+              "candidate_samples_ms": 47.724528
+            }
+          }
+        ],
+        "final": true,
+        "state": "final_complete",
+        "contexts": {
+          "optimize": 5
+        },
+        "contract": "60a7fb79e1a4f85078dcee5d2a75d5a8e643ea366eb0e444aee5df206d772433",
+        "operator": "matmul",
+        "shape": [
+          4096,
+          4096,
+          4096
+        ],
+        "precision": "fp16",
+        "tolerance": {
+          "atol": 1e-05,
+          "rho": 1.0,
+          "rtol": 0.01
+        },
+        "suite_size": 15,
+        "selection": {
+          "actual_source": "572095eb461869729e0c813dd13c0d78ff0154e97b53a1341981ef2d525437d5",
+          "created_at": 1797337109.3079271,
+          "override": false,
+          "override_reason": null,
+          "policy": "ledger_recommended_default",
+          "reason": "submitted_matches_recommendation",
+          "recommended_role": "candidate",
+          "recommended_round": 5,
+          "recommended_source": "572095eb461869729e0c813dd13c0d78ff0154e97b53a1341981ef2d525437d5",
+          "schema": "operator-final-selection-v1",
+          "submitted_source": "572095eb461869729e0c813dd13c0d78ff0154e97b53a1341981ef2d525437d5"
+        },
+        "profiles": [],
+        "experiments": [
+          {
+            "status": "planned",
+            "parent_verification_round": 2,
+            "child_verification_round": null,
+            "metric_prediction": null,
+            "change_description": null,
+            "l3_comparison": null
+          },
+          {
+            "status": "planned",
+            "parent_verification_round": 3,
+            "child_verification_round": null,
+            "metric_prediction": null,
+            "change_description": null,
+            "l3_comparison": null
+          },
+          {
+            "status": "planned",
+            "parent_verification_round": 4,
+            "child_verification_round": null,
+            "metric_prediction": null,
+            "change_description": null,
+            "l3_comparison": null
+          },
+          {
+            "status": "planned",
+            "parent_verification_round": 5,
+            "child_verification_round": null,
+            "metric_prediction": null,
+            "change_description": null,
+            "l3_comparison": null
+          },
+          {
+            "status": "planned",
+            "parent_verification_round": 6,
+            "child_verification_round": null,
+            "metric_prediction": null,
+            "change_description": null,
+            "l3_comparison": null
+          }
+        ],
+        "unverified_plans": 5,
+        "ptx_duplicates": 0,
+        "selection_review": {
+          "gain": true,
+          "pending": false,
+          "delta_pct": 4.316613261030317,
+          "threshold_pct": 2.5,
+          "band_pct": 0.1,
+          "scope": "explore_recommendation_not_delivery",
+          "baseline_round": 1,
+          "best_round": 5,
+          "comparison": {
+            "comparable": true,
+            "reasons": [],
+            "formal_clean": true,
+            "formal_reasons": [],
+            "intruder_suspected": false,
+            "benchmark_contaminated": false
+          },
+          "reasons": []
+        },
+        "delivery": {
+          "gain": false,
+          "pending": false,
+          "delta_pct": null,
+          "threshold_pct": 2.5,
+          "band_pct": 0.1,
+          "scope": "delivered_source_independent_final",
+          "submitted_source": "572095eb461869729e0c813dd13c0d78ff0154e97b53a1341981ef2d525437d5",
+          "submitted_round": 8,
+          "baseline_round": 1,
+          "comparison": null,
+          "reasons": [
+            "below_min_speedup"
+          ]
+        },
+        "optimization": {
+          "duplicates": 0,
+          "failed": 0,
+          "repeated_failures": 0,
+          "regressions": 2,
+          "avoided": 2,
+          "eligible": 6,
+          "improved": 3,
+          "invalid": 0,
+          "measured": 6,
+          "attempts": 6,
+          "distinct": 6
+        },
+        "verify_wall_s": 130.65,
+        "profile_wall_s": 0,
+        "preflight_ms": [
+          1.039904,
+          1.039008,
+          1.03856,
+          1.039136,
+          1.038944
+        ],
+        "candidate_samples_ms": 387.5668,
+        "l3_pass": false,
+        "formal_gain": false,
+        "coverage_complete": false,
+        "finished": false,
+        "fixed_order": false,
+        "file_order": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          7
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "1-compact": {
+    "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "cedac5525029fad52098ed194ca8193840c538ee381e804829712d65cbe21c5c",
+      "passed": true,
+      "seconds": 29.77,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "1-operator": {
+    "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "9eb04909b5f122fd8aaced021a7c3d2a1fb7e34a083aa5c9921bc84529fa1875",
+      "passed": true,
+      "seconds": 30.58,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "1-standard": {
+    "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "beb99a0146c2b10ec13b90a4b23a9795c266b92675e746224cf2a2c17f552f02",
+      "passed": true,
+      "seconds": 30.11,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "2-compact": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "88584780bc3329b5cd6bdf1bb696dd5fbbf97bb33e7f850b0f07e02cab7373e5",
+      "passed": true,
+      "seconds": 32.69,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda",
+    "prior_no_device": {
+      "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+      "delivered": true,
+      "check": {
+        "n": 1,
+        "purpose": "explore",
+        "status": "completed",
+        "source": "88584780bc3329b5cd6bdf1bb696dd5fbbf97bb33e7f850b0f07e02cab7373e5",
+        "passed": false,
+        "seconds": 1.61,
+        "verification_round": 1,
+        "levels": {
+          "L2": false
+        },
+        "device": false,
+        "kind": "no_device",
+        "cache": false,
+        "cases": {},
+        "suite": null,
+        "reference": null,
+        "bad_elements": null,
+        "failed": {},
+        "first_bad": null
+      },
+      "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+    }
+  },
+  "2-operator": {
+    "gpu": "GPU-0f61d0d6-767e-44a6-0cd0-a43892bf17e2",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "dd315497a370df683200d374626596085403b59890465b076dfba18c26ab0fc2",
+      "passed": true,
+      "seconds": 30.92,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "2-standard": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "7d9942319bc4c0fac5b2786211d0445d1bfa3c890991eaeaaa8b97eef44a1b23",
+      "passed": true,
+      "seconds": 30.89,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  }
+}

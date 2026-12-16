@@ -1,0 +1,33 @@
+{
+  "fused/1-3/3": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "contract": "d722ef70001f0cd8ead7c25e48bd5f12786c389de96b3d6eb3ecf14039d281a6",
+    "arm": "high-operator",
+    "original_purpose": "final",
+    "original_final": false,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "6532b7d5b1c470060cdc278b128d630f69a29ccd647984d7abb49c45de3e70fd",
+      "passed": true,
+      "seconds": 39.06,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 32
+      },
+      "suite": "652f65b16440864795cf60bd75bd3e93146dd26dfce3b0e6b6d2ccf195cf4aa7",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    }
+  }
+}

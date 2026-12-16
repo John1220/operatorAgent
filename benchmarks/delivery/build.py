@@ -30,7 +30,7 @@ FILES=('README.md','LICENSE','NOTICE','THIRD_PARTY_NOTICES.md','MANIFEST.in',
        'docs/examples/v072-relu-user-review.md',
        'docs/examples/v072-repair-user-review.md','docs/examples/v072-repair-user-review.json',
        'docs/examples/v072-natural-user-review.md','docs/examples/v072-natural-user-review.json',
-       'docs/status/v072-host-context-acceptance-20261105.md')
+       'docs/status/v072-host-context-acceptance-20261105.md','docs/v018/README.md')
 DIRECTORIES=('operator_agent','remote_scripts','integrations/dsh-operator','benchmarks/delivery',
              'docs/examples/v072-test-prompts')
 
@@ -87,6 +87,7 @@ def build(output,python,source=ROOT):
     with tarfile.open(tgz) as archive:
         npm_names=archive.getnames()
         required=['package/'+n for n in ('index.mjs','host-model-budget.mjs','host-model-ledger.mjs','host-session-lifecycle.mjs',
+            'operator-preset.mjs','examples/v018/headless.patch.json',
             'cordis.patch.yml','package.json','LICENSE','NOTICE',
             'examples/v07/offline_smoke.py','examples/v07/profile-absolute-paths.patch.yml')]
         if any(n not in npm_names for n in required):raise ValueError('plugin missing delivery files')

@@ -1,0 +1,228 @@
+{
+  "1-compact": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "7a2a3c43228e3a2b2b85701d231620d001d70bbc099b0d6dca67daf51e19facf",
+      "passed": true,
+      "seconds": 33.62,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "1-operator": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "65002a0f3e80731aaa3e92af9e47fbb5ee8736ff756c1f73322c0fa3d1a42b14",
+      "passed": true,
+      "seconds": 31.15,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "1-standard": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "8053a51acbc95da5f013bb3a8b7ee1acefc05a6eb2e67722cbe652478411bd3d",
+      "passed": true,
+      "seconds": 33.41,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "2-compact": {
+    "gpu": "GPU-0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+    "delivered": false,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "ed7d35d8e6efc0f78a2dfc23b9cfe4223cb16d0dc7999eafee4bf57df13de693",
+      "passed": true,
+      "seconds": 32.34,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "2-operator": {
+    "gpu": "GPU-0c16a8be-9d4a-61fc-e703-0c659f2544d4",
+    "delivered": false,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "e9f54d0307babe80cf9cf46a72076569088004277cfc9570683c1514816d31d2",
+      "passed": true,
+      "seconds": 35.5,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "2-standard": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": false,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "184e28466c603740cee6faf8728f343cb719943624be339bbd8ed426ac42cbf2",
+      "passed": true,
+      "seconds": 32.37,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda",
+    "prior_no_device": {
+      "gpu": "GPU-634bbc76-9ab6-220a-48a8-27247d7acbe2",
+      "delivered": false,
+      "check": {
+        "n": 1,
+        "purpose": "explore",
+        "status": "completed",
+        "source": "184e28466c603740cee6faf8728f343cb719943624be339bbd8ed426ac42cbf2",
+        "passed": false,
+        "seconds": 2.23,
+        "verification_round": 1,
+        "levels": {
+          "L2": false
+        },
+        "device": false,
+        "kind": "no_device",
+        "cache": false,
+        "cases": {},
+        "suite": null,
+        "reference": null,
+        "bad_elements": null,
+        "failed": {},
+        "first_bad": null
+      },
+      "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda",
+      "prior_no_device": {
+        "gpu": "GPU-634bbc76-9ab6-220a-48a8-27247d7acbe2",
+        "delivered": false,
+        "check": {
+          "n": 1,
+          "purpose": "explore",
+          "status": "completed",
+          "source": "184e28466c603740cee6faf8728f343cb719943624be339bbd8ed426ac42cbf2",
+          "passed": false,
+          "seconds": 2.91,
+          "verification_round": 1,
+          "levels": {
+            "L2": false
+          },
+          "device": false,
+          "kind": "no_device",
+          "cache": false,
+          "cases": {},
+          "suite": null,
+          "reference": null,
+          "bad_elements": null,
+          "failed": {},
+          "first_bad": null
+        },
+        "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+      }
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "by_task": {
+    "log_softmax": {
+      "n": 4,
+      "final_pp": 0.0,
+      "first_pp": 0.0,
+      "tokens_saved_pct": 19.136596614487033,
+      "calls_saved_pct": 7.4074074074074066,
+      "elapsed_saved_pct": 4.160153134471201,
+      "paired_successes": 4,
+      "cheaper_when_both_pass": 3,
+      "first_gained": 0,
+      "first_lost": 0,
+      "lower_total_tokens": 3,
+      "calls_avoided": 2,
+      "repairs_avoided": 0,
+      "manual_reads_avoided": 3,
+      "after_seed_saved_pct": 25.238035452521856,
+      "total_saved_pct": 19.136596614487033
+    },
+    "matmul": {
+      "n": 4,
+      "final_pp": 0.0,
+      "first_pp": 0.0,
+      "tokens_saved_pct": 11.732590273584997,
+      "calls_saved_pct": 7.9999999999999964,
+      "elapsed_saved_pct": 6.577516155864105,
+      "paired_successes": 4,
+      "cheaper_when_both_pass": 4,
+      "first_gained": 0,
+      "first_lost": 0,
+      "lower_total_tokens": 4,
+      "calls_avoided": 2,
+      "repairs_avoided": 0,
+      "manual_reads_avoided": 1,
+      "after_seed_saved_pct": 13.69645816671885,
+      "total_saved_pct": 11.732590273584997
+    },
+    "layernorm": {
+      "n": 4,
+      "final_pp": 0.0,
+      "first_pp": 0.0,
+      "tokens_saved_pct": 10.808606259045172,
+      "calls_saved_pct": 4.0000000000000036,
+      "elapsed_saved_pct": 4.053323988494162,
+      "paired_successes": 4,
+      "cheaper_when_both_pass": 3,
+      "first_gained": 0,
+      "first_lost": 0,
+      "lower_total_tokens": 3,
+      "calls_avoided": 1,
+      "repairs_avoided": 0,
+      "manual_reads_avoided": 1,
+      "after_seed_saved_pct": 14.958642367310093,
+      "total_saved_pct": 10.808606259045172
+    }
+  },
+  "overall": {
+    "n": 12,
+    "final_pp": 0.0,
+    "first_pp": 0.0,
+    "tokens_saved_pct": 14.09264728842652,
+    "calls_saved_pct": 6.493506493506496,
+    "elapsed_saved_pct": 4.680753680677407,
+    "paired_successes": 12,
+    "cheaper_when_both_pass": 10,
+    "first_gained": 0,
+    "first_lost": 0,
+    "lower_total_tokens": 10,
+    "calls_avoided": 5,
+    "repairs_avoided": 0,
+    "manual_reads_avoided": 5,
+    "after_seed_saved_pct": 18.36778675633919,
+    "total_saved_pct": 14.09264728842653
+  },
+  "sensitivity": {
+    "excluded": [],
+    "paired": {
+      "n": 12,
+      "final_pp": 0.0,
+      "first_pp": 0.0,
+      "tokens_saved_pct": 14.09264728842652,
+      "calls_saved_pct": 6.493506493506496,
+      "elapsed_saved_pct": 4.680753680677407,
+      "paired_successes": 12,
+      "cheaper_when_both_pass": 10,
+      "first_gained": 0,
+      "first_lost": 0,
+      "lower_total_tokens": 10,
+      "calls_avoided": 5,
+      "repairs_avoided": 0,
+      "manual_reads_avoided": 5,
+      "after_seed_saved_pct": 18.36778675633919,
+      "total_saved_pct": 14.09264728842653
+    }
+  },
+  "paired_success_by_auto_request_count": {
+    "same": {
+      "n": 8,
+      "manual": 1299890,
+      "auto": 1264953
+    },
+    "fewer": {
+      "n": 4,
+      "manual": 871377,
+      "auto": 600325
+    }
+  },
+  "receipts": {
+    "log_softmax": {
+      "controls": {
+        "rounds": 4,
+        "device": 4,
+        "required": 0,
+        "verified": 0,
+        "primary": 0,
+        "cases": 0
+      },
+      "sessions": {
+        "rounds": 24,
+        "device": 24,
+        "required": 0,
+        "verified": 0,
+        "primary": 0,
+        "cases": 0
+      }
+    },
+    "matmul": {
+      "controls": {
+        "rounds": 4,
+        "device": 4,
+        "required": 0,
+        "verified": 0,
+        "primary": 0,
+        "cases": 0
+      },
+      "sessions": {
+        "rounds": 24,
+        "device": 24,
+        "required": 0,
+        "verified": 0,
+        "primary": 0,
+        "cases": 0
+      }
+    },
+    "layernorm": {
+      "controls": {
+        "rounds": 4,
+        "device": 4,
+        "required": 4,
+        "verified": 4,
+        "primary": 4,
+        "cases": 128
+      },
+      "sessions": {
+        "rounds": 24,
+        "device": 24,
+        "required": 24,
+        "verified": 24,
+        "primary": 24,
+        "cases": 768
+      }
+    }
+  },
+  "by_manual_read_before_first_fix": {
+    "read": {
+      "n": 5,
+      "manual": 1081970,
+      "auto": 782187
+    },
+    "skipped": {
+      "n": 7,
+      "manual": 1089297,
+      "auto": 1083091
+    }
+  }
+}

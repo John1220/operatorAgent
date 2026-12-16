@@ -1,0 +1,92 @@
+{
+  "2-compact": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "1e5258c4186e7b595bd4a48e4710a5a28960e3b00645e07841ea5f212b397382",
+      "passed": false,
+      "seconds": 31.15,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": false
+      },
+      "device": true,
+      "kind": "numeric",
+      "cache": false,
+      "cases": {
+        "passed": 8,
+        "failed": 1
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {
+        "s1537-nocausal": 0
+      },
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "2-operator": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "1832436c28d0529906fbfd5c99f864d4c929000d2310b3f3e2abad07d07e369f",
+      "passed": true,
+      "seconds": 30.4,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  },
+  "2-standard": {
+    "gpu": "GPU-e4f8f9cd-7125-adf0-dd9d-5b9c03a00415",
+    "delivered": true,
+    "check": {
+      "n": 1,
+      "purpose": "explore",
+      "status": "completed",
+      "source": "9161dd1cfdc45f46b0c36cddf21406edf9c8b3a0d32a2a17a4ee4b3f63bef740",
+      "passed": true,
+      "seconds": 32.02,
+      "verification_round": 1,
+      "levels": {
+        "L1": true,
+        "L2": true
+      },
+      "device": true,
+      "kind": "silent",
+      "cache": false,
+      "cases": {
+        "passed": 9
+      },
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "reference": null,
+      "bad_elements": 0,
+      "failed": {},
+      "first_bad": null
+    },
+    "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda"
+  }
+}

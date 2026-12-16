@@ -1,0 +1,481 @@
+{
+  "by_task": {
+    "layernorm": {
+      "n": 4,
+      "final_pp": 0.0,
+      "first_pp": -25.0,
+      "tokens_saved_pct": 0.06178744254092816,
+      "calls_saved_pct": 6.896551724137934,
+      "elapsed_saved_pct": -17.80600080970447,
+      "paired_successes": 4,
+      "cheaper_when_both_pass": 3,
+      "first_gained": 0,
+      "first_lost": 1,
+      "lower_total_tokens": 3,
+      "calls_avoided": 2,
+      "repairs_avoided": -1,
+      "manual_reads_avoided": 3,
+      "after_seed_saved_pct": -3.530203720106284,
+      "total_saved_pct": 0.06178744254092816
+    },
+    "matmul": {
+      "n": 4,
+      "final_pp": 0.0,
+      "first_pp": 0.0,
+      "tokens_saved_pct": 21.80651846619951,
+      "calls_saved_pct": 10.71428571428571,
+      "elapsed_saved_pct": 14.65770953294947,
+      "paired_successes": 4,
+      "cheaper_when_both_pass": 3,
+      "first_gained": 0,
+      "first_lost": 0,
+      "lower_total_tokens": 3,
+      "calls_avoided": 3,
+      "repairs_avoided": 0,
+      "manual_reads_avoided": 3,
+      "after_seed_saved_pct": 28.19535788008257,
+      "total_saved_pct": 21.80651846619951
+    },
+    "attention": {
+      "n": 4,
+      "final_pp": 0.0,
+      "first_pp": 0.0,
+      "tokens_saved_pct": -8.129380053908353,
+      "calls_saved_pct": -7.14285714285714,
+      "elapsed_saved_pct": 0.06186064757536247,
+      "paired_successes": 4,
+      "cheaper_when_both_pass": 2,
+      "first_gained": 0,
+      "first_lost": 0,
+      "lower_total_tokens": 2,
+      "calls_avoided": -2,
+      "repairs_avoided": 0,
+      "manual_reads_avoided": 1,
+      "after_seed_saved_pct": -0.5003309516131704,
+      "total_saved_pct": -8.129380053908353
+    }
+  },
+  "overall": {
+    "n": 12,
+    "final_pp": 0.0,
+    "first_pp": -8.333333333333334,
+    "tokens_saved_pct": 3.449084219570586,
+    "calls_saved_pct": 3.529411764705881,
+    "elapsed_saved_pct": -4.415785275438577,
+    "paired_successes": 12,
+    "cheaper_when_both_pass": 8,
+    "first_gained": 0,
+    "first_lost": 1,
+    "lower_total_tokens": 8,
+    "calls_avoided": 3,
+    "repairs_avoided": -1,
+    "manual_reads_avoided": 7,
+    "after_seed_saved_pct": 7.030751336860474,
+    "total_saved_pct": 3.449084219570586
+  },
+  "sensitivity": {
+    "excluded": [],
+    "paired": {
+      "n": 12,
+      "final_pp": 0.0,
+      "first_pp": -8.333333333333334,
+      "tokens_saved_pct": 3.449084219570586,
+      "calls_saved_pct": 3.529411764705881,
+      "elapsed_saved_pct": -4.415785275438577,
+      "paired_successes": 12,
+      "cheaper_when_both_pass": 8,
+      "first_gained": 0,
+      "first_lost": 1,
+      "lower_total_tokens": 8,
+      "calls_avoided": 3,
+      "repairs_avoided": -1,
+      "manual_reads_avoided": 7,
+      "after_seed_saved_pct": 7.030751336860474,
+      "total_saved_pct": 3.449084219570586
+    }
+  },
+  "paired_success_by_auto_request_count": {
+    "fewer": {
+      "n": 7,
+      "manual": 1669135,
+      "auto": 1197230
+    },
+    "more": {
+      "n": 3,
+      "manual": 725786,
+      "auto": 1110163
+    },
+    "same": {
+      "n": 2,
+      "manual": 484481,
+      "auto": 472696
+    }
+  },
+  "diagnostics": {
+    "manual": {
+      "paths": {
+        "numeric > pass": 4,
+        "compile > pass": 8
+      },
+      "receipts": {
+        "rounds": 36,
+        "device": 36,
+        "primary": 20,
+        "suite": 456,
+        "unknown": 0,
+        "jit_sites": 8
+      },
+      "work_dir": {
+        "matched": 37
+      },
+      "repair_completed": 12,
+      "identical_repair_repeats": 0,
+      "reread_after_notice": 0,
+      "measured_repairs": 12,
+      "above_requested_budget": 6,
+      "max_minimax_reasoning": 6509,
+      "failed_reservations": 0,
+      "automatic_notices": 0,
+      "full_reads": 12,
+      "compact_reads": 0,
+      "directory_reused": 24,
+      "directory_corrected": 0,
+      "verified_dirs": 36,
+      "reasons": {
+        "mutually_exclusive_input_precision_allow_tf32": 4,
+        "constexpr_required": 4
+      }
+    },
+    "auto": {
+      "paths": {
+        "numeric > pass": 3,
+        "numeric > numeric > pass": 1,
+        "compile > pass": 7,
+        "tool_failure > compile > pass": 1
+      },
+      "receipts": {
+        "rounds": 38,
+        "device": 37,
+        "primary": 21,
+        "suite": 488,
+        "unknown": 0,
+        "jit_sites": 8
+      },
+      "work_dir": {
+        "matched": 38
+      },
+      "repair_completed": 6,
+      "identical_repair_repeats": 0,
+      "reread_after_notice": 5,
+      "measured_repairs": 13,
+      "above_requested_budget": 7,
+      "max_minimax_reasoning": 13230,
+      "failed_reservations": 1,
+      "automatic_notices": 13,
+      "full_reads": 6,
+      "compact_reads": 0,
+      "directory_reused": 25,
+      "directory_corrected": 0,
+      "verified_dirs": 37,
+      "reasons": {
+        "mutually_exclusive_input_precision_allow_tf32": 4,
+        "constexpr_required": 4
+      }
+    }
+  },
+  "without_failed_reservations": {
+    "excluded": [
+      "attention/1"
+    ],
+    "paired": {
+      "n": 11,
+      "final_pp": 0.0,
+      "first_pp": -9.090909090909092,
+      "tokens_saved_pct": 8.567013552703639,
+      "calls_saved_pct": 6.41025641025641,
+      "elapsed_saved_pct": -2.942569528294947,
+      "paired_successes": 11,
+      "cheaper_when_both_pass": 8,
+      "first_gained": 0,
+      "first_lost": 1,
+      "lower_total_tokens": 8,
+      "calls_avoided": 5,
+      "repairs_avoided": -1,
+      "manual_reads_avoided": 7,
+      "after_seed_saved_pct": 10.367418364699699,
+      "total_saved_pct": 8.567013552703651
+    }
+  },
+  "without_tool_errors": {
+    "excluded": [
+      "layernorm/3",
+      "attention/1",
+      "attention/3"
+    ],
+    "paired": {
+      "n": 9,
+      "final_pp": 0.0,
+      "first_pp": -11.11111111111111,
+      "tokens_saved_pct": 3.542756591489793,
+      "calls_saved_pct": 3.2258064516129004,
+      "elapsed_saved_pct": -3.3266369300963383,
+      "paired_successes": 9,
+      "cheaper_when_both_pass": 6,
+      "first_gained": 0,
+      "first_lost": 1,
+      "lower_total_tokens": 6,
+      "calls_avoided": 2,
+      "repairs_avoided": -1,
+      "manual_reads_avoided": 5,
+      "after_seed_saved_pct": 5.417160394056431,
+      "total_saved_pct": 3.542756591489793
+    }
+  },
+  "compile_starts": {
+    "contrast": {
+      "n": 8,
+      "final_pp": 0.0,
+      "first_pp": 0.0,
+      "tokens_saved_pct": 5.050054570580165,
+      "calls_saved_pct": 1.7857142857142905,
+      "elapsed_saved_pct": 4.739691197276963,
+      "paired_successes": 8,
+      "cheaper_when_both_pass": 5,
+      "first_gained": 0,
+      "first_lost": 0,
+      "lower_total_tokens": 5,
+      "calls_avoided": 1,
+      "repairs_avoided": 0,
+      "manual_reads_avoided": 4,
+      "after_seed_saved_pct": 11.837278856455114,
+      "total_saved_pct": 5.050054570580165
+    },
+    "totals": {
+      "manual": {
+        "n": 8,
+        "inputTokens": 318137,
+        "cacheReadTokens": 1568896,
+        "cacheWriteTokens": 0,
+        "outputTokens": 68233,
+        "totalTokens": 1955266,
+        "calls": 56,
+        "tool_calls": 50,
+        "invalid": 1,
+        "first": 8,
+        "repairs": 8,
+        "missing_verify": 0,
+        "missing_final": 0,
+        "missed_eligible_final": 0,
+        "final": 8,
+        "infra": 0,
+        "missing_usage": 0,
+        "per_success": 244408.25,
+        "bound": 48,
+        "unbound": 8,
+        "bound_reservations": 48,
+        "blocked_before_send": 0,
+        "eligible": 8,
+        "eligible_not_delivered": 0,
+        "final_reserved": 8,
+        "sealed_final": 8,
+        "with_l3": 0,
+        "explicit_repair": 9,
+        "automatic_repair": 0,
+        "status_reads": 1,
+        "final_calls": 8,
+        "final_errors": 0,
+        "rejected_by_guard": 0,
+        "seed_reproduced": 8,
+        "unbound_tokens": 94148,
+        "bound_tokens": 1861118,
+        "omitted_stop_after": 0,
+        "explicit_l3": 0,
+        "final_omitted_source": 8,
+        "prepare_errors": 0,
+        "unknown_keys": 0,
+        "unresolved_semantic_errors": 0,
+        "quota_rejected": 0,
+        "final_and_report": 8,
+        "context_sessions": 8,
+        "first_input_mean": 11494.25,
+        "peak_input_max": 66256,
+        "direct_reports": 8,
+        "reasoning_tokens": 32202,
+        "reasoning_receipts": 54,
+        "prepared": 8,
+        "first_prepare_ok": 8,
+        "prepare_attempts": 8,
+        "prepare_retries": 0,
+        "profile_refusals": 0,
+        "seed_arguments": 0,
+        "l3_rounds": 0,
+        "prepare_reasons": {},
+        "returned_models": {
+          "DeepSeek-Flash": 56
+        },
+        "declared_l2": 8,
+        "frozen_l2": 8,
+        "compile_failures": 8,
+        "repair_routes": {
+          "compile": 8
+        },
+        "evidence_rounds": 8,
+        "evidence_read": 8,
+        "evidence_automatic": 0,
+        "elapsed_s": 975.38,
+        "truncated": 0,
+        "timeouts": 0,
+        "first_manual_reads": 8,
+        "first_auto_notices": 0,
+        "after_seed_tokens": 1550407
+      },
+      "auto": {
+        "n": 8,
+        "inputTokens": 341370,
+        "cacheReadTokens": 1448064,
+        "cacheWriteTokens": 0,
+        "outputTokens": 67090,
+        "totalTokens": 1856524,
+        "calls": 55,
+        "tool_calls": 50,
+        "invalid": 2,
+        "first": 8,
+        "repairs": 8,
+        "missing_verify": 0,
+        "missing_final": 0,
+        "missed_eligible_final": 0,
+        "final": 8,
+        "infra": 0,
+        "missing_usage": 0,
+        "per_success": 232065.5,
+        "bound": 47,
+        "unbound": 8,
+        "bound_reservations": 47,
+        "blocked_before_send": 0,
+        "eligible": 8,
+        "eligible_not_delivered": 0,
+        "final_reserved": 8,
+        "sealed_final": 8,
+        "with_l3": 0,
+        "explicit_repair": 5,
+        "automatic_repair": 8,
+        "status_reads": 2,
+        "final_calls": 8,
+        "final_errors": 0,
+        "rejected_by_guard": 0,
+        "seed_reproduced": 8,
+        "unbound_tokens": 93971,
+        "bound_tokens": 1762553,
+        "omitted_stop_after": 0,
+        "explicit_l3": 0,
+        "final_omitted_source": 8,
+        "prepare_errors": 0,
+        "unknown_keys": 0,
+        "unresolved_semantic_errors": 0,
+        "quota_rejected": 0,
+        "final_and_report": 8,
+        "context_sessions": 8,
+        "first_input_mean": 11496.0,
+        "peak_input_max": 73405,
+        "direct_reports": 7,
+        "reasoning_tokens": 33902,
+        "reasoning_receipts": 54,
+        "prepared": 8,
+        "first_prepare_ok": 8,
+        "prepare_attempts": 8,
+        "prepare_retries": 0,
+        "profile_refusals": 0,
+        "seed_arguments": 0,
+        "l3_rounds": 0,
+        "prepare_reasons": {},
+        "returned_models": {
+          "DeepSeek-Flash": 55
+        },
+        "declared_l2": 8,
+        "frozen_l2": 8,
+        "compile_failures": 8,
+        "repair_routes": {
+          "compile": 8
+        },
+        "evidence_rounds": 8,
+        "evidence_read": 8,
+        "evidence_automatic": 8,
+        "elapsed_s": 929.15,
+        "truncated": 0,
+        "timeouts": 0,
+        "first_manual_reads": 5,
+        "first_auto_notices": 8,
+        "after_seed_tokens": 1366881
+      }
+    },
+    "diagnostics": {
+      "manual": {
+        "paths": {
+          "compile > pass": 8
+        },
+        "receipts": {
+          "rounds": 24,
+          "device": 24,
+          "primary": 8,
+          "suite": 72,
+          "unknown": 0,
+          "jit_sites": 8
+        },
+        "work_dir": {
+          "matched": 24
+        },
+        "repair_completed": 8,
+        "identical_repair_repeats": 0,
+        "reread_after_notice": 0,
+        "measured_repairs": 8,
+        "above_requested_budget": 4,
+        "max_minimax_reasoning": 6509,
+        "failed_reservations": 0,
+        "automatic_notices": 0,
+        "full_reads": 8,
+        "compact_reads": 0,
+        "directory_reused": 16,
+        "directory_corrected": 0,
+        "verified_dirs": 24,
+        "reasons": {
+          "mutually_exclusive_input_precision_allow_tf32": 4,
+          "constexpr_required": 4
+        }
+      },
+      "auto": {
+        "paths": {
+          "compile > pass": 7,
+          "tool_failure > compile > pass": 1
+        },
+        "receipts": {
+          "rounds": 25,
+          "device": 24,
+          "primary": 8,
+          "suite": 72,
+          "unknown": 0,
+          "jit_sites": 8
+        },
+        "work_dir": {
+          "matched": 25
+        },
+        "repair_completed": 5,
+        "identical_repair_repeats": 0,
+        "reread_after_notice": 5,
+        "measured_repairs": 8,
+        "above_requested_budget": 4,
+        "max_minimax_reasoning": 7129,
+        "failed_reservations": 1,
+        "automatic_notices": 8,
+        "full_reads": 5,
+        "compact_reads": 0,
+        "directory_reused": 16,
+        "directory_corrected": 0,
+        "verified_dirs": 24,
+        "reasons": {
+          "mutually_exclusive_input_precision_allow_tf32": 4,
+          "constexpr_required": 4
+        }
+      }
+    }
+  }
+}
