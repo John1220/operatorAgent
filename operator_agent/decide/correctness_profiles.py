@@ -13,7 +13,7 @@ import numpy as np
 from ..decide.bench_cases import BenchCaseError
 from ..decide.correctness import as_suite, CorrectnessCase, CorrectnessSuite
 from ..decide.bench_cases import BenchmarkCase, TensorSpec
-from ..decide.reference_contract import (ATTENTION_PY312, FUSED_LN_RESIDUAL_PY312,
+from ..decide.reference_contract import (ATTENTION_PY312, FUSED_LN_RESIDUAL_PY312, LAYERNORM_PY312,
                                          PROFILE_ATTENTION, PROFILE_FUSED_LN_RESIDUAL,
                                          PROFILE_V2, as_reference, registered_reference,
                                          validate_gate, REGISTERED_ATOL)
@@ -42,6 +42,21 @@ _SEMANTIC_MARKER = (r"\b(?:eps|epsilon|affine|normalized_shape|dim|axis|bias|wei
                     r"\b[a-z][a-z0-9]*_(?:softmax|relu|layernorm|matmul)\b|"
                     r"log softmax|转置|归一化轴|带偏置|带权重")
 
+# Only the registered residual profile entails these literals. Consume a whole
+# value, never the prefix of an expression such as eps=1e-5*2 or no affine=True.
+_RESIDUAL_DEFAULT = re.compile(
+    r"(?<![a-z0-9_])(?:"
+    r"(?:eps|epsilon)\s*[:=]\s*(?:1e-0?5|0\.00001)"
+    r"|(?:elementwise_)?affine\s*[:=]\s*false"
+    r"|(?:no[-\s]+|without\s+|无\s*)affine(?:\s+weight\s*/\s*bias)?"
+    r")(?=\s*(?:$|[,，。；;、)）\]]|\.(?=\s|$))"
+    r"|\s+(?:and\s+)?(?:no[-\s]+affine|without\s+affine|无\s*affine|(?:eps|epsilon|affine)\s*[:=]))", re.I)
+_RESIDUAL_CONFLICT = re.compile(
+    r"(?<![a-z0-9_])(?:eps|epsilon|(?:elementwise_)?affine)(?![a-z0-9_])"
+    r"|\b(?:unbiased|sample)\s+variance\b|无偏方差|\+\s*(?:relu|softmax|bias)\b"
+    r"|\bwith\s+(?:weight|bias)\b"
+    r"|(?<![a-z0-9_])(?:axis|dim|bias|weight|normalized_axis|unbiased)\s*[:=]", re.I)
+
 
 def unresolved_semantics(request: str, kernel_type: str) -> tuple:
     """→ (fused_ops 标记, semantic_parameters 增量)。检测器，不是解释器。
@@ -54,6 +69,11 @@ def unresolved_semantics(request: str, kernel_type: str) -> tuple:
     request = request or ""
     if kernel_type == "log_softmax":
         request = re.sub(r"\blog[ _]softmax\b", "softmax", request, flags=re.I)
+    if kernel_type == "fused_layernorm_residual":
+        remaining = _RESIDUAL_DEFAULT.sub(" ", request)
+        if _RESIDUAL_CONFLICT.search(remaining) or re.search(_SEMANTIC_MARKER, remaining, re.I):
+            parameters["unresolved_request"] = request
+        return fused, parameters
     if kernel_type == 'layernorm':
         explicit_default = re.sub(
             r'\beps\s*[:=]\s*(?:1e-5|0\.00001)\b', '', request, flags=re.I)
@@ -466,7 +486,9 @@ def with_default_correctness(task):
                 suite = fused_ln_residual_suite().content_dict()
             elif task.source.kernel_type == "layernorm" and getattr(task.constraints.precision, "value", None) == "fp16":
                 version = PROFILE_V2
-                reference = registered_reference().content_dict()
+                runtime = (LAYERNORM_PY312 if os.environ.get('OPERATOR_AGENT_INSTALLED_PY312') == '1'
+                           else registered_reference())
+                reference = runtime.content_dict()
                 suite = v2_suite().content_dict()
             else:
                 suite = {"coverage_policy": default_policy(task.source.kernel_type,

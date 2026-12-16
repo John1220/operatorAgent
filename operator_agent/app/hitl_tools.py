@@ -29,6 +29,7 @@
 
 from __future__ import annotations
 
+import ast
 import contextlib
 import hashlib
 import importlib.util
@@ -110,7 +111,10 @@ from ..execute.host_task_budget import FINAL_SELECTION_SCHEMA
 #: 30: operator_profile 支持扩展指标，operator_context 支持采样分页、预登记和父子报告比较。
 #: 31: operator_profile 增加独立 NSYS 时间线采集。
 #: 33: operator_prepare 增加 attention_tail 和受预算限制的 attention_experiments。
-TOOL_VERSION = 33
+#: 34: 可选固定候选清单、按封存证据直接终评、精简恢复回执。
+#: 35: prepare 在落盘前校验起点，支持冻结验证上限，识别融合 LayerNorm 的显式默认语义。
+#: 36: L2 的候选 JIT 编译错误按源码定位，repair 增加已核验的编译位置或数值分组。
+TOOL_VERSION = 36
 
 SEED_SCHEMA = 'operator-seed-v1'
 SEED_MAX_BYTES = 256 * 1024
@@ -307,11 +311,12 @@ def _required_caps(declaration: dict) -> tuple:
 
 
 def build_task(declaration: dict) -> TaskSchema:
-    """声明 → TaskSchema。**纯映射**：不读 `request` 的字面内容。
+    """声明 → TaskSchema。判据由显式字段和登记过的参考定义。
 
     这一层此前会拿 `request` 再跑一次规则版 `IntentParser`，再用声明覆盖其中几项；
     没被覆盖的字段就继承了关键词猜测 —— 「宿主以为声明的是 A、冻结契约实际是 B」。
-    现在语义字段（`operator` / `precision`）必须显式，`request` 只进产物与审计。
+    现在语义字段（`operator` / `precision`）必须显式。请求文本保留用于审计、
+    检查内建参考是否适用和匹配已登记的采样任务。
     关键词解析退到 `normalize_declaration`，那里只产出**提案**，冻结不了任何东西。
     """
     from ..decide.correctness_profiles import (AttentionScopeError, unresolved_semantics,
@@ -638,17 +643,45 @@ def _read_seed_manifest(run):
     return value
 
 
+def _validate_seed_source(source, dsl):
+    """Reject unmistakable placeholders before creating any task artifacts."""
+    from ..core.source_lang import AST_FAMILY
+    if source is None:
+        return
+    hint = ('seed_source 只收用于 L3 性能基线的完整源码文本。从零实现或修复错误请省略该字段，'
+            '用 operator_verify 的 code 或 code_file 提交原稿。可在同一目录重试。')
+    if not isinstance(source, str) or not source.strip():
+        raise ToolError('seed_source_required', hint)
+    if len(source.encode('utf-8')) > SEED_MAX_BYTES:
+        raise ToolError('seed_source_too_large', f'seed_source exceeds {SEED_MAX_BYTES} bytes')
+    if re.fullmatch(r'(?i)(?:empty|none|null|n/a|todo|placeholder|pass|\.\.\.|无|空)', source.strip()):
+        raise ToolError('seed_source_placeholder', hint)
+    if re.fullmatch(r'[^()\r\n=#]+\.py', source.strip()):
+        raise ToolError('seed_source_path', hint)
+    if dsl not in AST_FAMILY:
+        return
+    try:
+        body = ast.parse(source).body
+    except (SyntaxError, ValueError, RecursionError) as error:
+        raise ToolError('seed_source_invalid', hint) from error
+
+    def stub(statements):
+        return all(isinstance(s, ast.Pass) or
+                   (isinstance(s, ast.Expr) and isinstance(s.value, (ast.Name, ast.Constant)))
+                   for s in statements)
+
+    if stub(body) or any(isinstance(s, ast.FunctionDef) and s.name == 'kernel' and stub(s.body)
+                         for s in body):
+        raise ToolError('seed_source_placeholder', hint)
+
+
 def _seal_seed(run, source, contract_hash):
-    """Seal the starting source once. A seed is source text, never a live path."""
+    """Seal the validated starting source once. Never resolve a live path."""
     run = Path(run)
     code_path, manifest_path = run/'seed.py', run/'seed.json'
     if source is None:
         return _read_seed_manifest(run) if manifest_path.exists() else None
-    if not isinstance(source, str) or not source.strip():
-        raise ToolError('seed_source_required', 'seed_source must be non-empty source text')
     data = source.encode('utf-8')
-    if len(data) > SEED_MAX_BYTES:
-        raise ToolError('seed_source_too_large', f'seed_source exceeds {SEED_MAX_BYTES} bytes')
     digest = hashlib.sha256(data).hexdigest()
     if manifest_path.exists() or code_path.exists():
         existing = _read_seed_manifest(run)
@@ -782,16 +815,55 @@ def _seal_framework_inputs(run: Path, inputs, declaration: dict) -> Optional[dic
         raise ToolError('framework_inputs_unsealed', f'输入清单封不进 run_dir：{error}') from error
 
 
+def _only_l2_requested(request):
+    """Recognize explicit execution limits in older clients' requests, never a bare L2 mention."""
+    if not re.search(r'(?<![a-z0-9_])L2(?![a-z0-9_])', request, re.I):
+        return False
+    remaining, excluded = re.subn(
+        r'(?:不做|不进行|不要|无需|禁止)性能(?:测量|测试|评测|基准)'
+        r'|\b(?:no performance (?:measurement|testing)|do not measure performance)\b',
+        ' ', request, flags=re.I)
+    if re.search(r'L3|性能|加速|测速|耗时|延迟|吞吐|benchmark|performance|speedup|timing|latency'
+                 r'|(?:不|不是|并非)\s*(?:只|仅)|\bnot\s+(?:only\s+)?L2',
+                 remaining, re.I):
+        return False
+    return bool(excluded or re.search(
+        r'(?:只|仅)(?:做|要求|验证|到)?\s*(?:正确性(?:达到|到|至)?)?\s*L2(?![a-z0-9_])'
+        r'|\b(?:L2[- ]only|only L2|correctness only to L2)\b', remaining, re.I))
+
+
+def _prepare_stop_after(requested, declaration, task, limits, plan, seed, preflight):
+    """Execution policy only. Structural performance requirements take precedence over text."""
+    if requested not in (None, 'L2', 'L3'):
+        raise ToolError('bad_stop_after', 'operator_prepare.stop_after 仅支持 L2 或 L3。')
+    performance = (task.constraints.min_speedup > 1 or task.constraints.framework_accept is not None
+                   or preflight is not None or limits.attention_experiments
+                   or (plan or {}).get('level') == 'L3')
+    if requested == 'L2' and performance:
+        raise ToolError('stop_after_conflict', 'L2 上限与性能目标、L3 清单或性能验收冲突，请核对任务。')
+    if requested is None and not performance and _only_l2_requested(declaration['request']):
+        requested = 'L2'
+    if requested == 'L2' and seed is not None:
+        raise ToolError('stop_after_conflict', 'seed_source 需要 L3 基线。仅做 L2 时省略该字段，'
+                        '用 operator_verify 的 code 或 code_file 先验证原稿。')
+    return requested
+
+
 def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = None,
             host_budget: Optional[dict] = None, seed_source: Optional[str] = None,
+            candidate_plan: Optional[dict] = None, stop_after: Optional[str] = None,
             preflight_receipt: Optional[dict | str] = None,
             framework_inputs: Optional[str] = None) -> dict:
     from ..decide.correctness_profiles import AttentionScopeError
     from ..execute.host_task_budget import (HostTaskBudget, HostTaskBudgetError,
-        HostTaskLimits, host_task_enabled, initialize_host_task)
+        HostTaskLimits, freeze_candidate_plan, host_task_enabled, initialize_host_task)
     run = Path(run_dir)
     managed = host_budget is not None or host_task_enabled(run)
     if not managed:
+        if stop_after is not None:
+            raise ToolError('host_task_required', 'prepare.stop_after requires a bounded host task.')
+        if candidate_plan is not None:
+            raise ToolError('host_task_required', 'candidate_plan requires a bounded host task.')
         if seed_source is not None or preflight_receipt is not None:
             raise ToolError('host_seed_requires_host_workflow',
                             'seed_source/preflight_receipt require a bounded host task.')
@@ -804,7 +876,13 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
         limits = HostTaskLimits.from_dict(host_budget) if host_budget is not None else None
         if limits and limits.attention_experiments and declaration.get('operator') != 'attention':
             raise ValueError('attention_experiments requires an attention declaration')
+        task = build_task(declaration)
+        _validate_seed_source(seed_source, task.target.dsl)
         with prepare_lock(run):
+            seed_hash = code_hash(seed_source) if isinstance(seed_source, str) else None
+            if candidate_plan is not None and (run/'seed.json').exists():
+                seed_hash = (_read_seed_manifest(run) or {}).get('source_hash')
+            plan = freeze_candidate_plan(candidate_plan, limits, seed_hash)
             if (run/'declaration.json').exists():
                 _, _, existing = prepared_task(run)
                 stored = json.loads((run/'declaration.json').read_text())
@@ -813,16 +891,23 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
                 if not host_task_enabled(run):
                     raise ToolError('host_task_binding', 'Start a host task in a fresh directory.')
                 now = json.loads((run/'run.json').read_text()).get('created_at', now)
-                if limits is None:
-                    HostTaskBudget(run, existing.hash).snapshot()
-            result = _prepare_unlocked(declaration, run, now=now)
+                frozen = HostTaskBudget(run, existing.hash).snapshot()
+                if seed_source is not None and not frozen.get('seed'):
+                    raise ToolError('seed_source_binding', 'Cannot add a seed after prepare.')
+                if stop_after is not None and stop_after != frozen.get('stop_after'):
+                    raise ToolError('host_task_binding', 'Use the frozen stop_after for this host task.')
+                stop_after = frozen.get('stop_after')
+            elif limits is not None:
+                stop_after = _prepare_stop_after(stop_after, declaration, task, limits, plan,
+                                                 seed_source, preflight_receipt)
+            result = _prepare_unlocked(declaration, run, now=now, task=task)
             result['seed'] = _seal_seed(run, seed_source, result['contract_hash'])
-            result['preflight'] = _seal_preflight(run, preflight_receipt, result['contract_hash'],
-                                                  build_task(declaration))
+            result['preflight'] = _seal_preflight(run, preflight_receipt, result['contract_hash'], task)
             result['framework_inputs'] = _seal_framework_inputs(run, framework_inputs, declaration)
             if result['seed'] is not None:
                 result['next_action'] = 'verify_seed'
-            result['host_task'] = (initialize_host_task(run, result['contract_hash'], limits)
+            result['host_task'] = (initialize_host_task(run, result['contract_hash'], limits,
+                                                        candidate_plan=plan, stop_after=stop_after)
                 if limits is not None else HostTaskBudget(run, result['contract_hash']).snapshot())
             result['workflow'] = 'host'
             for case in result['cases']:
@@ -863,9 +948,11 @@ def _record_prepared(run: Path, task_id: str, contract_hash: str) -> None:
                         '这个任务目录已经封账（task_closed）；要继续推进请用新的任务目录')
 
 
-def _prepare_unlocked(declaration: dict, run_dir: str | Path, *, now: Optional[float] = None) -> dict:
+def _prepare_unlocked(declaration: dict, run_dir: str | Path, *, now: Optional[float] = None,
+                      task: Optional[TaskSchema] = None) -> dict:
     """把一份声明冻结成「可复算的回合」：契约 + 输入 + 身份，落进 run 目录。"""
-    task = build_task(declaration)
+    if task is None:
+        task = build_task(declaration)
     try:
         contract = freeze_from_task(task)
     except ValueError as exc:                     # ContractError / BenchCaseError
@@ -992,6 +1079,31 @@ def _pinned_target(host, port, user):
         return dict(host=host, port=port, user=user, gpu=gpu)
 
 
+def _reuse_work_dir(run, contract, records, options):
+    """Bind a pinned SSH task to its first actual CUDA L2 execution, including JIT failures."""
+    from .host_workflow import _verification_materials
+    from ..execute.host_task_budget import _verification_round
+    target = _pinned_target(options.get('host'), options.get('port'), options.get('user'))
+    if options.get('backend') != 'ssh' or not target:
+        return None
+    for record in records:
+        if record.get('status') != 'completed' or not (number := _verification_round(record)):
+            continue
+        _, result, _ = _verification_materials(run, contract, None, number)
+        binding = result['binding']
+        directory = binding.get('verified_work_dir')
+        if (result['backend'] != 'ssh' or binding.get('pinned_target') != target
+                or not isinstance(directory, str) or not directory):
+            continue
+        if (record['source_hash'] != result['source_hash'] or binding.get('cached_from')
+                or not any(v['level'] == 'L2' and v.get('metrics', {}).get('device') == 'cuda'
+                           for v in result['verdicts'])):
+            raise ToolError('work_dir_binding', 'Missing source-bound CUDA execution for remote directory.')
+        requested = options.get('work_dir')
+        options['work_dir'] = directory
+        return dict(verification_round=number, corrected=bool(requested and requested != directory))
+
+
 def _guard_host_retry(run, contract_hash, code, purpose, options):
     """Reject redundant pinned agent submissions before reserving a verification."""
     if not os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID', '').strip():
@@ -1012,7 +1124,31 @@ def _guard_host_retry(run, contract_hash, code, purpose, options):
                         "backend=ssh) and submit modified code. No verification spent.")
 
 
-def verify(run_dir: str | Path, code: str, *, verification_purpose='explore',
+def _sealed_final(run, contract, snapshot, options):
+    """Read the exact ledger choice. Never infer an evidence directory from a reservation id."""
+    from .host_workflow import _verification_materials
+    from ..execute.host_task_budget import _verification_round
+    item = snapshot.get('best_candidate') or snapshot.get('last_correct_candidate')
+    if not item or not item.get('evidence'):
+        raise ToolError('host_final_source', 'Independent final requires a complete L2 pass.')
+    number = _verification_round(item)
+    if not number or Path(item['evidence']) != run/f'verify-{number}'/'result.json':
+        raise ToolError('final_selection_source', 'Expected a sealed verification in this task.')
+    source, result, directory = _verification_materials(run, contract, options.get('backend', 'mock'), number)
+    target = result['binding'].get('pinned_target')
+    if (result['round'] != number or code_hash(source) != item['source_hash']
+            or (target and target != _pinned_target(options.get('host'), options.get('port'), options.get('user')))):
+        raise ToolError('final_selection_source', 'Candidate or pinned verification target changed.')
+    if not options.get('stop_after'):
+        options['stop_after'] = result.get('stop_after')
+    return source, dict(schema=FINAL_SELECTION_SCHEMA, policy='ledger_recommended_default',
+        recommended_source=item['source_hash'], recommended_round=number,
+        recommended_role=item.get('role'), submitted_source=None, actual_source=item['source_hash'],
+        override=False, override_reason=None, reason='sealed_ledger_source',
+        recommended_path=str(directory/'candidate.py'), created_at=time.time())
+
+
+def verify(run_dir: str | Path, code: Optional[str] = None, *, verification_purpose='explore',
            override_reason=None, experiment_id=None, **options) -> dict:
     from ..execute.host_task_budget import HostTaskBudget, HostTaskBudgetError, host_task_enabled
     run = Path(run_dir)
@@ -1027,23 +1163,38 @@ def verify(run_dir: str | Path, code: str, *, verification_purpose='explore',
     reservation = None
     final_selection = None
     try:
-        if not isinstance(code, str) or not code.strip():
-            raise ToolError('code_required', 'verify needs candidate source.')
+        if options.get('backend') == 'ssh' and not options.get('host'):
+            raise ToolError('host_required', 'backend=ssh 需要显式 host，本层不提供 auto 降级。未占用验证额度。')
         if override_reason is not None and not isinstance(override_reason, str):
             raise ToolError('override_reason', 'override_reason must be a string.')
-        if verification_purpose == 'final':
+        if verification_purpose == 'final' and code is None:
+            if override_reason is not None:
+                raise ToolError('code_required', 'An explicit override needs code or code_file.')
+            code, final_selection = _sealed_final(run.resolve(), contract, budget.snapshot(readonly=True), options)
+        elif not isinstance(code, str) or not code.strip():
+            raise ToolError('code_required', 'verify needs candidate source.')
+        elif verification_purpose == 'final':
             code, final_selection = _recommended_final(
                 budget.snapshot(readonly=True), run, code, override_reason)
         from .tool_calls import host_context
         owner = host_context(run)
         if owner:
             _guard_host_retry(run, contract.hash, code, verification_purpose, options)
+        reused = None
+        if options.get('backend') == 'ssh' and os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID'):
+            reused = _reuse_work_dir(run.resolve(), contract, budget.snapshot(readonly=True)['records'], options)
+        level = _level_of(options.get('stop_after'))
         reservation = budget.reserve(code_hash(code), purpose=verification_purpose,
+            stop_after=level.value if level else None,
             owner_invocation_id=owner['invocation_id'] if owner else None,
             final_selection=final_selection,
             lease_host=options.get('host') if options.get('backend') == 'ssh' else None)
+        if reservation.get('stop_after') is not None:
+            options['stop_after'] = reservation['stop_after']
         result = _verify_candidate(run_dir, code, verification_purpose=verification_purpose,
                                    **options)
+        if reused:
+            result['work_dir_binding'] = reused
         if final_selection is not None:
             result['final_selection'] = final_selection
         snapshot = budget.finish(reservation['id'], result=result)
@@ -1167,6 +1318,9 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
         run, contract, backend, verification_round)
     _require_full_l2(verification, contract, verification_round)
     budget = HostTaskBudget(run, contract.hash).snapshot()
+    target_options = dict(backend=backend, host=host, user=user, port=port, work_dir=work_dir)
+    _reuse_work_dir(run, contract, budget['records'], target_options)
+    work_dir = target_options['work_dir']
     # `terminal_deferred` 也算终态：终评已经跑完，只是账本在等框架验收那一步。
     # 对剖析来说两者是一回事 —— 不再有「还在开发中的候选」可剖。
     if budget['terminal'] or budget.get('terminal_deferred'):
@@ -1976,9 +2130,15 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
         install_level_recorder(verifier, evidence.path)
         results, verify_log = _quiet(verifier.verify, code, task, inputs, None,
                                      float(target_gflops), None, level)
+        # This binding lives only in the sealed local evidence. A failed SSH
+        # setup, L1-only run or verdict-cache replay cannot establish it.
+        if ('pinned_target' in evidence.binding and any(
+                r.level is VerificationLevel.L2_FUNCTION and (r.metrics or {}).get('device') == 'cuda'
+                for r in results)):
+            evidence.binding['verified_work_dir'] = work_dir or os.environ.get('REMOTE_WORK_DIR', '~/operator_agent')
         log = backend_log + verify_log
 
-        route = classify(results)
+        route = classify(results, source=code)
         eligibility = _eligibility_of(results)
         validity = _validity_of(results)
         conflict = _conflict(route, eligibility, validity)

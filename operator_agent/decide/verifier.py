@@ -732,8 +732,12 @@ class Verifier:
                                  Cap.REFERENCE_IDENTITY, Cap.GPU_PINNING)
             response = self.backend.reference_identity(contract.reference_contract.content_dict())
             if not isinstance(response, dict) or response.get("success") is not True:
-                raise ValueError(response.get("reference_error", "执行侧参考身份回执缺失")
-                                 if isinstance(response, dict) else "执行侧参考身份回执缺失")
+                if isinstance(response, dict):
+                    for key in ("reference_error", "error"):
+                        detail = response.get(key)
+                        if isinstance(detail, str) and detail.strip():
+                            raise ValueError(measurement.mask_transport_secrets(detail.strip())[:512])
+                raise ValueError("执行侧参考身份回执缺失")
             validate_receipt(raw, response.get("reference_receipt"))
             # 只有**校验通过**的回执才进缓存；失败一律不缓存（否则下一次会拿不到重试机会）。
             self._reference_identity_cache[contract.hash] = response.get("reference_receipt")

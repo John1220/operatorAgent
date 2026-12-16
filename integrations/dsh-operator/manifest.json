@@ -31,7 +31,7 @@
     "operator_status"
   ],
   "schema": "dsh-operator-manifest-v1",
-  "tool_version": 33,
+  "tool_version": 36,
   "tools": [
     {
       "host": true,
@@ -61,7 +61,7 @@
     {
       "host": true,
       "name": "operator_prepare",
-      "schema_hash": "2d8e54247ce34edab5c78a99d147d65e4c6ffebf1fa9f23690d79b4279e86b1b"
+      "schema_hash": "db1969681ce425b5d3fbf6d6c558df289324f8840980d0a38fd99c3b61dac2cb"
     },
     {
       "host": true,
@@ -106,8 +106,8 @@
     {
       "host": true,
       "name": "operator_verify",
-      "schema_hash": "e9954135cf80204291d46651dff4c74209db9575e184b0941c19cb634c1a661e"
+      "schema_hash": "bd2846c448061f6b94b523d60bc25e29fcd7037bd2c4fc5447384efc774bb10f"
     }
   ],
-  "tools_hash": "4182497fcf8a80d1f5010c764cc3c3d2ccfefafc7963300c093cb1503a6f00d0"
+  "tools_hash": "8a688da90c12f83046601a3d335231a553843d25cf39f47ae9b614d4126ac77f"
 }

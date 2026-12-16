@@ -798,6 +798,51 @@ class SSHExecutor(Backend):
             stdout_out = stdout_out + diagnostics
         return stdout_out
 
+    def _required_gpu(self, command, required):
+        """Only re-read availability before dispatch, never retry a runner request."""
+        uuid = os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID', '').strip()
+        name = os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_NAME', '').strip()
+        def fail(reason):
+            return HardwareProbeFailed('NVIDIA', 'required GPU preflight ' + reason)
+
+        if not required.isdecimal() or not uuid or not name:
+            raise fail('gpu_pin_invalid')
+        index = int(required)
+        deadline = time.monotonic() + min(30, self.timeout)
+        if self._profile_deadline is not None:
+            deadline = min(deadline, self._profile_deadline)
+        reason = 'gpu_probe_deadline'
+        for attempt, delay in enumerate((0, 2, 4, 8), 1):
+            if deadline - time.monotonic() <= delay:
+                break
+            if delay:
+                time.sleep(delay)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            try:
+                output = self._ssh_exec(command, timeout=remaining)
+            except Exception as exc:
+                raise fail('gpu_probe_error') from exc
+            rows = [[v.strip() for v in line.split(',')] for line in output.splitlines()]
+            matches = [r for r in rows if r[0] == str(index)]
+            if not matches:
+                raise fail('gpu_missing' if any(r[0].isdecimal() for r in rows) else 'gpu_probe_invalid')
+            if len(matches) != 1 or len(matches[0]) != 5:
+                raise fail('gpu_probe_invalid')
+            _, free, util, seen_uuid, seen_name = matches[0]
+            if (seen_uuid, seen_name) != (uuid, name):
+                raise fail('gpu_identity_mismatch')
+            if not free.isdecimal() or not util.isdecimal() or int(util) > 100:
+                raise fail('gpu_probe_invalid')
+            free, util = int(free), int(util)
+            if free >= 1024 and util <= 5:
+                return ((-util, free), index, util, free, uuid, name)
+            reason = ('gpu_memory_low' if free < 1024 else 'gpu_busy') + (
+                f' (probe={attempt}, util={util}%, free={free}MiB)')
+            print(f"  [SSHExecutor] GPU {index} {reason}", flush=True)
+        raise fail(reason)
+
     def _pinned_gpu(self) -> Optional[int]:
         """选定一张卡并在本 executor 生命周期内固定使用。
 
@@ -814,29 +859,16 @@ class SSHExecutor(Backend):
         # 依赖 nvidia-smi, 非 NVIDIA 平台不适用, 交由 runner 自行选卡
         if self.platform != "nvidia":
             return None
+        command = ("nvidia-smi --query-gpu=index,memory.free,utilization.gpu,uuid,name "
+                   "--format=csv,noheader,nounits")
+        best = self._required_gpu(command, required) if required else None
         try:
-            fields = 'index,memory.free,utilization.gpu,uuid,name'
-            out = self._ssh_exec(
-                f"nvidia-smi --query-gpu={fields} "
-                "--format=csv,noheader,nounits"
-            )
-            best = None
-            required_uuid = os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID', '').strip()
-            required_name = os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_NAME', '').strip()
-            if required and (not required.isdecimal() or not required_uuid or not required_name):
-                raise ValueError('required GPU index, UUID and name must all be declared')
-            for line in out.strip().splitlines():
+            lines = () if required else self._ssh_exec(command).strip().splitlines()
+            for line in lines:
                 parts = [p.strip() for p in line.split(",")]
-                if len(parts) < 3:
-                    continue
                 try:
-                    idx, free, util = int(parts[0]), int(parts[1]), int(parts[2])
+                    idx, free, util = map(int, parts[:3])
                 except ValueError:
-                    continue
-                if required:
-                    if (idx == int(required) and len(parts) >= 5 and parts[3] == required_uuid
-                            and parts[4] == required_name and free >= 1024 and 0 <= util <= 5):
-                        best = ((-util, free), idx, util, free, parts[3], parts[4])
                     continue
                 if len(parts) < 5:
                     continue
@@ -866,11 +898,9 @@ class SSHExecutor(Backend):
                             print(f"  [SSHExecutor] ⚠️ 本地设了 OPERATOR_AGENT_GPU={want}, "
                                   f"但自动选卡实际用 GPU {self._gpu_pin} —— "
                                   f"本地环境变量不影响控制端选卡, 实测卡号以上面那行为准")
-            elif required:
-                raise ValueError('required GPU missing, identity changed, busy or insufficient free memory')
         except Exception as e:
             if required:
-                raise HardwareProbeFailed(self.name, 'required GPU preflight failed') from e
+                raise
             print(f"  [SSHExecutor] 选卡失败, 交由远端自动选择: {e}")
         return self._gpu_pin if self._gpu_pin >= 0 else None
 
@@ -1956,6 +1986,12 @@ class SSHExecutor(Backend):
             if not self._deployed:
                 self.deploy()
             return self._ssh_exec_json({"action": "gpu_info", "reference_contract": reference_contract})
+        except HardwareProbeFailed as exc:
+            # The runner was never dispatched. Preserve SSH timeout/255 uncertainty
+            # without publishing the host, command line or raw stderr.
+            result = _transport_failure(exc.__cause__ or exc)
+            result['reference_error'] = result['error'] = exc.reason
+            return result
         except Exception as exc:
             return _transport_failure(exc)
 

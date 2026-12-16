@@ -1,12 +1,13 @@
 {
   "name": "dsh-operator-agent",
-  "version": "0.2.13",
-  "description": "GPU 算子开发判定层 for DeepSeek Harness — 把 operator-agent 的判定/修复/无人值守能力接成 DSH 工具（MCP）",
+  "version": "0.2.14",
+  "description": "GPU 算子开发判定层 for DeepSeek Harness — 提供 Operator Agent 预设、MCP 工具与预算管理",
   "type": "module",
   "private": false,
   "icon": "./icon.svg",
   "files": [
     "index.mjs",
+    "operator-preset.mjs",
     "manifest.json",
     "manifest.mjs",
     "model-relay.mjs",
@@ -23,7 +24,8 @@
     "CHANGELOG.md",
     "LICENSE",
     "NOTICE",
-    "examples/v07/**"
+    "examples/v07/**",
+    "examples/v018/**"
   ],
   "repository": {
     "type": "git",

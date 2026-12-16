@@ -205,6 +205,7 @@ def _verification_materials(run, contract, backend, verification_round):
         source = checked['candidate.py'].decode('utf-8')
         if (verification.get('schema') != 'operator-tool-evidence-v1'
                 or verification.get('evidence_complete') is not True
+                or verification.get('round') != verification_round
                 or (backend is not None and verification.get('backend') != backend)
                 or verification['contract_hash'] != contract.hash
                 or verification['source_hash'] != code_hash(source)
@@ -864,6 +865,18 @@ def _profile_comparison(run, contract, backend, experiment_id, parent_id, child_
                 context=dict(phase='profile_compare', comparison=result), model_calls=0)
 
 
+def resume_preview(result):
+    """Keep a short trajectory on the MCP wire. Full snapshots stay available to Python."""
+    if not result.get('resumed') or not isinstance(result.get('candidates'), list):
+        return result
+    rows = result['candidates']
+    keys = ('id', 'round', 'purpose', 'source_hash', 'status', 'median_time_ms',
+            'measurement_validity', 'eligible', 'promoted', 'reason', 'delta_vs_best_pct')
+    recent = [{k: row.get(k) for k in keys} for row in rows[-20:]]
+    return dict(result, candidates=recent, candidates_total=len(rows),
+                candidates_truncated=len(rows)>len(recent))
+
+
 def _context_budget(budget):
     """上下文里带的是**预算视图**，不是账本快照。
 
@@ -961,6 +974,14 @@ def context(run_dir, *, phase='generate', backend='ssh', verification_round=None
         source, verification, _ = _verification_materials(run, contract, backend, verification_round)
     elif verification_round is not None:
         raise ToolError('unexpected_verification', 'generate does not take verification_round.')
+    previous = None
+    if phase == 'repair' and verification_round > 1 and (verification.get('route') or {}).get('kind') == 'numeric':
+        try:
+            _, previous, _ = _verification_materials(run, contract, backend, verification_round - 1)
+        except ToolError:
+            # A missing or unsealed predecessor cannot support a comparison.
+            # The selected round is still independently usable.
+            pass
     try:
         # 近失资产的默认范围是**同任务**, 而「同任务」只能靠 **run.json 里那个稳定
         # 任务 ID** 判 (`task.task_id` 是每次重建 TaskSchema 时现生成的 uuid, 拿它
@@ -974,7 +995,7 @@ def context(run_dir, *, phase='generate', backend='ssh', verification_round=None
                             and not state['final_recommended'])
         materials = build_host_context(task, contract, backend=backend, phase=phase,
                                        attention_experiments=allow_trials,
-                                       source=source, verification=verification,
+                                       source=source, verification=verification, previous_verification=previous,
                                        task_id=stable_task_id(run),
                                        observed_hardware=observed_hardware(run))
     except ValueError as error:
@@ -1357,6 +1378,11 @@ def resume(run_dir, *, backend='ssh', verification_round=None):
         if next_action == 'verify_seed':
             next_context = dict(run_dir=str(run), backend=backend, phase='verify_seed',
                                 seed_source=(seed.get('source') or ''))
+    elif (budget.get('candidate_progress') or {}).get('remaining'):
+        progress = budget['candidate_progress']
+        next_action = 'verify_candidate'
+        next_context = dict(run_dir=str(run), backend=backend, verification_purpose='explore',
+                            code_file=progress['next_candidate']['code_file'], stop_after=progress['level'])
     elif seed is not None and baseline is not None and budget['can_reserve_exploration']:
         next_action = 'optimize'
     elif accepted_source and budget['can_reserve_final']:
@@ -1372,8 +1398,7 @@ def resume(run_dir, *, backend='ssh', verification_round=None):
                             phase=('optimize' if next_action=='optimize' else 'repair' if next_action=='repair' else 'generate'))
         if next_action in ('repair','optimize'):
             next_context['verification_round']=selected
-    compact_budget = {key:value for key,value in budget.items() if key!='records'}
-    compact_budget['records_evidence']=str(run/'journal.jsonl')
+    compact_budget = _context_budget(budget)
     unfinished = [dict(id=record['id'],owner_invocation_id=record.get('owner_invocation_id'),
                        source_hash=record['source_hash'],purpose=record['purpose'])
                   for record in budget['records'] if record['status']=='reserved']

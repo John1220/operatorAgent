@@ -831,17 +831,67 @@ def _contract_cases(run, contract_hash):
     return sorted(ids)
 
 
-def initialize_host_task(run, contract_hash, limits=None):
+def freeze_candidate_plan(plan, limits, seed_hash=None):
+    """Only an explicitly requested sweep is bound to an ordered source list."""
+    if plan is None:
+        return None
+    if (type(plan) is not dict or set(plan) != {'files', 'level'}
+            or plan['level'] not in ('L2', 'L3') or type(plan['files']) is not list
+            or not plan['files'] or not isinstance(limits, HostTaskLimits)):
+        raise HostTaskBudgetError('candidate_plan_invalid', 'Provide files and level L2 or L3 with a host budget.')
+    if len(plan['files']) + int(seed_hash is not None) + 1 > limits.max_verifications:
+        raise HostTaskBudgetError('candidate_plan_budget', 'Reserve enough checks for seed, files and final.')
+    entries = []
+    seen = {seed_hash}
+    for name in plan['files']:
+        try:
+            path = Path(name)
+            if (not path.is_absolute() or path.is_symlink() or not path.is_file()
+                    or path.suffix != '.py'):
+                raise ValueError()
+            data = path.read_bytes()
+            if not data.decode('utf-8').strip():
+                raise ValueError()
+        except (TypeError, ValueError, OSError) as error:
+            raise HostTaskBudgetError('candidate_plan_invalid', 'Expected absolute paths to regular UTF-8 .py files.') from error
+        key = hashlib.sha256(data).hexdigest()
+        if key in seen:
+            raise HostTaskBudgetError('candidate_plan_duplicate', 'Plan sources must differ from each other and the seed.')
+        seen.add(key)
+        entries.append(dict(code_file=str(path.resolve()), source_hash=key))
+    return dict(level=plan['level'], entries=entries)
+
+
+def _candidate_progress(plan, records):
+    """Round numbers include seeds and failed reservations. Match by content only."""
+    done = {r['source_hash']: _verification_round(r) for r in records
+            if r['purpose']=='explore' and _timely_l2(r)
+            and (plan['level']=='L2' or _eligible_performance(r.get('performance')))}
+    entries = plan['entries']
+    remaining = [e for e in entries if e['source_hash'] not in done]
+    last = next((e for e in reversed(entries) if e['source_hash'] in done), None)
+    return dict(level=plan['level'], total=len(entries), completed=len(entries)-len(remaining),
+                last_completed=dict(last, verification_round=done[last['source_hash']]) if last else None,
+                remaining=len(remaining), next_candidate=remaining[0] if remaining else None)
+
+
+def initialize_host_task(run, contract_hash, limits=None, *, candidate_plan=None, stop_after=None):
     """Freeze once; a repeat with the same policy returns the original budget."""
     run = _run_path(run)
     _hash(contract_hash, 'contract_hash')
     if not isinstance(limits, HostTaskLimits):
         limits = HostTaskLimits.from_dict(limits)
+    if stop_after not in (None, 'L2', 'L3'):
+        raise HostTaskBudgetError('bad_stop_after', 'Host verification ceiling must be L2 or L3.')
     with _locked(run):
         cases = _contract_cases(run, contract_hash)
         if not host_task_enabled(run):
             policy = dict(schema=SCHEMA, contract_hash=contract_hash,
                           limits=limits.as_dict(), required_case_ids=cases)
+            if candidate_plan is not None:
+                policy['candidate_plan'] = candidate_plan
+            if stop_after is not None:
+                policy['stop_after'] = stop_after
             body = (json.dumps(policy, ensure_ascii=False, sort_keys=True,
                                separators=(',', ':'), allow_nan=False)+'\n').encode('utf-8')
             write_once_artifact(run/POLICY, body)
@@ -851,7 +901,8 @@ def initialize_host_task(run, contract_hash, limits=None):
                 'budget_opened')
         budget = HostTaskBudget(run, contract_hash)
         policy, state = budget._load()
-        if policy['limits'] != limits.as_dict() or policy['required_case_ids'] != cases:
+        if (policy['limits'] != limits.as_dict() or policy['required_case_ids'] != cases
+                or policy.get('candidate_plan') != candidate_plan or policy.get('stop_after') != stop_after):
             raise HostTaskBudgetError('host_task_binding', 'frozen host task policy differs')
         return budget._snapshot(policy, state)
 
@@ -1075,6 +1126,9 @@ class HostTaskBudget:
         seed_ready = seed is None or seed['status'] == 'established'
         pending = sum(r['status']=='reserved' for r in records)
         remaining_exploration = limits['max_verifications']-1-sum(r['purpose']=='explore' for r in records)
+        progress = (_candidate_progress(policy['candidate_plan'], records)
+                    if 'candidate_plan' in policy else None)
+        outstanding = progress and progress['remaining']
         expired = elapsed >= limits['wall_clock_s']
         unconfirmed = self._remote_unconfirmed(records, dispatch=dispatch)
         if unconfirmed:
@@ -1093,15 +1147,21 @@ class HostTaskBudget:
             phase, stop_reason = 'exhausted', 'host_task_deadline'
         elif pending:
             phase, stop_reason = 'verifying', None
+        elif outstanding and remaining_exploration <= 0:
+            phase, stop_reason = 'exhausted', 'candidate_plan_incomplete'
+        elif progress and not outstanding:
+            phase, stop_reason = 'awaiting_final', 'candidate_plan_complete'
         elif remaining_exploration <= 0:
             phase, stop_reason = ('awaiting_final', 'exploration_complete_final_reserved') if correct else (
                 'exhausted', 'exploration_exhausted_without_correct_candidate')
         else:
             phase, stop_reason = 'awaiting_host', None
-        development_closed = unconfirmed or final is not None or expired or remaining_exploration <= 0
-        can_reserve_final = not unconfirmed and final is None and not expired and bool(correct) and not pending and seed_ready
+        development_closed = (unconfirmed or final is not None or expired or remaining_exploration <= 0
+                              or bool(progress and not outstanding))
+        can_reserve_final = (not unconfirmed and final is None and not expired and bool(correct)
+                             and not pending and seed_ready and not outstanding)
         final_recommended, final_recommendation_reason = _final_recommendation(
-            can_reserve_final=can_reserve_final, remaining_exploration=remaining_exploration,
+            can_reserve_final=can_reserve_final, remaining_exploration=0 if development_closed else remaining_exploration,
             target=target, best=best, candidates=selection['candidates'],
             attention_experiments=limits.get('attention_experiments', False))
         # 顺延封账（2026-12-07）：契约声明了框架验收的任务，**终评完成不等于这条流结束** ——
@@ -1117,6 +1177,8 @@ class HostTaskBudget:
                 and self._framework_pending(state, pending_decision)):
             terminal, deferred = False, 'framework_accept_pending'
         return dict(schema=SCHEMA, task_id=state['task_id'], contract_hash=self.contract_hash,
+            **({'candidate_progress': progress} if progress else {}),
+            **({'stop_after': policy['stop_after']} if 'stop_after' in policy else {}),
             run_dir=str(self.run),
             phase=phase, stop_reason=stop_reason, development_closed=development_closed,
             terminal=terminal,
@@ -1263,7 +1325,7 @@ class HostTaskBudget:
                         receipt_error='host_model_receipt_invalid')
 
     def reserve(self, source_hash, *, purpose='explore', evidence=None, owner_invocation_id=None,
-                final_selection=None, lease_host=None, lease_gpu_uuid=None):
+                final_selection=None, lease_host=None, lease_gpu_uuid=None, stop_after=None):
         _hash(source_hash, 'source_hash')
         owner_invocation_id = _owner(owner_invocation_id)
         if purpose not in ('explore','final'):
@@ -1289,10 +1351,31 @@ class HostTaskBudget:
                     'independent final was reserved; no further verification dispatches are permitted')
             if snapshot['expired']:
                 raise HostTaskBudgetError('host_task_deadline', 'host task wall clock exhausted')
+            # Resolve under the same lock as the reservation, before credit or GPU acquisition.
+            ceiling = policy.get('stop_after')
+            if ceiling == 'L2' and stop_after not in (None, 'L2') and not (
+                    purpose == 'explore' and stop_after == 'L1'):
+                raise HostTaskBudgetError('stop_after_conflict',
+                    '任务已冻结为仅 L2，省略 stop_after 或使用 L2。未占用验证额度。')
+            if stop_after is None:
+                stop_after = ceiling
+            progress = snapshot.get('candidate_progress')
+            if progress and snapshot['unfinished']:
+                raise HostTaskBudgetError('candidate_plan_in_flight', 'Wait for the pending candidate.')
+            if progress and stop_after is not None and stop_after < progress['level']:
+                raise HostTaskBudgetError('candidate_plan_level',
+                    'Fixed sweep requires verification through '+progress['level']+'.')
+            if progress and purpose=='final' and progress['remaining']:
+                raise HostTaskBudgetError('candidate_plan_incomplete',
+                    'Complete the frozen sweep first. Next: '+json.dumps(progress['next_candidate']))
             if snapshot['remaining_verifications'] <= 0 or (
                     purpose=='explore' and snapshot['remaining_exploration'] <= 0):
                 raise HostTaskBudgetError('host_verification_budget', 'verification budget exhausted; final reserve is protected')
             if purpose=='final':
+                if (final_selection or {}).get('reason') == 'sealed_ledger_source':
+                    current = snapshot.get('best_candidate') or snapshot.get('last_correct_candidate')
+                    if not current or current['source_hash'] != source_hash:
+                        raise HostTaskBudgetError('host_final_selection', 'Recommendation changed. Refresh the task.')
                 if snapshot['unfinished']:
                     raise HostTaskBudgetError('host_final_in_flight',
                         'settle all in-flight exploration reservations before independent final')
@@ -1313,6 +1396,11 @@ class HostTaskBudget:
                     'dispatching other sources or the independent final')
             role = ('baseline' if purpose == 'explore' and seed_hash == source_hash
                     and not established else 'candidate')
+            if progress and purpose=='explore' and role!='baseline':
+                expected = progress['next_candidate']
+                if not expected or expected['source_hash'] != source_hash:
+                    raise HostTaskBudgetError('candidate_plan_order',
+                        'Use the next frozen candidate: '+json.dumps(expected) if expected else 'Sweep complete. Submit final.')
             from .gpu_lease import GpuLeaseBusy, acquire as acquire_lease
             lease_owner = owner_invocation_id or 'verify-' + uuid.uuid4().hex
             try:
@@ -1335,7 +1423,7 @@ class HostTaskBudget:
                 state['max_elapsed_s'] = elapsed
                 _write_state(self.run, state, 'budget_reserved',
                              derived=self._derived(policy, state))
-                return dict(record, remaining_s=snapshot['remaining_s'])
+                return dict(record, remaining_s=snapshot['remaining_s'], stop_after=stop_after)
             except BaseException:
                 from .gpu_lease import release as release_lease
                 release_lease(self.run, lease_owner)

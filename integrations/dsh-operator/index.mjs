@@ -1,13 +1,11 @@
 /**
- * DSH 宿主插件：斜杠命令 `/op`。
+ * DSH 宿主插件提供 `/op`、主模型预算和可选的 Operator Agent 预设。
  *
  * 它**不执行判定**——判定永远在 Python 侧（`operator-agent` CLI / MCP server）。
  * 默认提供人读的能力、状态和取消命令；启用 modelRelay 时，宿主也可以代发内层模型请求。
  *
- * 「什么时候该用 `operator_*` 工具、回来怎么读」的那段说明**不在这里**：它是 MCP
- * server 的 `initialize.instructions`（`operator_agent/mcp_server.py`），宿主会自动
- * 渲染成 `mcp:operator` 提示段。放那儿的好处是只有一处来源、换任何 MCP 客户端都在；
- * 放这儿就得跟着工具描述一起手动同步。
+ * 通用工具说明来自 MCP server 的 `initialize.instructions`，由宿主渲染成
+ * `mcp:operator`。只有选中预设的会话才加载领域角色与基于回执的提示。
  *
  * 为什么命令走 CLI 而不是 MCP：斜杠命令在**宿主进程**里执行，拿不到 MCP 的客户端连接；
  * 而 `operator-agent` 是同一个判定层的进程入口，参数与 MCP 工具同源。
@@ -20,6 +18,7 @@ import { homedir } from "node:os";
 import { delimiter, dirname, isAbsolute, join, resolve as resolvePath } from "node:path";
 import { startModelRelay } from "./model-relay.mjs";
 import { installHostModelBudget } from "./host-model-budget.mjs";
+import { operatorPreset, selectHeadless } from "./operator-preset.mjs";
 import { HostModelLedger } from "./host-model-ledger.mjs";
 import { MANIFEST } from "./manifest.mjs";
 import { configureJournalRunner, readHostTask } from "./journal.mjs";
@@ -468,6 +467,9 @@ export function formatStatus(payload, runDir = undefined) {
 
 export function apply(ctx, config = {}) {
   let hostBudget;
+  // An explicit headless selection must also fail when the budget (and
+  // therefore the preset registration) is disabled, never run unscoped.
+  ctx.inject?.(["headlessStartup", "agentPresets"], selectHeadless);
   if (config?.hostModelBudget !== undefined && config.hostModelBudget !== false) {
     ctx.inject(["llm", "tools", "agents", "sessionQuery"], async function operatorHostBudget(hostCtx) {
       await hostCtx.effect(() => {
@@ -478,6 +480,11 @@ export function apply(ctx, config = {}) {
           return controller();
         };
       }, "operator-tools.hostModelBudget");
+      // Web has a preset registry, vanilla headless does not. Keep the existing
+      // plugin usable in both. Never advertise a preset without the budget gate.
+      hostCtx.inject(["agentPresets"], async function operatorMode(scoped) {
+        await scoped.effect(() => scoped.agentPresets.register(operatorPreset()), "operator-tools.preset");
+      });
     });
   }
   const relayConfig = config?.modelRelay;

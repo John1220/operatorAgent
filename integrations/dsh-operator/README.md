@@ -3,11 +3,17 @@
 把 [operator-agent](../../README.md) 的**判定层**接成 DeepSeek Harness（DSH）的工具：
 判一个算子核能不能编译、对不对、快不快，读数可不可信，并向 DSH 外层提供生成与修复材料。
 
-**它不是什么**：不是新的 agent。判定全部来自 `operator-agent` 既有模块
-（`Verifier` / `measurement` / `eligibility` / `anticheat` / `failure_route`），
-这个包提供 DSH 侧的安装配置、`/op` 命令与原生主模型预算 hook。
+通用会话沿用原有 MCP 工具、`/op` 和主模型预算。启用 `hostModelBudget: {}` 且宿主提供预设注册表时，可以在新会话中选择 **Operator Agent**。它限定算子工具范围，并在可修复的验证失败后自动取回本轮证据摘要。判定、预算和终评仍以 Python 与宿主账本为准。
 
-当前开发树为 Python **0.7.2** / 插件 **0.2.10** / 工具契约 **20**。首次试用可从[自助试跑指南](../../docs/testing/v072-quickstart.md)开始：先用自然语言描述 CPU ReLU 需求，再按需查看安装、证据和可选验收步骤。
+使用固定候选清单时，预设会为已完成的探索项返回 `view=candidate_progress`。模型能看到本轮正确性、性能是否达标、有效读数、推荐轮次、剩余额度和下一项。完整材料仍在回执指向的证据目录。测量异常、绑定不符、未完成项及独立终评沿用完整回执。参见[十候选实测](../../docs/v018/incremental.md)。
+
+固定清单已可执行时，首次显式读取 `operator_context(phase=generate)` 会收到 `view=plan_generate`。它保留契约、接口、后端限制、测试意图、用例总数、反作弊要求、预算和下一项，省略逐例数据、生成规约和模板。相同会话、任务和后端再次读取可取得完整材料。开放式生成、尚待验证的起点、未完成的验证和绑定不一致时保留原回包。完整材料仍由 Python 生成、检查并落盘，原始回包大小限制仍生效。参见[生成上下文实测](../../docs/v018/generate.md)。
+
+从新会话接续可执行的固定清单时，`operator_resume` 首次返回 `view=plan_resume`。按 `next_context` 和 `host_task.candidate_progress.next_candidate` 继续，并沿用原任务的执行目标。最近一轮读数见 `latest_candidate`，推荐源码见 `candidate`，两者可能不同。原任务标识、契约、截止时间、总额度和已用次数仍用于 DSH 绑定。需要完整恢复回包时可在同一会话再次读取。指定历史轮次、开放式任务、未结算的验证和终评阶段保留原回包。参见[恢复上下文对照](../../docs/v018/resume-context.md)。
+
+当独立终评已完成、账本封账且没有待办验收时，预设保留完整终评回执，提示直接报告。L2 通过时仍需单独报告 L3 是否达标和 `formal_delivery` 的判定。首次用 `operator_status(run_dir)` 查询符合条件的终态任务时，模型看到 `view=terminal_status`，包括实交源码、独立复测、测量资格、选版、剩余额度和证据路径。同一 Agent 再查可取得原回包，过长内容仍受 DSH 展示上限约束。指定 `invocation_id` 的调用、进行中、失败、身份不符、未结算及框架验收任务沿用原路径。参见[终评与状态对照](../../docs/v018/terminal.md)。
+
+当前开发树为 Python **0.7.2** / 插件 **0.2.14** / 工具契约 **36**（15 个 host 工具）。请使用同一份源码构建的 Python 和插件，单看 Python 版本号无法确认配对。参见 [v0.18 隔离试跑与验收](../../docs/v018/README.md)。Headless 使用包内 [可选补丁](examples/v018/headless.patch.json)，只用于已加载插件的全新主会话。
 
 ---
 
@@ -19,19 +25,17 @@
 
 ## 2. 安装
 
-### 2.1 Python 侧
+### 2.1 当前开发树的 Python 侧
 
 ```bash
-# 从 PyPI（分布名 dsh-operator-agent；import 名仍是 operator_agent）
-pip install dsh-operator-agent==0.7.2
-
-# 或直接从仓库装（开发）
-cd /path/to/operatorAgent && pip install .
+# 在仓库根目录安装当前源码
+python3.12 -m venv .venv
+.venv/bin/python3.12 -m pip install .
 ```
 
 装完应有两个命令：`operator-agent`（CLI）与 `operator-agent-mcp`（MCP stdio server）。
 
-### 2.2 从本地正式工件安装
+### 2.2 历史正式工件安装（v0.7.2，不含 Operator Agent 预设）
 
 正式交付为 Python `0.7.2`（PyPI 分布名 `dsh-operator-agent`）/ 插件 `0.2.10`，工具契约 **20**。本机安装目标为 `~/.local/share/operator-agent/v0.7.2/`；实际完成状态以正式安装回执和 UI 核对为准，不沿用候选回执。
 
@@ -94,9 +98,7 @@ dsh plugin --profile <非desktop的profile> add /path/to/operatorAgent/integrati
 > 请在 DSH 的 **插件 → 添加插件 → 安装第三方插件** 输入本地包路径，安装后启用。
 > 当前本机的配置助手可自动备份并配置 Python 路径，见[自助试跑指南](../../docs/testing/v072-quickstart.md)。
 
-本包的 `cordis.patch.yml` 会插**两条**记录：`mcp-operator`（host 模式七个工具 + server 的
-`instructions`）与 `operator-tools`（斜杠命令 `/op` 和原生模型预算 hook；给模型的提示段不在这里，
-见 §5.5）。手工安装时两条都要复制。
+本包的 `cordis.patch.yml` 会插入两条记录。`mcp-operator` 提供 host 工具和通用说明，`operator-tools` 提供斜杠命令 `/op`、原生模型预算和可选预设。手工安装时两条都要复制。
 
 > **装成组合包，别装成手工条目**：只有前者会出现在 GUI 插件页（有图标、可开关）。
 > 两者的区别、迁移步骤、以及「`engines.dsh` 失配导致组合包被静默跳过」这个坑，
@@ -153,11 +155,13 @@ pkill -f operator_agent.mcp_server     # 宿主会在 500ms 后自动重连并 r
 `pip uninstall operator-agent` 会让 MCP 工具变成「命令不存在」——`/op` 会明说
 找不到命令，宿主日志里记一条 `operator-tools: 找不到命令 …`（error 级，同类只记一次）。
 
-## 3. 模型调用模式：默认 host 与 legacy 配置
+## 3. 宿主驱动的模型调用
 
 **v0.7.2 组合包默认由 DSH 外层驱动。** MCP 环境设置 `OPERATOR_AGENT_WORKFLOW: host`，工作流为 `operator_prepare → operator_context → DSH 写代码 → operator_verify → DSH 修复 → final verify`。插件提供领域事实与指导，DSH 负责最终上下文、模型选择和迭代；此模式不需要 Python 的模型凭据或 `modelRelay`。验证预算跨调用持久化，并预留一次同源码的独立终评。默认 `operator-tools.config.hostModelBudget: {}` 启用主模型发送前硬门：prepare/resume 成功绑定后按任务预留模型次数及输出 token，重启不补额度。详见 §5 和[外层工作流说明](../../docs/design/dsh-host-context-workflow.md)。
 
-以下配置针对 v0.7.1 和兼容的内层模式。新版本需要在 MCP 环境显式设置 `OPERATOR_AGENT_WORKFLOW: legacy`，并在 `operator-tools.config` 设置 `hostModelBudget: false`；保留 MCP 的完整连接字段，才会按 legacy 模式使用 `operator_run`、`operator_repair` 和 `operator_bench`。两项必须一起修改，避免把 legacy 回执当作 host 任务绑定。
+### 历史配置归档
+
+以下内容至第 4 节之前仅适用于旧版。当前开发树已移除 `operator_run`、`operator_repair` 和 `operator_bench`，显式设置 `OPERATOR_AGENT_WORKFLOW: legacy` 会被拒绝。
 
 `operator_prepare` / `operator_verify` / `operator_capabilities` **不需要** LLM。
 需要的是「让本仓自己设计/写核/修复」的那两条路。在 mcp-client 那一行加 `env`
@@ -247,13 +251,17 @@ compat:
 dsh --profile <非desktop的profile> --dump-config | rg mcp-operator
 ```
 
-Desktop 重开后应在插件页核对插件 `0.2.10` 启用且两个组件运行中，再直接 `/op capabilities` 核对 Python `0.7.2` / 工具契约 `20`。在会话中让模型调用 `operator_capabilities` 可进一步核对 MCP 链路；`backends.{mock,local,ssh}.wired` 只说明接线，不证明已通过 GPU/SSH 验收。
+使用 v0.18 开发包时，重开 Desktop 后核对插件 `0.2.14` 的两个组件均在运行，用 `/op doctor` 和 `/op capabilities` 核对 Python `0.7.2` 与工具契约 `36`。在会话中调用 `operator_capabilities` 可进一步核对 MCP 链路。后端的 `wired` 字段只说明接线情况。
 
 ## 5. 工具与工作流
 
-host 模式提供七个工具：`operator_capabilities`、`operator_prepare`、`operator_context`、`operator_verify`、`operator_resume`、`operator_status`、`operator_cancel`。插件不组装最终 messages 或调用内层模型。
+host 模式的完整工具列表见 [manifest.json](manifest.json) 的 `host_tools`。生成、修复和终评共用 `operator_prepare`、`operator_context`、`operator_verify` 与 `operator_resume`。DSH 组装最终消息并调用模型。
 
-`operator_prepare.host_budget` 的默认值为：
+契约 36 的 `operator_context(phase=repair)` 在有完整证据时提供 `feedback.repair_evidence`。L2 启动时的 JIT 编译失败使用完整候选的源码坐标，行号从 1 开始，列按 UTF-8 字节从 0 开始。数值失败按布局汇总，标出同一输入在连续布局通过而在非连续布局失败的数量。上一轮可比时还会列出用例变化。专用预设自动读取同一轮摘要，诊断和提示均不替代完整独立终评。
+
+只做正确性验证时，给 `operator_prepare` 传 `stop_after="L2"`，探索与独立终评都继承上限。仅在已有正确实现需要建立 L3 性能基线时传 `seed_source` 完整源码。复现错误用 `operator_verify(code_file=...)` 提交原稿。详见[契约 35](../../docs/v018/prepare.md)。
+
+`operator_prepare.host_budget` 默认配置如下。
 
 ```json
 {
@@ -277,7 +285,7 @@ host 模式提供七个工具：`operator_capabilities`、`operator_prepare`、`
 
 验证终评预留不保证还剩足够的模型调用来发起终评或汇总，模型用完时必须如实停止。用户可直接运行 `/op status <run_dir>` 查看预算、候选源码与报告路径、在飞 invocation ID，再用 `/op cancel <run_dir> <invocation_id>` 取消验证；这两条命令不调用模型，即使模型额度已耗尽仍可用。DSH 会话取消由宿主处理；本地 abort 不证明服务商已停止执行或计费。
 
-以下为 legacy 模式的原工具说明；该模式另提供 `operator_context`，但不自动启用跨调用的 host 验证预算。
+以下 legacy 工具说明仅供查阅历史回执，当前开发树已退役该模式。
 
 工具契约 **6** 起，`verify` / `repair` / `bench` 各轮独立留存源码与完整结果。
 回包的 `evidence` 指向完整事实，`verify` / `repair` 还给出源码路径与完整 SHA256；

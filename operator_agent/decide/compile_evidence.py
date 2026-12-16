@@ -1,6 +1,7 @@
 """Bounded, typed provenance for one native Triton JIT compilation failure.
 
-This shared module deliberately never reads exception prose or executes source.
+Never parse a traceback or execute source. Only recognized native diagnostic
+templates on a matching AST call can supply an optional closed reason code.
 Locations are full-source Python AST coordinates: one-based lines and zero-based
 UTF-8 byte columns. Missing or ambiguous provenance stays unknown.
 """
@@ -13,11 +14,51 @@ import re
 
 
 SCHEMA = "candidate-jit-compile-failure-v1"
+DETAIL_SCHEMA = "candidate-jit-compile-failure-v2"
 PRODUCER = "triton.compiler.errors.CompilationError"
 PHASE = "candidate_launch"
 _FIELDS = {"schema", "producer", "phase", "source_hash", "helper_name", "line",
            "column", "end_line", "end_column", "node_ast_hash", "evidence_hash"}
 _LOCATION = ("lineno", "col_offset", "end_lineno", "end_col_offset")
+
+# Unknown compiler versions, aliases and unrecognized diagnostics keep v1.
+# Neither user-controlled names nor raw exception text cross this boundary.
+_REASONS = {
+    "Only one of input_precision and allow_tf32 can be specified":
+        ("tl.dot", "mutually_exclusive_input_precision_allow_tf32"),
+    "arange's arguments must be of type tl.constexpr": ("tl.arange", "constexpr_required"),
+    "arange must fit in int32": ("tl.arange", "int32_required"),
+    "arange's end argument must be greater than the start argument": ("tl.arange", "non_positive_range"),
+    "arange's range must be a power of 2": ("tl.arange", "power_of_two_range_required"),
+}
+_SHAPE_OPS = ("tl.load", "tl.store", "tl.where", "tl.broadcast_to")
+
+
+def _matches_call(node, operation, reason):
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name) and node.func.value.id == "tl"
+            and operation == "tl." + node.func.attr):
+        return False
+    if reason == "incompatible_dimensions":
+        return operation in _SHAPE_OPS
+    if (operation, reason) not in _REASONS.values():
+        return False
+    if operation == "tl.dot":
+        return {"input_precision", "allow_tf32"} <= {k.arg for k in node.keywords}
+    return True
+
+
+def _diagnostic(node, message):
+    if type(message) is not str or len(message) > 192:
+        return None
+    pair = _REASONS.get(message)
+    if pair and _matches_call(node, *pair):
+        return pair
+    if re.fullmatch(r"Cannot make_shape_compatible: incompatible dimensions at index [0-9]+: [0-9]+ and [0-9]+", message):
+        for operation in _SHAPE_OPS:
+            if _matches_call(node, operation, "incompatible_dimensions"):
+                return operation, "incompatible_dimensions"
+    return None
 
 
 def _sha(value):
@@ -152,6 +193,8 @@ def capture_compile_failure(error, code, phase):
                        source_hash=_sha(code), helper_name=helpers[0].name,
                        line=line, column=column, end_line=end_line,
                        end_column=end_column, node_ast_hash=_node_hash(full_node))
+        if detail := _diagnostic(full_node, attributes.get("error_message")):
+            payload.update(schema=DETAIL_SCHEMA, operation=detail[0], reason=detail[1])
         payload["evidence_hash"] = _seal(payload)
         return validate_compile_failure(payload, code)
     except (AttributeError, KeyError, TypeError, ValueError, RecursionError, UnicodeError):
@@ -160,12 +203,15 @@ def capture_compile_failure(error, code, phase):
 
 def validate_compile_failure(payload, code):
     """Recheck a strict payload against the original full candidate source."""
-    if type(payload) is not dict or set(payload) != _FIELDS:
+    if type(payload) is not dict:
+        return None
+    detailed = payload.get("schema") == DETAIL_SCHEMA
+    if set(payload) != (_FIELDS | {"operation", "reason"} if detailed else _FIELDS):
         return None
     try:
         tree = _parse(code)
         if (tree is None or any(type(payload[key]) is not str for key in ("schema", "producer", "phase"))
-                or payload["schema"] != SCHEMA or payload["producer"] != PRODUCER
+                or payload["schema"] not in (SCHEMA, DETAIL_SCHEMA) or payload["producer"] != PRODUCER
                 or payload["phase"] != PHASE or payload["source_hash"] != _sha(code)
                 or type(payload["helper_name"]) is not str
                 or not payload["helper_name"].isidentifier()
@@ -183,6 +229,11 @@ def validate_compile_failure(payload, code):
         location = tuple(payload[key] for key in ("line", "column", "end_line", "end_column"))
         matched = [node for _, node in _paths(helpers[0])
                    if _location(node) == location and _node_hash(node) == payload["node_ast_hash"]]
-        return dict(payload) if len(matched) == 1 else None
+        if len(matched) != 1:
+            return None
+        if detailed and (any(type(payload[k]) is not str for k in ("operation", "reason"))
+                         or not _matches_call(matched[0], payload["operation"], payload["reason"])):
+            return None
+        return dict(payload)
     except (AttributeError, KeyError, TypeError, ValueError, RecursionError, UnicodeError):
         return None

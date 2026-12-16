@@ -63,22 +63,19 @@ SUPPORTED_PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05", "
 
 
 HOST_INSTRUCTIONS = """\
-算子开发工具 workflow=host，DSH 工具名 mcp__operator__*。你负责组装上下文、写核和迭代。
-插件冻结契约、提供材料、执行与判定，不调用内部模型。
-显式声明 operator / precision，缺字段返回 explicit_declaration_required 和 missing_fields。
-不确定时先用 operator_normalize 起草并核对，提案不冻结任务。
+算子工具 workflow=host，DSH 名称 mcp__operator__*。你负责组装上下文、写核和迭代，插件执行判定，不调模型。
+operator_prepare 冻结契约和预算。显式传 operator、precision，缺项见 explicit_declaration_required 的
+missing_fields。不确定时先用 operator_normalize 起草并核对。仅验正确性设 stop_after=L2。
+仅性能基线传 seed_source 源码。从零实现或修错时省略，复现原稿用 operator_verify 的 code 或 code_file。
 
-流程：operator_prepare 冻结任务及有限验证预算；operator_context(phase=generate,
-backend=实际后端) 取得权威任务事实、ABI、生成规约和指导材料；结合用户意图生成完整
-kernel 源码，调用 operator_verify(code=..., candidate_origin=outer)。代码生成前必须取得
-context，不要凭算子名推测参数名、dtype、shape 或 strides。领域指导不能覆盖冻结契约。
-真实 GPU 用 backend=ssh 和用户已授权的目标；离线用 fake 与 Python/NumPy，始终 test_only。
-
-验证失败时调用 operator_context(phase=repair, verification_round=返回的 round,
-backend=实际后端)，取得绑定该源码和验证结果的反馈，再自行修改代码并验证。
-上下文中的原始角色模板是可选材料，你负责最终拼接；它们不是已经渲染好的模型消息。
-route 与 eligibility 一起读；conflict.action=hold_for_measurement 时先恢复观测资格。
-validity=degraded/unknown 不支持性能提升或继续调参的结论。诊断是假设，不是通过凭据。
+写核前必须调用 operator_context(phase=generate,backend=实际后端)，按契约、ABI 和生成规约核对
+参数名、dtype、shape 和 strides。可选模板和领域指导不能覆盖契约。完整源码用
+operator_verify(code=..., candidate_origin=outer) 验证。真卡用 backend=ssh 和已授权目标。
+离线用 fake 与 Python/NumPy，始终 test_only。
+失败后用 operator_context(phase=repair,verification_round=返回的 round,backend=实际后端)
+读取同轮反馈，修改并复验。repair_evidence 若含编译位置，先看完整源码对应行及其输入；
+数值失败按布局和同输入对照缩小范围。未执行的用例没有数值结论。诊断仅供参考。route 与 eligibility 一起读。
+conflict.action=hold_for_measurement 时先恢复观测资格。validity=degraded/unknown 时不报收益、不调参。
 
 固定 GPU 的任务保持 SSH 后端，复现时省略 gpu 继承固定卡。host_gpu_busy 时等待释放，
 不要立即重复派发或切换 mock。已明确编译或数值失败的候选须修改后再提交。
@@ -117,8 +114,9 @@ operator_context(phase=profile_compare,experiment_id,parent_profile_id,profile_i
 以子代轮次和两份报告检查假设，收益单看 L3。
 
 完整 L2 通过后，使用同一源码再次 operator_verify(verification_purpose=final) 完成独立
-终评；探索调用不能用掉预留的最终验证。final 默认采用账本推荐的最快合格源码；只有给出
-override_reason 才显式送评其它源码。
+终评。保留原 backend 和目标，SSH 必填 host。final 可省略 code 和 code_file，自动复验账本
+最快合格源码或最近完整 L2 通过版。显式换版需源码和 override_reason。固定清单任务按
+candidate_progress.next_candidate 逐项验证，清单完成才终评，文件编号与验证轮号独立。
 
 契约声明了框架验收（operator_prepare 的 framework_accept 判据块）时，独立终评**不是**
 最后一步：终评回包与 operator_resume 会给出同一份 next_action=run_framework_accept 与
@@ -411,7 +409,7 @@ def _tool_definitions(host_mode=None) -> list[dict]:
                 "required": ["request", "shapes", "operator", "precision", "run_dir"],
                 "properties": {
                     "request": {"type": "string",
-                                "description": "自然语言请求：**只进产物与审计，不参与判据推导**"},
+                                "description": "保留原任务语义及验证范围。算子类型与精度须显式声明。"},
                     "shapes": _SHAPES,
                     "run_dir": {"type": "string", "description": "回合目录（绝对路径更好；调用方拥有布局）"},
                     # `operator` / `precision` 没有默认值：本层不做关键词推断，缺了就拒绝。
@@ -524,7 +522,9 @@ def _tool_definitions(host_mode=None) -> list[dict]:
     ]
     definitions.insert(1, {
         'name': 'operator_context',
-        'description': '取得本轮领域材料与权威任务事实，由宿主组装上下文并写代码；不调用模型、不执行候选。修复/优化需选择完成的验证轮次。',
+        'description': ('取得本轮领域材料与权威任务事实，由宿主组装上下文并写代码；不调用模型、不执行候选。'
+                        '修复/优化需选择完成的验证轮次。repair 的 feedback.repair_evidence 可含编译位置或数值失败分组。'
+                        '仅 phase=profile_detail 可传 offset 和 limit。'),
         'inputSchema': {'type': 'object', 'additionalProperties': False,
             'required': ['run_dir', 'backend'],
             'properties': {
@@ -558,6 +558,9 @@ def _tool_definitions(host_mode=None) -> list[dict]:
         'type': 'string', 'maxLength': 64,
         'description': '把这个实验标记为已验证（实验 id 来自 operator_context 的 optimization.experiment.id）'}
     if host_mode:
+        verify_tool['inputSchema']['anyOf'].append({
+            'required': ['verification_purpose'],
+            'properties': {'verification_purpose': {'enum': ['final']}}})
         for name, (description, _) in _REPRO_TOOLS.items():
             definitions.append(dict(name=name, description=description, inputSchema=_repro_schema(name)))
         definitions.insert(0, {
@@ -663,8 +666,12 @@ def _tool_definitions(host_mode=None) -> list[dict]:
         })
         selected = [tool for tool in definitions if tool['name'] in HOST_TOOLS]
         prepared = next(tool for tool in selected if tool['name'] == 'operator_prepare')
+        prepared['inputSchema']['properties']['stop_after'] = {
+            'type': 'string', 'enum': ['L2', 'L3'],
+            'description': '冻结验证上限。仅验正确性选 L2，探索与独立终评均不测性能。需测性能选 L3。'}
         prepared['inputSchema']['properties']['seed_source'] = {
-            'type': 'string', 'description': '优化已有算子时封存起点源码文本；host workflow 专用'}
+            'type': 'string', 'description': '仅优化已有正确实现时传完整源码文本，须先通过 L2 并建立 L3 基线。'
+            '从零实现或修错请省略，勿传 empty 或路径。'}
         prepared['inputSchema']['properties']['preflight_receipt'] = {
             'description': 'noise-preflight-v1 回执对象或普通文件路径；封存当前 GPU 窗口噪声带',
             'anyOf': [{'type': 'object'}, {'type': 'string'}]}
@@ -673,6 +680,12 @@ def _tool_definitions(host_mode=None) -> list[dict]:
             'description': ('框架输入清单路径（batches + model 规格）。声明了 framework_accept 时'
                             '在准备阶段就按字节封进 run_dir，冻结了 inputs_sha256 则必须对得上；'
                             '终评后的 next_context 因此能给出可执行的 inputs，不必靠宿主记忆路径')}
+        prepared['inputSchema']['properties']['candidate_plan'] = {
+            'type': 'object', 'additionalProperties': False, 'required': ['level', 'files'],
+            'description': '仅显式要求测完整清单时设置。按序冻结文件哈希，完成全部 L2 或有效 L3 后才允许终评。',
+            'properties': {'level': {'enum': ['L2', 'L3'], 'type': 'string'},
+                           'files': {'type': 'array', 'items': {'type': 'string'}, 'minItems': 1,
+                                     'description': '不同源码的 .py 绝对路径，起点另计。'}}}
         prepared['inputSchema']['properties']['host_budget'] = {
             'type': 'object', 'additionalProperties': False,
             'properties': {
@@ -715,8 +728,8 @@ def _text_result(payload: dict, *, is_error: bool = False, compact=False) -> dic
 def _call_tool(name: str, arguments: dict) -> dict:
     _guard_host_tool(name)
     if name == 'operator_resume':
-        from .host_workflow import resume
-        return _text_result(resume(**dict(arguments or {})), compact=True)
+        from .host_workflow import resume, resume_preview
+        return _text_result(resume_preview(resume(**dict(arguments or {}))), compact=True)
     if _host_mode() and name in ('operator_context', 'operator_verify', 'operator_profile'):
         from ..execute.host_task_budget import host_task_enabled
         if not arguments.get('run_dir') or not host_task_enabled(arguments['run_dir']):
@@ -782,12 +795,15 @@ def _call_tool(name: str, arguments: dict) -> dict:
         if not run_dir:
             raise ToolError("run_dir_required", "prepare 需要 run_dir")
         host_budget = args.pop('host_budget', {} if _host_mode() else None)
+        candidate_plan = args.pop('candidate_plan', None)
+        stop_after = args.pop('stop_after', None)
         seed_source = args.pop('seed_source', None)
         preflight_receipt = args.pop('preflight_receipt', None)
         framework_inputs = args.pop('framework_inputs', None)
         if _host_mode() and type(host_budget) is not dict:
             raise ToolError('invalid_host_budget', 'host_budget must be an object in host workflow.')
-        return _text_result(prepare(args, run_dir, host_budget=host_budget,
+        return _text_result(prepare(args, run_dir, host_budget=host_budget, candidate_plan=candidate_plan,
+                                    stop_after=stop_after,
                                     seed_source=seed_source, preflight_receipt=preflight_receipt,
                                     framework_inputs=framework_inputs))
     if name == "operator_verify":
@@ -797,8 +813,10 @@ def _call_tool(name: str, arguments: dict) -> dict:
         run_dir = args.pop("run_dir", None)
         code = args.pop("code", None)
         code_file = args.pop("code_file", None)
-        if bool(code) == bool(code_file):
-            raise ToolError("code_source_ambiguous", "code 与 code_file 必须给且只给一个")
+        implicit = (args.get('verification_purpose') == 'final'
+                    and 'code' not in arguments and 'code_file' not in arguments)
+        if not implicit and (bool(code) == bool(code_file) or ('code' in arguments and 'code_file' in arguments)):
+            raise ToolError("code_source_ambiguous", "探索需提供 code 或 code_file 之一。终评复用推荐版可同时省略。")
         if code_file:
             code = Path(code_file).read_bytes().decode("utf-8")
         return _text_result(verify(run_dir, code, **args))

@@ -557,7 +557,7 @@ def _verified_feedback(source, verification, contract_hash):
 
 def build_host_context(task, contract, *, backend='ssh', phase='generate',
                        source=None, verification=None, task_id='',
-                       observed_hardware='', attention_experiments=False):
+                       observed_hardware='', attention_experiments=False, previous_verification=None):
     """Return detached domain facts/materials; never a complete prompt/messages.
 
     ``contract`` must be the frozen contract for ``task``. Repair/optimization
@@ -619,6 +619,11 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
     if verification is not None:
         typed, feedback = _verified_feedback(source, verification, contract.hash)
         diagnosis = diagnose_candidate(source, task, typed)
+        if phase == 'repair' and not feedback['hold_reasons']:
+            from .diagnostics.repair import repair_evidence
+            facts = repair_evidence(source, verification, suite, previous_verification)
+            if facts:
+                feedback['repair_evidence'] = facts
     body = dict(schema=CONTEXT_SCHEMA, phase=phase, contract_hash=contract.hash,
         context_owner='host', model_calls=0,
         authoritative=dict(task=dict(kernel_type=contract.kernel_type,

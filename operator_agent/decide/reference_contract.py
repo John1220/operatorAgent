@@ -179,6 +179,10 @@ REGISTERED = {PROFILE_V2: ReferenceContract(ExecutionIdentity(**PINNED_RUNTIME))
               PROFILE_FUSED_LN_RESIDUAL: FUSED_LN_RESIDUAL_REFERENCE}
 
 
+LAYERNORM_PY312 = _replace(REGISTERED[PROFILE_V2], execution=_replace(
+    REGISTERED[PROFILE_V2].execution, native_libraries=ATTENTION_PY312.execution.native_libraries))
+
+
 def registered_reference(profile=PROFILE_V2):
     """按 profile 取受信任参考；未知 profile 抛（不兜默认）。"""
     try:
@@ -234,7 +238,7 @@ def as_reference(raw):
         expected = registered_reference(spec.profile)
     except ReferenceIdentityError:
         raise
-    if spec != expected and spec not in (ATTENTION_PY312, FUSED_LN_RESIDUAL_PY312):
+    if spec != expected and spec not in (ATTENTION_PY312, FUSED_LN_RESIDUAL_PY312, LAYERNORM_PY312):
         raise ReferenceIdentityError("reference definition/execution not in trusted v2 registry")
     return spec
 

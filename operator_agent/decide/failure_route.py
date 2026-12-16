@@ -27,7 +27,8 @@ from dataclasses import dataclass
 from typing import Iterable, Optional
 
 from ..core import tolerance
-from ..decide.measurement import TRANSPORT_KEY, TRANSPORT_UNKNOWN
+from .compile_evidence import validate_compile_failure
+from .measurement import TRANSPORT_ANSWERED, TRANSPORT_KEY, TRANSPORT_UNKNOWN
 
 
 # 五路动作 (§8 表的「策略」列)
@@ -127,8 +128,51 @@ _SILENT_MARKERS = (
 )
 
 
+def candidate_compile_site(metrics, source):
+    event = candidate_compile_event(metrics, source)
+    if event:
+        return {k: event[k] for k in ('line', 'column', 'end_line', 'end_column')}
+
+
+def candidate_compile_event(metrics, source):
+    """Resolve a native JIT event on the primary input or a failed suite case.
+
+    Only revalidated candidate facts may enter the repair context.
+    The compiler's fragment coordinates in a traceback are not source lines.
+    """
+    def known(m):
+        return (isinstance(m, dict) and not m.get('reference_error')
+                and not m.get('reference_identity_unknown')
+                and m.get('input_fidelity_verified', True) is True
+                and m.get(TRANSPORT_KEY, TRANSPORT_ANSWERED) == TRANSPORT_ANSWERED)
+
+    if (not source or not known(metrics) or metrics.get('correctness_primary_verdict') == 'unknown'):
+        return None
+    suite = metrics.get('correctness', {})
+    if not isinstance(suite, dict) or suite.get('verdict', 'failed') != 'failed':
+        return None
+    cases = suite.get('cases', [])
+    if not isinstance(cases, list):
+        return None
+    candidates = [metrics]
+    for case in cases:
+        if not isinstance(case, dict) or case.get('verdict') == 'unknown':
+            return None
+        for key in ('metrics', 'repeat_metrics'):
+            if key in case and not known(case[key]):
+                return None
+            if key in case and case.get('verdict') == 'failed':
+                candidates.append(case[key])
+    for m in candidates:
+        if m.get('device') == 'cuda' and m.get('input_fidelity_verified') is True:
+            site = validate_compile_failure(m.get('candidate_compile_failure'), source)
+            if site:
+                return site
+    return None
+
+
 def classify(verify_results: Iterable,
-             *, backend_error: Optional[str] = None,
+             *, source: Optional[str] = None, backend_error: Optional[str] = None,
              lib_fallback: bool = False) -> Route:
     """把一次验证回合归到 §8 的五路。`verify_results` 是 VerificationResult 序列。
 
@@ -182,6 +226,16 @@ def classify(verify_results: Iterable,
     if any(m in texts for m in _SILENT_MARKERS) or "reference_uninformative" in low:
         return Route(ROUTE_HOLD, "silent", False, False, False,
                      "参考侧没有可比对象: 不动候选、不沉淀教训")
+
+    # L1 can succeed before Triton specializes a kernel at its first L2 launch.
+    for r in failed:
+        level = getattr(r, 'level', None)
+        if getattr(level, 'value', level) == 'L2':
+            site = candidate_compile_site(getattr(r, 'metrics', None), source)
+            if site:
+                return Route(ROUTE_FIX, 'compile', True, True, False,
+                             f"L2 启动时 JIT 编译失败，检查候选源码第 {site['line']} 行及其输入。"
+                             "修复后重新验证，未运行的用例没有数值结论。")
 
     # 4a) 编译错误先于基础设施：远端编译失败的消息里一定有 "ssh"
     if any(m in low for m in _COMPILE_MARKERS):

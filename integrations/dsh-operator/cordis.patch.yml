@@ -1,9 +1,8 @@
 # DSH 侧接线：两条记录。
-#   1) mcp-operator   —— MCP stdio server（host 十工具；legacy 保留内层入口，
-#                        给模型的说明也在它这里：server 的 `initialize.instructions`）
-#   2) operator-tools —— 斜杠命令 `/op` 和原生主模型预算硬门，不注册提示段
+#   1) mcp-operator   —— MCP stdio server，提供 host 工具与 initialize.instructions
+#   2) operator-tools —— /op、主模型预算和可选的 Operator Agent 预设
 #
-# 这里**不写死绝对路径**：默认假定 `pip install operator-agent` 装出了 `operator-agent`
+# 默认假定配套的 Python wheel 装出了 `operator-agent`
 # 与 `operator-agent-mcp` 两个命令。若装在 venv、或想直接从源码树跑，用下面注释里的形态。
 - insert:
     - id: mcp-operator
@@ -20,19 +19,14 @@
         failOnStartupError: false
         env:
           OPERATOR_AGENT_WORKFLOW: host
-        # v0.9 起 host 是默认；这一行保留为显式声明。要用 legacy 内层模型工作流：
-        # 把下面这行改成 OPERATOR_AGENT_WORKFLOW: legacy，并配 hostModelBudget: false
-        # and set operator-tools.config.hostModelBudget: false below.
-        #   LLM_BASE_URL: https://your-endpoint/v1
-        #   LLM_MODEL: your-inner-model
-        #   LLM_API_KEY_FILE: ~/.config/operator_agent/llm.key
-        #   LLM_THINKING_PARAMETER: enable_thinking   # 阿里云百炼：顶层开关，默认仍关闭思考
+        # 模型和思考强度由 DSH 配置。旧内层工作流已退役。
 
     - id: operator-tools
       name: dsh-operator-agent
       config:
         command: operator-agent
         timeoutMs: 60000
+        # 宿主有 agentPresets 且主模型预算启用时，注册预设供新会话选择。
         hostModelBudget: {}
         # 从源码树跑的形态（没 pip install 时）：
         # command: /abs/path/to/python3
