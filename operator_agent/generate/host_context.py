@@ -25,6 +25,12 @@ CONTEXT_SCHEMA = 'operator-host-context-v1'
 PHASES = ('generate', 'repair', 'optimize')
 BACKENDS = ('fake', 'mock', 'local', 'ssh')
 MAX_CONTEXT_BYTES = 40 << 10
+
+
+class ContextSizeError(ValueError):
+    """Required materials still exceed the context budget after optional sections were dropped."""
+
+
 #: 技能分节最多占上下文预算的几成。**四分之一**, 显式写出来而不是拍脑袋:
 #: 技能是「规则」不是「事实」—— 事实再多也得让规则有地方摆, 而规则被挤掉的后果
 #: (写出会被反作弊拦下的核) 比少几条事实贵。
@@ -557,7 +563,8 @@ def _verified_feedback(source, verification, contract_hash):
 
 def build_host_context(task, contract, *, backend='ssh', phase='generate',
                        source=None, verification=None, task_id='',
-                       observed_hardware='', attention_experiments=False, previous_verification=None):
+                       observed_hardware='', attention_experiments=False, previous_verification=None,
+                       optimization_materials='default'):
     """Return detached domain facts/materials; never a complete prompt/messages.
 
     ``contract`` must be the frozen contract for ``task``. Repair/optimization
@@ -705,7 +712,9 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
     # 宿主本来就自己组装消息），名字/角色/sha256 全部保留 —— 需要原文的人仍能按哈希取回。
     # 2026-11-08：attention 在 S=4096 的 optimize 体是 41.3 KB，只超 334 字节，
     # 却足以让 arm C 完全拿不到上下文（`host context byte limit exceeded`）。
-    if _size(dict(body, hash=digest(body))) > MAX_CONTEXT_BYTES:
+    compact = phase == 'optimize' and optimization_materials in ('compact', 'minimal')
+    minimal = compact and optimization_materials == 'minimal'
+    if minimal or _size(dict(body, hash=digest(body))) > MAX_CONTEXT_BYTES:
         dropped = []
         # 先丢最不承重的: 近失候选 (可选材料), 再丢模板正文。**整份丢, 不截断** ——
         # 半份源码编不出来 (那是假资产), 半份模板只是少一段参考材料。
@@ -728,27 +737,32 @@ def build_host_context(task, contract, *, backend='ssh', phase='generate',
                 'near-miss candidate sources and template texts omitted to stay inside the '
                 'context byte budget; their sha256 entries still identify the full artifacts')
         context = dict(body, hash=digest(body))
-        # Large Attention suites can exhaust the remaining bytes even without
-        # templates. Re-select whole sections with a shared per-phase budget.
-        if (contract.kernel_type == 'attention' and _size(context) > MAX_CONTEXT_BYTES
+        # A large suite or a long parent kernel can exhaust the remaining bytes.
+        # Re-select complete sections, down to the mandatory rules if necessary.
+        if ((compact or contract.kernel_type == 'attention') and (minimal or _size(context) > MAX_CONTEXT_BYTES)
                 and phase == 'optimize' and task.target.dsl == 'triton'):
             base = [item for item in body['material_integrity']['required']
                     if item['kind'] != 'domain_rules']
-            for divisor in (2, 4):
+            budgets = [skill_budget // 2, skill_budget // 4]
+            if minimal:
+                budgets = [1]  # zero would mean unlimited. Priority-zero rules are always kept.
+            elif compact:
+                budgets.extend([skill_budget // 8, 1])
+            for budget in budgets:
                 skills = _materials(manager, phase, task.target.dsl, state=failure_state,
-                                    budget=skill_budget // divisor)['skills']
+                                    budget=budget)['skills']
                 body['materials']['skills'] = skills
                 body['material_integrity']['required'] = base + [
                     dict(kind='domain_rules', name=row['name'], role=row['role'], sha256=row['sha256'])
                     for row in skills]
-                body['material_integrity']['skill_budget_per_role'] = skill_budget // divisor
+                body['material_integrity']['skill_budget_per_role'] = budget
                 context = dict(body, hash=digest(body))
                 if _size(context) <= MAX_CONTEXT_BYTES:
                     break
         if _size(context) > MAX_CONTEXT_BYTES:
-            raise ValueError('host context byte limit exceeded')
+            raise ContextSizeError('host context byte limit exceeded')
         return context
     context = dict(body, hash=digest(body))
     if _size(context) > MAX_CONTEXT_BYTES:
-        raise ValueError('host context byte limit exceeded')
+        raise ContextSizeError('host context byte limit exceeded')
     return context

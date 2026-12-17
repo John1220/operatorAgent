@@ -23,6 +23,7 @@ from ..core.run_contract import atomic_json, digest
 from ..core.run_layout import write_once_artifact
 from .task_cancellation import valid_invocation
 from .task_clock import monotonic
+from . import search_policy as search
 import time
 
 
@@ -454,7 +455,23 @@ def _ptx_duplicates(records):
     return duplicates
 
 
-def _selection(records, band_pct, band=None):
+def _search_window(record, active, band):
+    perf = record.get('performance') or {}
+    if (record.get('search_evidence') != 'timing' or not _verification_round(record)
+            or band.get('source') != BAND_PREFLIGHT
+            or not active and record.get('role') != 'baseline'):
+        return False
+    for left in (active['baseline'], active['best']) if active else (record,):
+        pair = _pair_evidence(left, record, band)
+        if not pair['comparable'] or not pair['formal_clean']:
+            return False
+    return (perf.get('benchmark_contaminated') is False
+            and (perf.get('measurement_validity') != 'valid'
+                 or (_finite_positive(perf.get('speedup_vs_baseline'))
+                     and type(perf.get('l3_passed')) is bool)))
+
+
+def _selection(records, band_pct, band=None, *, strict=False):
     """Fastest eligible L3 median per comparable window group.
 
     A card/software change (or a new stable clock window) starts a new *group*:
@@ -470,6 +487,7 @@ def _selection(records, band_pct, band=None):
     seed_source = next((row.get('source_hash') for row in records
                         if row.get('role') == 'baseline'), None)
     groups = {}
+    duplicates = {d['record_id'] for d in _ptx_duplicates(records)} if strict else set()
     rows, last_group = [], None
     for record in records:
         performance = record.get('performance')
@@ -491,6 +509,10 @@ def _selection(records, band_pct, band=None):
             row['reason'] = 'finished_after_deadline'
         elif record.get('full_l2_passed') is not True:
             row['reason'] = 'full_l2_not_passed'
+        elif strict and not _search_window(record, groups.get(last_group), band):
+            row['reason'] = 'untrusted_window'
+        elif record['id'] in duplicates:
+            row['reason'] = 'compiled_duplicate'
         elif not _eligible_performance(performance):
             row['reason'] = 'l3_not_valid_or_not_persistable'
         else:
@@ -542,6 +564,8 @@ def _selection(records, band_pct, band=None):
                     row['comparison'] = pair
                     current = (group['best'].get('performance') or {})['median_time_ms']
                     delta = (current - performance['median_time_ms']) / current * 100.0
+                    if strict:
+                        delta = float(search.change(current, performance['median_time_ms']))
                     row['delta_vs_best_pct'] = delta
                     if not pair['comparable']:
                         row['reason'] = 'not_comparable:' + ','.join(pair['reasons'])
@@ -575,6 +599,8 @@ def _selection(records, band_pct, band=None):
             best_perf = best.get('performance') or {}
             delta = ((base_perf['median_time_ms'] - best_perf['median_time_ms'])
                      / base_perf['median_time_ms'] * 100.0)
+            if strict:
+                delta = float(search.change(base_perf['median_time_ms'], best_perf['median_time_ms']))
             pair = _pair_evidence(baseline_row, best, band)
             reasons = []
             if not pair['comparable']:
@@ -617,7 +643,7 @@ def _final_recommendation(*, can_reserve_final, remaining_exploration, target, b
     return False, 'continue_exploration'
 
 
-def _delivery_formal(records, final_record, band, min_speedup=None):
+def _delivery_formal(records, final_record, band, min_speedup=None, *, strict=False):
     """Formal gain for the *submitted* source, confirmed by its own final L3.
 
     The explore recommendation is deliberately separate: a final that failed, was
@@ -653,6 +679,11 @@ def _delivery_formal(records, final_record, band, min_speedup=None):
         return result
     if not _eligible_performance(final_record.get('performance')):
         result['reasons'] = ['final_l3_not_valid_or_not_persistable']
+        return result
+    if strict and (final_record.get('final_comparable') is not True
+                   or final_record.get('search_evidence') != 'timing'
+                   or not _finite_positive(final_record['performance'].get('speedup_vs_baseline'))):
+        result['reasons'] = ['final_evidence_unknown']
         return result
     seed_source = next((row.get('source_hash') for row in records
                         if row.get('role') == 'baseline'), None)
@@ -700,6 +731,8 @@ def _delivery_formal(records, final_record, band, min_speedup=None):
     baseline_perf = baseline.get('performance') or {}
     delta = ((baseline_perf['median_time_ms'] - final_perf['median_time_ms'])
              / baseline_perf['median_time_ms'] * 100.0)
+    if strict:
+        delta = float(search.change(baseline_perf['median_time_ms'], final_perf['median_time_ms']))
     reasons = []
     if not pair['comparable']:
         reasons.append('not_comparable:' + ','.join(pair['reasons']))
@@ -875,7 +908,8 @@ def _candidate_progress(plan, records):
                 remaining=len(remaining), next_candidate=remaining[0] if remaining else None)
 
 
-def initialize_host_task(run, contract_hash, limits=None, *, candidate_plan=None, stop_after=None):
+def initialize_host_task(run, contract_hash, limits=None, *, candidate_plan=None, stop_after=None,
+                         search_policy=None):
     """Freeze once; a repeat with the same policy returns the original budget."""
     run = _run_path(run)
     _hash(contract_hash, 'contract_hash')
@@ -888,6 +922,8 @@ def initialize_host_task(run, contract_hash, limits=None, *, candidate_plan=None
         if not host_task_enabled(run):
             policy = dict(schema=SCHEMA, contract_hash=contract_hash,
                           limits=limits.as_dict(), required_case_ids=cases)
+            if search_policy is not None:
+                policy['search_policy'] = search_policy
             if candidate_plan is not None:
                 policy['candidate_plan'] = candidate_plan
             if stop_after is not None:
@@ -902,6 +938,7 @@ def initialize_host_task(run, contract_hash, limits=None, *, candidate_plan=None
         budget = HostTaskBudget(run, contract_hash)
         policy, state = budget._load()
         if (policy['limits'] != limits.as_dict() or policy['required_case_ids'] != cases
+                or policy.get('search_policy') != search_policy
                 or policy.get('candidate_plan') != candidate_plan or policy.get('stop_after') != stop_after):
             raise HostTaskBudgetError('host_task_binding', 'frozen host task policy differs')
         return budget._snapshot(policy, state)
@@ -1098,14 +1135,15 @@ class HostTaskBudget:
         last = correct[-1] if correct else None
         final = next((r for r in records if r['purpose']=='final'), None)
         band = _noise_band(self.run)
-        selection = _selection(records, band['pct'], band)
+        rules = policy.get('search_policy')
+        selection = _selection(records, band['pct'], band, strict=bool(rules))
         target = self._min_speedup()
-        formal_delivery = _delivery_formal(records, final, band, target)
+        formal_delivery = _delivery_formal(records, final, band, target, strict=bool(rules))
         best = selection['best']
         baseline = selection['active_baseline']
         seed_manifest = _optional_json(self.run/SEED)
         baseline_attempts = [r for r in records if r.get('role') == 'baseline']
-        if baseline is None:
+        if baseline is None and not rules:
             baseline = next((r for r in baseline_attempts if _timely_l2(r)
                              and _eligible_performance(r.get('performance'))), None)
         seed = None
@@ -1123,6 +1161,9 @@ class HostTaskBudget:
             seed = dict(sealed=True, source=str(seed_path),
                         source_hash=seed_manifest['source_hash'],
                         contract_hash=seed_manifest.get('contract_hash'), status=status)
+        if rules and (not seed or seed['source_hash'] != rules['seed_hash']
+                      or digest(_optional_json(self.run/PREFLIGHT)) != rules['preflight_digest']):
+            raise HostTaskBudgetError('host_task_binding', 'Search seed or preflight changed.')
         seed_ready = seed is None or seed['status'] == 'established'
         pending = sum(r['status']=='reserved' for r in records)
         remaining_exploration = limits['max_verifications']-1-sum(r['purpose']=='explore' for r in records)
@@ -1164,6 +1205,33 @@ class HostTaskBudget:
             can_reserve_final=can_reserve_final, remaining_exploration=0 if development_closed else remaining_exploration,
             target=target, best=best, candidates=selection['candidates'],
             attention_experiments=limits.get('attention_experiments', False))
+        model = self._model_budget(policy, state)
+        if rules:
+            seconds = min(limits['wall_clock_s']-elapsed, band['created_epoch']+WINDOW_SPAN_S-time.time())
+            decision = search.project(rules, records, selection, target=target, model=model,
+                seconds=seconds, slots=remaining_exploration, pending=bool(pending),
+                context_block=state.get('context_block'),
+                stopped=stop_reason if unconfirmed or (expired and not final) else None)
+            action = decision['action']
+            development_closed = action in ('finalize', 'blocked', 'pause', 'wait', 'report')
+            if 'early_final_allowed' in decision:
+                decision['early_final_allowed'] &= can_reserve_final
+            final_recommended = can_reserve_final and bool(best) and action == 'finalize'
+            can_reserve_final = final_recommended or decision.get('early_final_allowed', False)
+            final_recommendation_reason = decision['reason']
+            if not final and not pending and not unconfirmed and not expired:
+                if final_recommended:
+                    phase, stop_reason = 'awaiting_final', decision['reason']
+                elif action in ('blocked', 'pause'):
+                    phase, stop_reason = 'exhausted', decision['reason']
+                else:
+                    phase, stop_reason = 'awaiting_host', None
+            if final and final['status'] != 'reserved' and (
+                    final.get('finished_after_deadline') or final.get('accepted_by_supervisor') is False):
+                decision['result'] = 'unconfirmed'
+            if (final and final['status'] == 'completed'
+                    and final.get('search_evidence') == 'unknown' and not unconfirmed):
+                phase, stop_reason = 'final_failed', 'final_evidence_unknown'
         # 顺延封账（2026-12-07）：契约声明了框架验收的任务，**终评完成不等于这条流结束** ——
         # 设计的链是 prepare → verify → 独立终评 → 框架验收，最后一步排在终评之后。若在这里
         # 就报 terminal，宿主会在下一次请求时封账，最后一步的回执便再也进不了账本：跨轮、
@@ -1217,9 +1285,37 @@ class HostTaskBudget:
             final_selection=state.get('final_selection'),
             candidates=selection['candidates'],
             policy_hash=state['policy_hash'],
-            model_budget=self._model_budget(policy, state),
+            model_budget=model,
+            **({'search': decision} if rules else {}),
             wall_clock_scope='task_elapsed_across_calls; worker supervisor enforces in-flight deadline',
             reservation_unit='verification_dispatches_no_refund_not_gpu_seconds')
+
+    def search_policy(self):
+        with _locked(self.run):
+            policy, _ = self._load()
+            return policy.get('search_policy')
+
+    def context_exhausted(self, parent, source_hash, reserved):
+        """Settle a host-observed material limit without reserving a device or verification."""
+        with _locked(self.run):
+            policy, state = self._load()
+            before = self._snapshot(policy, state, dispatch=True)
+            decision = before.get('search') or {}
+            if (decision.get('version') != 3 or decision.get('mode') != 'improve_seed'
+                    or decision.get('best') != parent or decision.get('parent_source_hash') != source_hash
+                    or before['reserved'] != reserved):
+                return None
+            if decision['action'] == 'finalize' and before['can_reserve_final']:
+                return before
+            if not before['can_reserve_exploration']:
+                return None
+            state['context_block'] = dict(parent=parent, source_hash=source_hash, reserved=reserved)
+            state['max_elapsed_s'] = self._elapsed(state)
+            after = self._snapshot(policy, state, dispatch=True)
+            if not after['final_recommended']:
+                return None
+            _write_state(self.run, state, 'budget_settled', derived=self._derived(policy, state))
+            return after
 
     def snapshot(self, *, readonly=False):
         """现值。**不写**：预算状态只在真正的转移（开账/预占/结算）时落账。
@@ -1325,7 +1421,8 @@ class HostTaskBudget:
                         receipt_error='host_model_receipt_invalid')
 
     def reserve(self, source_hash, *, purpose='explore', evidence=None, owner_invocation_id=None,
-                final_selection=None, lease_host=None, lease_gpu_uuid=None, stop_after=None):
+                final_selection=None, lease_host=None, lease_gpu_uuid=None, stop_after=None,
+                code=None, experiment_id=None, timeout=300, backend=None):
         _hash(source_hash, 'source_hash')
         owner_invocation_id = _owner(owner_invocation_id)
         if purpose not in ('explore','final'):
@@ -1359,6 +1456,25 @@ class HostTaskBudget:
                     '任务已冻结为仅 L2，省略 stop_after 或使用 L2。未占用验证额度。')
             if stop_after is None:
                 stop_after = ceiling
+            search_meta = None
+            if 'search_policy' in policy:
+                if (stop_after != 'L3' or backend != 'ssh'
+                        or type(timeout) is not int or not 0 < timeout <= search.VERIFY_SECONDS
+                        or type(code) is not str or hashlib.sha256(code.encode()).hexdigest() != source_hash):
+                    raise HostTaskBudgetError('search_verify', 'Require bound source, SSH, L3 and timeout <= 480.')
+
+                def experiment(key):
+                    plan = _optional_json(self.run/'experiments'/f'{key}.json')
+                    context = _optional_json(self.run/'contexts'/f'{key}.json')
+                    opt = context.get('optimization') if type(context) is dict else None
+                    if type(plan) is dict and type(opt) is dict and plan == opt.get('experiment'):
+                        return plan
+
+                try:
+                    search_meta = search.authorize(snapshot, policy['search_policy'], source_hash,
+                                                   code, purpose, experiment_id, experiment)
+                except search.SearchError as error:
+                    raise HostTaskBudgetError(error.code, str(error)) from error
             progress = snapshot.get('candidate_progress')
             if progress and snapshot['unfinished']:
                 raise HostTaskBudgetError('candidate_plan_in_flight', 'Wait for the pending candidate.')
@@ -1417,6 +1533,8 @@ class HostTaskBudget:
                               reserved_monotonic=monotonic(), evidence=evidence,
                               full_l2_passed=None, owner_invocation_id=owner_invocation_id,
                               gpu_lease_owner=lease_owner, gpu_lease_key=lease.get('machine_key'))
+                if search_meta:
+                    record['search'] = search_meta
                 state['records'].append(record)
                 if final_selection is not None:
                     state['final_selection'] = dict(final_selection)
@@ -1497,6 +1615,22 @@ class HostTaskBudget:
                               source=full.get('source'), report=full.get('report'),
                               validity=full.get('validity'),
                               performance=_performance_facts(full))
+                if 'search_policy' in policy:
+                    record['search_evidence'] = search.evidence_kind(
+                        full, version=policy['search_policy']['version'], record=record,
+                        case_ids=policy['required_case_ids'])
+                    if record['purpose'] == 'final':
+                        band = _noise_band(self.run)
+                        prior = _selection(state['records'][:-1], band['pct'], band, strict=True)
+                        active = dict(baseline=prior['active_baseline'], best=prior['best'])
+                        record['final_comparable'] = bool(passed and active['best']
+                            and _eligible_performance(record['performance'])
+                            and _search_window(record, active, band))
+                    fingerprint = full.get('ptx_fingerprint')
+                    if (type(fingerprint) is dict and type(fingerprint.get('target')) is dict
+                            and fingerprint['target'] and type(fingerprint.get('sha256')) is str
+                            and _HASH.fullmatch(fingerprint['sha256'])):
+                        record['ptx_fingerprint'] = fingerprint
             elif evidence is not None:
                 record['evidence'] = self._evidence_path(evidence)
             state['max_elapsed_s'] = self._elapsed(state)
@@ -1507,6 +1641,26 @@ class HostTaskBudget:
             from .gpu_lease import release as release_lease
             release_lease(self.run, record.get('gpu_lease_owner') or '')
             return self._snapshot(policy,state)
+
+    def confirm_unstarted(self, invocation_id, reason):
+        """Only the owning supervisor can attest a failed launch after worker cleanup."""
+        from .backend_ownership import cleanup_state
+        owner = _owner(invocation_id, required=True)
+        directory = self.run/'tool-calls'/owner
+        with _locked(self.run):
+            policy, state = self._load()
+            last = state['records'][-1] if state['records'] else {}
+            if (policy.get('search_policy', {}).get('version') == 3
+                    and last.get('status') == 'failed' and last.get('purpose') == 'explore'
+                    and last.get('owner_invocation_id') == owner and last.get('gpu_lease_owner') == owner
+                    and not last.get('settled_by') and not last.get('performance')
+                    and not last.get('full_l2_passed') and not last.get('launch_refusal')
+                    and reason in ('gpu_busy', 'gpu_memory_low')
+                    and cleanup_state(directory, owner) == 'not_started'
+                    and not any(directory.glob('owned-session-ready-*'))):
+                last['launch_refusal'] = reason
+                _write_state(self.run, state, 'budget_settled', derived=self._derived(policy, state))
+            return self._snapshot(policy, state)
 
     def settle_owner(self, invocation_id, *, outcome='cancelled', reject_completed=False):
         """Settle only this owner's unfinished work after its supervisor reaped it.

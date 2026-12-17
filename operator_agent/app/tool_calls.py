@@ -241,6 +241,7 @@ class ToolCall:
         self.training_repro_step = name in (TRAINING_REPRO_SELECT_TOOL, TRAINING_REPRO_VERIFY_TOOL)
         self.repro_ssh = name in REPRO_OPERATIONS and arguments.get('backend') == 'ssh'
         self.host_budget = None
+        self.shared_h20 = False
         self.profile_context = None
         self.repro_context = None
         self.repro_lease = False
@@ -255,7 +256,18 @@ class ToolCall:
                 _, _, contract = prepared_task(self.run)
                 try:
                     self.host_budget = HostTaskBudget(self.run, contract.hash)
-                    remaining = self.host_budget.snapshot()['remaining_s']
+                    task_snapshot = self.host_budget.snapshot()
+                    remaining = task_snapshot['remaining_s']
+                    from ..execute.search_policy import shared_gpu
+                    self.shared_h20 = shared_gpu.enabled(task_snapshot, arguments.get('backend'))
+                    final = arguments.get('verification_purpose') == 'final'
+                    if self.shared_h20:
+                        remaining = shared_gpu.remaining(task_snapshot, final)
+                    if task_snapshot.get('search'):
+                        search = task_snapshot['search']
+                        from ..execute.search_policy import REPORT_SECONDS, VERIFY_SECONDS
+                        reserve = REPORT_SECONDS if final else search['final_seconds']
+                        remaining = min(remaining, VERIFY_SECONDS, search['seconds_left'] - reserve)
                 except HostTaskBudgetError as error:
                     raise ToolError(error.code, error.detail) from error
                 if remaining <= 0:
@@ -343,6 +355,11 @@ class ToolCall:
             quota = 'nsys_remaining' if arguments.get('kind') == 'nsys' else 'remaining'
             if profile_snapshot[quota] <= 0:
                 raise ToolError('profile_budget', 'profile budget exhausted')
+            if task_snapshot.get('search'):
+                search = task_snapshot['search']
+                remaining = min(remaining, search['seconds_left'] - search['final_seconds'] - 20)
+                if not task_snapshot['can_reserve_exploration'] or remaining < 1:
+                    raise ToolError('search_profile_budget', 'Protect the independent final reserve.')
             requested = arguments.get('timeout', 300)
             requested = (float(requested) if type(requested) in (int, float)
                          and requested > 0 else 300.0)
@@ -587,6 +604,29 @@ class ToolCall:
                     **self.context)
         if self.host_budget:
             self.status['host_task'] = self.host_budget.snapshot()
+            if self.shared_h20:
+                from ..execute.backend_ownership import cleanup_state
+                from ..execute.search_policy.shared_gpu import diagnostic
+                records = self.status['host_task']['records']
+                if any(r.get('owner_invocation_id') == self.invocation_id for r in records):
+                    execution = cleanup_state(self.directory, self.invocation_id)
+                    if execution == 'not_started' and any(self.directory.glob('owned-session-ready-*')):
+                        execution = 'unknown'
+                    body['verification_reserved'] = True
+                    reason = diagnostic(body, execution)
+                    if reason == 'execution_unknown':
+                        body['device_event'] = dict(stage='verification', reason=reason)
+                    elif reason:
+                        body.setdefault('device_event', dict(stage='verification', reason=reason))
+                    if body.get('device_event'):
+                        event = body['device_event']
+                        event['execution'] = execution
+                        if (execution == 'not_started' and event.get('stage') == 'launch'
+                                and self.status.get('stopped_reason') == 'tool_returned'
+                                and self.status.get('cleanup', {}).get('worker_reaped') is True
+                                and body.get('error') == event.get('reason')):
+                            self.status['host_task'] = self.host_budget.confirm_unstarted(
+                                self.invocation_id, event['reason'])
             # 对外只给**预算视图**：账本每轮长一条，整本塞进回包会让回包随轮次线性长大
             # （外层模型是直接读它的）。逐条回执在 `verify-N/`，账本在 `journal.jsonl`。
             from .host_workflow import _context_budget

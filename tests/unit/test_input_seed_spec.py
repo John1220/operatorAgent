@@ -255,7 +255,11 @@ class TestProtocolIdentitySurvivesAPackagedLayout(unittest.TestCase):
         # 2026-12-08：80 → 72。旧内层循环退役 ⇒ `app/conductor.py`、`app/autonomous.py`
         # 与 `generate/` 里的 planner / coder_pipeline / agents / fixer / repair_loop /
         # bandit / selection 一并从身份清单里消失（清单是路径清单：文件没了，条目也必须没了）。
-        self.assertEqual(len(identity), 72)
+        # v0.19 includes selection, reservation, identity and admission in the run fingerprint.
+        self.assertEqual(len(identity), 76)
+        self.assertIn("operator_agent/execute/host_task_budget.py", identity)
+        self.assertTrue({f'operator_agent/execute/search_policy/{name}.py'
+                         for name in ('__init__', 'search_identity', 'shared_gpu')} <= set(identity))
         self.assertIn('operator_agent/core/schemas.py', identity)
         self.assertIn('operator_agent/decide/verdict_cache.py', identity)
         self.assertTrue({f'operator_agent/execute/fake_backend/{name}.py'

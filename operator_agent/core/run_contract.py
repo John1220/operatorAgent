@@ -180,6 +180,10 @@ def protocol_identity():
         # 继续由 `quality_evaluation.evaluator_identity()` 覆盖。
         "operator_agent/execute/ssh/preflight.py", "operator_agent/execute/ssh/paths.py",
         "operator_agent/execute/worker_supervision.py",
+        "operator_agent/execute/host_task_budget.py",
+        "operator_agent/execute/search_policy/__init__.py",
+        "operator_agent/execute/search_policy/search_identity.py",
+        "operator_agent/execute/search_policy/shared_gpu.py",
         "remote_scripts/run_kernel.py", "remote_scripts/runner_server.py",
         "remote_scripts/run_kernel_xpu.py",
     )

@@ -87,6 +87,11 @@ export function verificationStep(body) {
   if (body.next_action === "run_framework_accept" || budget.terminal_deferred === "framework_accept_pending") return "framework";
   if (body.verification_purpose === "final") return "report";
   if (body.verification_purpose !== "explore") return null;
+  if (budget.search) {
+    return ({ finalize: "final", repair: "repair", wait: "inspect", retest: "retest",
+      redirect: "redirect", explore: "explore", refine: "refine", check_arguments: "hold",
+      blocked: "report", pause: "hold" })[budget.search.action] ?? "hold";
+  }
   if (budget.candidate_progress?.remaining > 0) {
     if (budget.unfinished || budget.can_reserve_exploration !== true ||
         body.conflict?.action === "hold_for_measurement" || body.implementation_stable === false ||
@@ -117,6 +122,10 @@ export function verificationStep(body) {
 }
 
 const hints = {
+  explore: "即使起点已达标，仍需实测新候选。先提出至多两个可证伪方向，只登记并验证其中一项。",
+  redirect: "回到 search.best，避开已被否定的方向。优先选 untried 中的一项，核对 gap。",
+  refine: "本轮已晋级。以新的 search.best 为父版，优先测试相邻的单项改动。",
+  retest: "仅用 search.retest_source 原样复测一次 L3，省略 experiment_id。",
   inspect: "验证尚未结算。用 operator_status 和 invocation_id 取回执，不要重复提交。",
   framework: "按 next_context 完成 operator_framework_accept。参数缺失时先核对契约。",
   report: "核对独立终评是否完成，报告已验证范围与限制。停止探索。",
@@ -455,6 +464,7 @@ function finalNotice(exec, body) {
 // Only summarize an unambiguous, settled task. Invocation reads (including
 // async polls), framework acceptance and a second task read bypass this view.
 function terminalStatus(exec, body, shown) {
+  if (body?.host_task?.search) return null;
   const final = completedFinal(exec, body);
   if (!final || body.workflow !== "host" || !sameDirectory(body.run_dir, body.host_task.run_dir) ||
       body.phase !== body.host_task.phase || !Array.isArray(body.calls) || !body.calls.length ||
@@ -538,9 +548,23 @@ export function apply(ctx) {
     if (exec.signal.aborted) return decision;
     const step = extra?.step ?? action;
     const text = extra?.text ?? (step === "report" ? finalNotice(exec, body) : null) ?? hints[step];
+    let guidance = "";
+    const search = body?.host_task?.search;
+    if (search && ["explore", "refine", "redirect", "repair"].includes(step)) {
+      guidance += (step === "repair" ? " 同一失败分支只修一次。" : "") +
+        " 用 operator_context(phase=optimize, verification_round=" + search.best +
+        ", hypothesis, expected_metric_change, change_description) 登记，验证时传新 experiment_id。";
+    }
+    if (search?.early_final_allowed && body.host_task.can_reserve_final) {
+      guidance += " 已有带外改善，可继续搜索或直接独立终评推荐版。" + hints.final;
+    }
+    if (search?.gap > 0 && ["final", "report"].includes(step)) {
+      guidance += " 覆盖尚缺 " + search.gap + " 项，报告实际缺口与原因。";
+    }
     const notice = { id: randomUUID(), role: "user",
       source: { kind: "operator-workflow", form: "notice", summary: "operator/" + step },
       content: [{ type: "text", text }] };
+    if (guidance) notice.content[0].text += guidance;
     const accepted = { ...decision, additionalContexts: [...decision.additionalContexts ?? [], notice] };
     const receipt = planReceipt(exec, body, step);
     if (receipt) accepted.content = [{ type: "text", text: JSON.stringify(receipt) }];

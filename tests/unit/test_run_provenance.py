@@ -212,9 +212,12 @@ class TestRealDriverIsCovered(unittest.TestCase):
         `docs/architecture/legacy-loop-retirement-20261208.md`。
         """
         gauge = Path(_ROOT) / "benchmarks" / "experiments" / "misc" / "provenance.py"
+        # debug/ preserves complete P3/P4 runtime copies, including the gauge
+        # definition itself. These ignored experiment artifacts are not readers.
         readers = [p for p in Path(_ROOT).rglob("*.py")
-                   if "snapshot_via_subprocess(" in p.read_text(encoding="utf-8")
-                   and "tests" not in p.parts and p != gauge]
+                   if not p.is_relative_to(Path(_ROOT) / "debug")
+                   and "tests" not in p.parts and p != gauge
+                   and "snapshot_via_subprocess(" in p.read_text(encoding="utf-8")]
         self.assertEqual([], readers,
                          "provenance 量具又有生产读者了 —— 请把本条守卫改成守那个新读者")
 

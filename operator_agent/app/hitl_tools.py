@@ -115,7 +115,8 @@ from ..execute.host_task_budget import FINAL_SELECTION_SCHEMA
 #: 35: prepare 在落盘前校验起点，支持冻结验证上限，识别融合 LayerNorm 的显式默认语义。
 #: 36: L2 的候选 JIT 编译错误按源码定位，repair 增加已核验的编译位置或数值分组。
 #: 37: 融合 LayerNorm 核对公式中的 eps，新 FP16 Attention 统一冻结九例。
-TOOL_VERSION = 37
+#: 38: 可选的单形状 Triton 自主搜索策略与终评保护。
+TOOL_VERSION = 38
 
 SEED_SCHEMA = 'operator-seed-v1'
 SEED_MAX_BYTES = 256 * 1024
@@ -720,7 +721,7 @@ def _seal_seed(run, source, contract_hash):
     return manifest
 
 
-def _seal_preflight(run, receipt, contract_hash, task):
+def _seal_preflight(run, receipt, contract_hash, task, *, validate_only=False):
     """Validate and seal one window-noise receipt; no receipt means the nominal band."""
     run = Path(run)
     path = run/'preflight.json'
@@ -783,6 +784,8 @@ def _seal_preflight(run, receipt, contract_hash, task):
         raise ToolError('preflight_refused', 'preflight effective_band_pct is missing or invalid')
     if type(planned) not in (int, float) or not math.isfinite(planned) or planned <= band:
         raise ToolError('preflight_refused', 'preflight planned effect does not clear its own band')
+    if validate_only:
+        return value
     canonical = json.dumps(value, ensure_ascii=False, sort_keys=True).encode('utf-8')
     digest = hashlib.sha256(canonical).hexdigest()
     if path.exists():
@@ -854,6 +857,39 @@ def _only_l2_requested(request):
         r'|\b(?:L2[- ]only|only L2|correctness only to L2)\b', remaining, re.I))
 
 
+def _prepare_search(request, task, declaration, limits, seed, receipt, plan, stop_after, run):
+    from ..core.run_contract import digest
+    from ..decide.noise_preflight import run_preflight
+    from ..decide.cuda_calibration import CHANNEL
+    from ..execute.host_task_budget import _epoch, WINDOW_SPAN_S
+    from ..execute.search_policy import freeze, FINAL_SECONDS, VERIFY_SECONDS
+
+    if (not seed or not receipt or plan is not None or stop_after not in (None, 'L3')
+            or task.target.dsl != 'triton' or len(task.constraints.shapes) != 1
+            or _only_l2_requested(declaration['request'])):
+        raise ToolError('search_policy', 'Require a seeded single-shape Triton L3 task with preflight and no fixed plan.')
+    pre = _seal_preflight(run, receipt, None, task, validate_only=True)
+    costs = pre.get('costs_ms')
+    created = _epoch(pre.get('created_at'))
+    if (pre['identity'].get('source_hash') != code_hash(seed) or pre.get('channel') != CHANNEL
+            or not created or not 0 <= time.time()-created <= WINDOW_SPAN_S-FINAL_SECONDS-2*VERIFY_SECONDS
+            or type(costs) is not list or len(costs) != 5
+            or pre.get('reps_requested') != 5 or pre.get('reps_completed') != 5
+            or not all(type(x) in (float, int) and math.isfinite(x) and x > 0 for x in costs)):
+        raise ToolError('search_preflight', 'Require five recent measurements of the sealed seed on the L3 channel.')
+    checked = run_preflight(iter(costs).__next__, reps=5, planned_effect_pct=pre['planned_effect_pct'])
+    stats = pre.get('stats')
+    if (checked['action'] != 'start' or type(stats) is not dict
+            or any(checked['stats'][k] != stats.get(k) for k in ('n', 'min_ms', 'median_ms', 'max_ms'))
+            or not math.isclose(checked['effective_band_pct'], pre['effective_band_pct'], abs_tol=1e-6)):
+        raise ToolError('search_preflight', 'Preflight band differs from the recorded samples.')
+    try:
+        policy = freeze(request, seed, limits, matmul=declaration.get('operator') == 'matmul')
+    except (ValueError, SyntaxError, RecursionError) as error:
+        raise ToolError('search_policy', str(error)) from error
+    return dict(policy, seed_hash=code_hash(seed), preflight_digest=digest(pre)), pre
+
+
 def _prepare_stop_after(requested, declaration, task, limits, plan, seed, preflight):
     """Execution policy only. Structural performance requirements take precedence over text."""
     if requested not in (None, 'L2', 'L3'):
@@ -873,6 +909,7 @@ def _prepare_stop_after(requested, declaration, task, limits, plan, seed, prefli
 
 def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = None,
             host_budget: Optional[dict] = None, seed_source: Optional[str] = None,
+            search_policy: Optional[dict] = None,
             candidate_plan: Optional[dict] = None, stop_after: Optional[str] = None,
             preflight_receipt: Optional[dict | str] = None,
             framework_inputs: Optional[str] = None) -> dict:
@@ -882,6 +919,8 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
     run = Path(run_dir)
     managed = host_budget is not None or host_task_enabled(run)
     if not managed:
+        if search_policy is not None:
+            raise ToolError('host_task_required', 'Search requires a bounded host task.')
         if stop_after is not None:
             raise ToolError('host_task_required', 'prepare.stop_after requires a bounded host task.')
         if candidate_plan is not None:
@@ -904,6 +943,7 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
             seed_hash = code_hash(seed_source) if isinstance(seed_source, str) else None
             if candidate_plan is not None and (run/'seed.json').exists():
                 seed_hash = (_read_seed_manifest(run) or {}).get('source_hash')
+            rules = None
             plan = freeze_candidate_plan(candidate_plan, limits, seed_hash)
             if (run/'declaration.json').exists():
                 _, task, existing = prepared_task(run)
@@ -913,12 +953,25 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
                 if not host_task_enabled(run):
                     raise ToolError('host_task_binding', 'Start a host task in a fresh directory.')
                 now = json.loads((run/'run.json').read_text()).get('created_at', now)
-                frozen = HostTaskBudget(run, existing.hash).snapshot()
+                budget = HostTaskBudget(run, existing.hash)
+                frozen = budget.snapshot()
+                rules = budget.search_policy()
+                if search_policy is not None and (not rules or search_policy != {
+                        k: rules[k] for k in ('mode', 'count') if k in rules}):
+                    raise ToolError('host_task_binding', 'Use the frozen search_policy for this task.')
+                if rules and limits is not None:
+                    limits = HostTaskLimits.from_dict({**frozen['limits'], **host_budget})
                 if seed_source is not None and not frozen.get('seed'):
                     raise ToolError('seed_source_binding', 'Cannot add a seed after prepare.')
                 if stop_after is not None and stop_after != frozen.get('stop_after'):
                     raise ToolError('host_task_binding', 'Use the frozen stop_after for this host task.')
                 stop_after = frozen.get('stop_after')
+            elif search_policy is not None:
+                if 'wall_clock_s' not in host_budget:
+                    limits = HostTaskLimits.from_dict({'wall_clock_s': 3600, **host_budget})
+                rules, preflight_receipt = _prepare_search(search_policy, task, declaration, limits,
+                    seed_source, preflight_receipt, plan, stop_after, run)
+                stop_after = 'L3'
             elif limits is not None:
                 stop_after = _prepare_stop_after(stop_after, declaration, task, limits, plan,
                                                  seed_source, preflight_receipt)
@@ -929,8 +982,10 @@ def prepare(declaration: dict, run_dir: str | Path, *, now: Optional[float] = No
             if result['seed'] is not None:
                 result['next_action'] = 'verify_seed'
             result['host_task'] = (initialize_host_task(run, result['contract_hash'], limits,
-                                                        candidate_plan=plan, stop_after=stop_after)
+                                                        candidate_plan=plan, stop_after=stop_after, search_policy=rules)
                 if limits is not None else HostTaskBudget(run, result['contract_hash']).snapshot())
+            if rules:
+                result['next_action'] = result['host_task']['search']['action']
             result['workflow'] = 'host'
             for case in result['cases']:
                 case.pop('seed', None)
@@ -1266,7 +1321,7 @@ def verify(run_dir: str | Path, code: Optional[str] = None, *, verification_purp
         return _verify_candidate(run_dir, code, verification_purpose=verification_purpose,
                                  **options)
     from .host_workflow import prepared_task
-    _, _, contract = prepared_task(run)
+    _, task, contract = prepared_task(run)
     budget = HostTaskBudget(run, contract.hash)
     reservation = None
     final_selection = None
@@ -1285,16 +1340,33 @@ def verify(run_dir: str | Path, code: Optional[str] = None, *, verification_purp
         if owner:
             _guard_host_retry(run, contract.hash, code, verification_purpose, options)
         reused = None
-        if options.get('backend') == 'ssh' and os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID'):
-            reused = _reuse_work_dir(run.resolve(), contract, budget.snapshot(readonly=True)['records'], options)
         level = _level_of(options.get('stop_after'))
+        admission = None
+        if options.get('backend') == 'ssh':
+            from ..execute.search_policy import shared_gpu
+            state = budget.snapshot(readonly=True)
+            if os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID'):
+                reused = _reuse_work_dir(run.resolve(), contract, state['records'], options)
+            if shared_gpu.enabled(state, 'ssh'):
+                try:
+                    admission = shared_gpu.admit(budget, state, task.source.kernel_type, options,
+                                                 verification_purpose == 'final', owner)
+                except shared_gpu.Unavailable as error:
+                    raise ToolError(error.reason,
+                        '固定卡验证未派发，未扣验证额度。先查看 operator_status，保留同卡和终评预算。',
+                        extra=dict(verification_reserved=False, device_event=dict(
+                            stage='admission', reason=error.reason, **error.facts))) from error
         reservation = budget.reserve(code_hash(code), purpose=verification_purpose,
             stop_after=level.value if level else None,
+            code=code, experiment_id=experiment_id, timeout=options.get('timeout', 300),
+            backend=options.get('backend'),
             owner_invocation_id=owner['invocation_id'] if owner else None,
             final_selection=final_selection,
             lease_host=options.get('host') if options.get('backend') == 'ssh' else None)
         if reservation.get('stop_after') is not None:
             options['stop_after'] = reservation['stop_after']
+        if admission:
+            options['_admission'] = admission
         result = _verify_candidate(run_dir, code, verification_purpose=verification_purpose,
                                    **options)
         if reused:
@@ -1302,6 +1374,7 @@ def verify(run_dir: str | Path, code: Optional[str] = None, *, verification_purp
         if final_selection is not None:
             result['final_selection'] = final_selection
         snapshot = budget.finish(reservation['id'], result=result)
+        reservation = None
         result['verification_purpose'] = verification_purpose
         if verification_purpose == 'final':
             _attach_framework_step(run, result, options)
@@ -1422,6 +1495,9 @@ def profile(run_dir: str | Path, verification_round: int, *, case_index: int = 0
         run, contract, backend, verification_round)
     _require_full_l2(verification, contract, verification_round)
     budget = HostTaskBudget(run, contract.hash).snapshot()
+    if budget.get('search') and (not budget['can_reserve_exploration']
+            or budget['search']['seconds_left'] < budget['search']['final_seconds'] + timeout + 20):
+        raise ToolError('search_profile_budget', 'Profiling would consume the independent final reserve.')
     target_options = dict(backend=backend, host=host, user=user, port=port, work_dir=work_dir)
     _reuse_work_dir(run, contract, budget['records'], target_options)
     work_dir = target_options['work_dir']
@@ -2142,7 +2218,7 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
            persistent: bool = False,
            candidate_origin: Optional[str] = None,
            verification_purpose: str = 'explore',
-           now: Optional[float] = None) -> dict:
+           now: Optional[float] = None, _admission=None) -> dict:
     """对**这一回合**的候选源码做判定；不做候选生成、不做修复、不做搜索。
 
     `candidate_origin` 只是**归因**：记这份源码自称是谁写的（见 `CANDIDATE_ORIGINS`）。
@@ -2188,11 +2264,22 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
         # ⚠️ 后端构造/解析**也会 print**（`[RemoteExecutor] SSH 连接成功: …`）。2026-10-18
         # 第一次真机 L1 就撞上了：那行跑到 stdout，把整份 JSON 变成不可解析（真事）。
         # 所以这里与 verify 同一条纪律：库的 stdout 一律收进日志，不进协议流。
-        (backend_obj, resolution), backend_log = _quiet(_make_backend,
-                                                        backend, host=host, port=port,
-                                                        user=user, key_path=key_path,
-                                                        work_dir=work_dir, timeout=timeout,
-                                                        persistent=persistent)
+        from ..execute.search_policy import shared_gpu
+        from ..execute.remote_executor import BackendUnavailable
+        try:
+            (backend_obj, resolution), backend_log = _quiet(_make_backend,
+                backend, host=host, port=port, user=user, key_path=key_path,
+                work_dir=work_dir, timeout=timeout, persistent=persistent)
+            if _admission:
+                card, facts = _admission
+                _quiet(lambda: backend_obj.backend.confirm_shared_gpu(card, facts['minimum_mib']))
+        except (shared_gpu.Unavailable, BackendUnavailable) as error:
+            if not _admission:
+                raise
+            reason = error.reason if isinstance(error, shared_gpu.Unavailable) else 'gpu_probe_error'
+            raise ToolError(reason, '预留后设备复核失败，未启动验证，额度已计入。请查看 operator_status。',
+                            extra=dict(verification_reserved=True, device_event=dict(
+                                stage='launch', reason=reason, **getattr(error, 'facts', {})))) from error
         environment = _environment_of(backend_obj)
         evidence.binding["environment"] = environment
         if backend == 'ssh' and (target := _pinned_target(host, port, user)):
@@ -2346,7 +2433,12 @@ def _verify_candidate(run_dir: str | Path, code: str, *, stop_after: Any = None,
         # 读**的 (钉着 < 12 KB), 而约束清单是给**事后**看产物的人用的 —— 产物里若只有
         # 源码与判决, 说不清「这个核当时是在什么约束下写的」。同一份清单, 同一个
         # 生产者 (`generate/structural_constraints`), 生成侧从上下文里读到它。
-        evidence.finish({**payload, "verdicts": verification_data(results),
+        full_verdicts = verification_data(results)
+        if _admission:
+            payload['gpu_admission'] = _admission[1]
+            if issue := shared_gpu.measurement_fault(full_verdicts):
+                payload['device_event'] = dict(stage='verification', reason=issue)
+        evidence.finish({**payload, "verdicts": full_verdicts,
                          "iteration_history": artifact.iteration_history,
                          "hardware_constraints": _hardware_constraints(task)},
                         legacy_payload=payload, legacy_log=log)

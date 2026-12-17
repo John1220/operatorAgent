@@ -74,8 +74,23 @@ def test_p74_is_frozen_except_preset_and_provider_transition_disallowed():
     assert {k for k in now if now[k] != prior[k]} == {'phase', 'presets', 'preset'}
     assert now['model'] == 'DeepSeek-Flash' and now['provider'] == 'minimax-m-plan'
     assert now['effort'] == 'low' and now['thinking_budget'] == 2048
-    assert now['preset'] == p74.PRESET == p71.sha(p71.PLUGIN/'operator-preset.mjs')
-    assert now['presets'] == {a: p71.code_hash(p71.preset(a)) for a in p71.ARMS}
+    # The v38 preset adds search notices. Compare P7.4 with its published
+    # hashes and still verify the complete v36 control after removing just those hooks.
+    published = p71.read(p71.ROOT/'docs/v018/p74.json')['config']
+
+    def historical(text):
+        for start, end in [('  if (budget.search) {', '  if (budget.candidate_progress?.remaining'),
+                           ('  explore: "', '  inspect: "'),
+                           ('    let guidance = "";', '    const notice = { id: randomUUID()')]:
+            before, tail = text.split(start)
+            text = before + end + tail.split(end, 1)[1]
+        return text.replace("  if (body?.host_task?.search) return null;\n", "").replace(
+            "    if (guidance) notice.content[0].text += guidance;\n", "")
+
+    original = historical((p71.PLUGIN/'operator-preset.mjs').read_text())
+    assert now['preset'] == p74.PRESET == published['preset'] == p71.code_hash(original)
+    assert now['presets'] == published['presets'] == {
+        a: p71.code_hash(historical(p71.preset(a))) for a in p71.ARMS}
     with pytest.raises(ValueError):
         p71.plan(gpus, 'p7.4', before_switch=True)
 

@@ -8,6 +8,7 @@ from pathlib import Path
 import time
 import uuid
 from contextlib import contextmanager
+from copy import deepcopy
 
 from ..core.contract import freeze_from_task
 from ..core.run_contract import code_hash, digest
@@ -534,11 +535,43 @@ def reply_size(payload):
     return len(json.dumps(payload, ensure_ascii=False, sort_keys=True).encode('utf-16-le')) // 2
 
 
+def _optimization_budget(budget):
+    """Project the journal fields needed for the next edit, keeping the evidence links."""
+    def subset(row, keys):
+        return {key: row[key] for key in keys if key in row} if row else row
+
+    view = dict(budget)
+    for key in ('baseline', 'best_candidate'):
+        candidate = subset(view.get(key), ('round', 'source_hash', 'source', 'evidence', 'role', 'scope'))
+        if candidate:
+            candidate['performance'] = subset(view[key].get('performance'), (
+                'median_time_ms', 'speedup_vs_baseline', 'l3_passed', 'measurement_validity',
+                'measurement_can_persist', 'benchmark_contaminated'))
+            view[key] = candidate
+    for key, fields in (
+        ('noise_band', ('pct', 'source', 'created_epoch', 'channel')),
+        ('last_correct_candidate', ('source_hash', 'verification_id', 'evidence', 'scope')),
+        ('model_budget', ('enforcement', 'receipt_verified', 'limits', 'calls', 'tokens')),
+    ):
+        if key in view:
+            view[key] = subset(view[key], fields)
+    return view
+
+
 def _fit_optimization(payload):
+    # Narrow only the inline view. Keep complete parent evidence and history on disk.
+    context = payload['context']
+    payload['context'] = dict(context, optimization=deepcopy(context['optimization']))
     opt = payload['context']['optimization']
     history = opt['experiment_history']
     omitted = opt['omitted'] = {}
-    if reply_size(payload) <= CONTEXT_REPLY_LIMIT:
+    if payload.get('host_task'):
+        payload['host_task'] = _optimization_budget(payload['host_task'])
+        omitted['budget_details'] = 'journal.jsonl'
+    # Prefer a little headroom for longer paths, counters and timestamps. The
+    # hard limit remains unchanged when only required evidence is left.
+    target = CONTEXT_REPLY_LIMIT - 3000
+    if reply_size(payload) <= target:
         return
     if history:
         for row in history:
@@ -546,16 +579,27 @@ def _fit_optimization(payload):
                 if key not in ('id', 'status', 'child_source_hash', 'child_verification_round'):
                     del row[key]
         omitted['history_details'] = len(history)
-    while history and reply_size(payload) > CONTEXT_REPLY_LIMIT:
+    while history and reply_size(payload) > target:
         history.pop(0)
         omitted['older_experiments'] = omitted.get('older_experiments', 0) + 1
-    if reply_size(payload) > CONTEXT_REPLY_LIMIT:
+    if reply_size(payload) > target:
         for row in opt['profile_evidence']:
             row.pop('launches', None)
         omitted['launches'] = True
-    if reply_size(payload) > CONTEXT_REPLY_LIMIT:
+    if reply_size(payload) > target:
         opt['profile_evidence'] = opt['experiment']['observed_result']
         omitted['profile_summary'] = True
+
+
+def _required_reply_too_large(payload):
+    # A long model-authored hypothesis is recoverable by shortening it. It must
+    # not let the caller bypass exploration with a manufactured size failure.
+    minimum = deepcopy(payload)
+    experiment = minimum['context']['optimization']['experiment']
+    for key in ('bottleneck_hypothesis', 'expected_metric_change', 'change_description'):
+        experiment[key] = ''
+    experiment['metric_prediction'] = None
+    return reply_size(minimum) > CONTEXT_REPLY_LIMIT
 
 
 #: 判「两次读数可比」时要求一致的身份项。少一项都得判不可比：换了卡、换了计时身份、
@@ -924,7 +968,7 @@ def context(run_dir, *, phase='generate', backend='ssh', verification_round=None
             profile_id=None, offset=None, limit=None, parent_profile_id=None,
             experiment_id=None, metric_prediction=None):
     from .hitl_tools import ToolError
-    from ..generate.host_context import build_host_context
+    from ..generate.host_context import build_host_context, ContextSizeError
     from ..execute.host_task_budget import HostTaskBudget, host_task_enabled
     run, task, contract = prepared_task(run_dir)
     if phase == 'profile_compare':
@@ -982,24 +1026,41 @@ def context(run_dir, *, phase='generate', backend='ssh', verification_round=None
             # A missing or unsealed predecessor cannot support a comparison.
             # The selected round is still independently usable.
             pass
-    try:
+    ledger = HostTaskBudget(run, contract.hash) if host_task_enabled(run) else None
+    initial = ledger.snapshot() if ledger and phase == 'optimize' else {}
+    compact = (initial.get('search') or {}).get('version') == 3
+
+    def size_refusal(code, detail):
+        if compact and backend == 'ssh':
+            final = ledger.context_exhausted(verification_round, code_hash(source), initial['reserved'])
+            if final:
+                return ToolError(code, detail + '. Independently verify the recommended source with '
+                    'verification_purpose=final. Omit code, code_file and experiment_id.',
+                    extra=dict(next_action='final_verify', verification_reserved=False,
+                               host_task=_optimization_budget(_context_budget(final))))
+        return ToolError(code, detail)
+
+    def assemble(mode):
         # 近失资产的默认范围是**同任务**, 而「同任务」只能靠 **run.json 里那个稳定
         # 任务 ID** 判 (`task.task_id` 是每次重建 TaskSchema 时现生成的 uuid, 拿它
         # 去比, 同任务的记录一条都认不出来)。读不到 ⇒ 读侧 fail-closed, 一条都不给。
         from ..core.run_contract import stable_task_id
         allow_trials = False
-        if phase == 'optimize' and contract.kernel_type == 'attention' and host_task_enabled(run):
-            state = HostTaskBudget(run, contract.hash).snapshot()
-            allow_trials = (state['limits'].get('attention_experiments') is True
-                            and state['can_reserve_exploration'] and not state['unfinished']
-                            and not state['final_recommended'])
-        materials = build_host_context(task, contract, backend=backend, phase=phase,
-                                       attention_experiments=allow_trials,
-                                       source=source, verification=verification, previous_verification=previous,
-                                       task_id=stable_task_id(run),
-                                       observed_hardware=observed_hardware(run))
-    except ValueError as error:
-        raise ToolError('context_refused', str(error)) from error
+        if initial and contract.kernel_type == 'attention':
+            allow_trials = (initial['limits'].get('attention_experiments') is True
+                            and initial['can_reserve_exploration'] and not initial['unfinished']
+                            and not initial['final_recommended'])
+        try:
+            return build_host_context(task, contract, backend=backend, phase=phase,
+                                      attention_experiments=allow_trials, optimization_materials=mode,
+                                      source=source, verification=verification, previous_verification=previous,
+                                      task_id=stable_task_id(run), observed_hardware=observed_hardware(run))
+        except ContextSizeError as error:
+            raise size_refusal('context_refused', str(error)) from error
+        except ValueError as error:
+            raise ToolError('context_refused', str(error)) from error
+
+    materials = assemble('compact' if compact else 'default')
     if phase == 'repair' and host_task_enabled(run):
         from .repro_tools import repro_materials
 
@@ -1043,7 +1104,7 @@ def context(run_dir, *, phase='generate', backend='ssh', verification_round=None
     directory = run/'contexts'
     directory.mkdir(exist_ok=True)
     evidence = directory/(record_id+'.json')
-    budget = (HostTaskBudget(run, contract.hash).snapshot() if host_task_enabled(run) else None)
+    budget = ledger.snapshot() if ledger else None
     payload = dict(ok=True, workflow='host', run_dir=str(run), contract_hash=contract.hash,
                    context=materials, evidence=str(evidence), host_task=_context_budget(budget),
                    model_calls=0, context_owner='host')
@@ -1055,6 +1116,16 @@ def context(run_dir, *, phase='generate', backend='ssh', verification_round=None
             from ..generate.optimize_diagnoser import optimization_decision
             from ..execute.profile_budget import ProfileBudget
             opt = materials['optimization']
+            search = budget.get('search')
+            if search:
+                if (verification_round != search['best']
+                        or code_hash(source) != search.get('parent_source_hash')):
+                    raise ToolError('search_parent', 'Use the current best verification_round for optimize.')
+                opt['experiment'].update(search_task_id=budget['task_id'],
+                                         after_reservation=budget['reserved'])
+                opt['experiment_protocol'].update(
+                    required_fields=['hypothesis', 'expected_metric_change', 'change_description'],
+                    rule='Register one falsifiable change against the best. Pass this experiment id to explore.')
             link, reviews = _counter_plan(run, contract, backend, opt['experiment_history'])
             parent_on_disk = any(row.get('kind', 'ncu') == 'ncu' for row in profiles)
             if not link and not parent_on_disk:
@@ -1071,7 +1142,16 @@ def context(run_dir, *, phase='generate', backend='ssh', verification_round=None
                 if revision:
                     opt['decision']['revision'] = revision
         _fit_optimization(payload)
+        if compact and reply_size(payload) > CONTEXT_REPLY_LIMIT:
+            # The UTF-8 base may fit even though the final MCP reply does not.
+            # Rebuild optional guidance only. Keep the same plan, parent and full disk evidence.
+            reduced = assemble('minimal')
+            reduced['optimization'] = materials['optimization']
+            materials = reduced
+            payload['context'] = dict(materials, optimization=payload['context']['optimization'])
     if reply_size(payload) > CONTEXT_REPLY_LIMIT:
+        if compact and _required_reply_too_large(payload):
+            raise size_refusal('context_too_large', 'Required optimization reply exceeds the inline limit')
         raise ToolError('context_too_large',
                         f'context exceeds {CONTEXT_REPLY_LIMIT} characters; '
                         'narrow the phase or the verification round'
@@ -1347,6 +1427,29 @@ def resume(run_dir, *, backend='ssh', verification_round=None):
         next_action = 'inspect_in_flight'
     elif model_unfinished:
         next_action = 'inspect_model_in_flight'
+    elif budget.get('search'):
+        search = budget['search']
+        action = search['action']
+        if action == 'verify_seed':
+            next_action = 'verify_seed'
+            next_context = dict(run_dir=str(run), backend=backend, phase='verify_seed',
+                                seed_source=seed['source'])
+        elif action == 'retest':
+            next_action = 'verify_candidate'
+            next_context = dict(run_dir=str(run), backend=backend, verification_purpose='explore',
+                                stop_after='L3', code_file=search['retest_source'])
+        elif action == 'finalize':
+            next_action = 'final_verify'
+        elif action == 'repair':
+            next_action = 'repair'
+            next_context = dict(run_dir=str(run), backend=backend, phase='repair',
+                                verification_round=search['latest_round'])
+        elif action == 'check_arguments':
+            next_action = 'check_arguments'
+        else:
+            next_action = 'optimize'
+            next_context = dict(run_dir=str(run), backend=backend, phase='optimize',
+                                verification_round=search['best'])
     elif seed is not None and baseline is None:
         last_attempt = baseline_attempts[-1] if baseline_attempts else None
         infra_holds = sum(

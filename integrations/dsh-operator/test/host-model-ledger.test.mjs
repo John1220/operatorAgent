@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
-  HostModelBudgetError, HostModelLedger, MODEL_BUDGET_FILE, MODEL_BUDGET_SCHEMA, bootIdentity,
+  HostModelBudgetError, HostModelLedger, MODEL_BUDGET_FILE, MODEL_BUDGET_SCHEMA, bootIdentity, recoveryEligible,
 } from "../host-model-ledger.mjs";
 
 const TASK = "a".repeat(32);
@@ -47,13 +47,14 @@ function patchBudget(dir, change) {
     task_id: state.task_id, budget: { host_task: state } }) + "\n");
 }
 
-function fixture(t, overrides = {}) {
+function fixture(t, overrides = {}, searchPolicy) {
   const dir = mkdtempSync(join(tmpdir(), "operator-host-model-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const policy = { schema: "operator-host-task-budget-v1", contract_hash: CONTRACT,
     limits: { wall_clock_s: 600, max_verifications: 6, final_reserve: 1,
       max_model_calls: 3, max_output_tokens_per_call: 64, total_output_token_reservations: 192,
       ...overrides }, required_case_ids: ["fixture-case"] };
+  if (searchPolicy) policy.search_policy = searchPolicy;
   const policyText = canonical(policy);
   const started = Date.now() / 1000;
   writeFileSync(join(dir, "host-task-policy.json"), policyText + "\n", { mode: 0o400 });
@@ -504,4 +505,46 @@ test("a fresh proof cannot replace the frozen deadline or grant more than the ta
   assert.throws(() => budget.clock({ remainingSeconds: 1200, deadlineEpoch: started + 600 }),
     code("host_model_clock"));
   assert.equal(budget.summary().clock, null);
+});
+
+test("only confirmed truncation can spend one recovery, preserving route, final and report", t => {
+  const policy = { version: 2, mode: "improve_seed", final_calls: 2, final_seconds: 600, report_seconds: 120 };
+  const { dir, ledger } = fixture(t, { wall_clock_s: 3600, max_model_calls: 6,
+    total_output_token_reservations: 384 }, policy);
+  const seed = { status: "completed", role: "baseline", full_l2_passed: true, purpose: "explore" };
+  const task = { phase: "awaiting_host", records: [seed] };
+  patchBudget(dir, state => Object.assign(state, task));
+  const budget = ledger(), { lease } = budget.bind("s");
+  const route = { provider: "p", model: "m", reasoningEffort: "low", maxTokens: 64 };
+  const call = budget.reserve("s", lease.id, { ...route, requestId: "original" });
+  const cut = { status: "failed", truncated: true, usage: { inputTokens: 8, outputTokens: 64, totalTokens: 72 } };
+  const settled = budget.finish("s", lease.id, call.id, cut);
+  const eligible = (model = {}, host = {}, rules = {}, ms = 720000) =>
+    recoveryEligible({ ...policy, ...rules }, { ...task, ...host }, { ...settled, ...model }, ms);
+  assert.equal(eligible(), true);
+  assert.equal(eligible({}, {}, { version: 1 }), false);
+  assert.equal(eligible({}, {}, { version: 3 }), true);
+  assert.equal(eligible({}, {}, { version: 4 }), false);
+  assert.equal(eligible({}, {}, { mode: "coverage" }), false);
+  assert.equal(eligible({}, {}, {}, 719999), false);
+  for (const change of [{ usage: null }, { usage: { outputTokens: 0 } }, { status: "cancelled" },
+    { finish_reason: undefined }, { finish_reason: "stop" }, { recovery_of: 1 }]) {
+    assert.equal(eligible({ records: [{ ...settled.records[0], ...change }] }), false);
+  }
+  for (const change of [{ remaining_calls: 2 }, { remaining_output_token_reservations: 191 },
+    { unfinished: 1 }, { provider_output_cap_violation: true }]) assert.equal(eligible(change), false);
+  for (const change of [{ records: [] }, { expired: true }, { terminal: true }, { phase: "exhausted" },
+    { records: [seed, { status: "reserved" }] }, { records: [seed, { purpose: "final" }] }]) {
+    assert.equal(eligible({}, change), false);
+  }
+  const recover = patch => budget.reserve("s", lease.id, { ...route,
+    requestId: "next", recoveryOf: call.id, ...patch });
+  for (const patch of [{ provider: "alt" }, { model: "alt" }, { reasoningEffort: "high" },
+    { maxTokens: 63 }, { recoveryOf: 99 }]) assert.throws(() => recover(patch), code("host_model_recovery"));
+  assert.equal(budget.summary().calls_reserved, 1);
+  const next = recover({});
+  assert.equal(next.recovery_of, call.id);
+  budget.finish("s", lease.id, next.id, cut);
+  assert.throws(() => recover({ requestId: "third", recoveryOf: next.id }), code("host_model_recovery"));
+  assert.equal(budget.summary().calls_reserved, 2);
 });

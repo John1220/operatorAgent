@@ -868,3 +868,21 @@ test("each model reservation and settlement lands as a budget snapshot", async t
   assert.equal(settled[0].budget.model.calls_reserved, 1);
   assert.equal(settled[0].budget.model.records[0].status, "answered");
 });
+
+for (const limits of [{ max_model_calls: 3 }, { total_output_token_reservations: 192 },
+                      { wall_clock_s: 900 }]) {
+  test("search keeps final and reporting credit in the live DSH ledger " + JSON.stringify(limits), async t => {
+    const task = fixture(t, { wall_clock_s: 3600, max_model_calls: 6, total_output_token_reservations: 384, ...limits });
+    task.body.host_task.search = { mode: "improve_seed" };
+    const host = fakeHost(); t.after(host.dispose);
+    await host.emitTool(task.body);
+    const args = { run_dir: task.dir };
+    if (!limits.wall_clock_s) assert.equal(host.guard(PREFIX + "operator_verify", args), undefined);
+    await host.dispatch(provider().next);
+    for (const tool of ["operator_verify", "operator_profile", "operator_context"]) {
+      assert.match(host.guard(PREFIX + tool, args), /终评预留/);
+    }
+    assert.equal(host.guard(PREFIX + "operator_status", args), undefined);
+    assert.equal(host.guard(PREFIX + "operator_verify", { ...args, verification_purpose: "final" }), undefined);
+  });
+}

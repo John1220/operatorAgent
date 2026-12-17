@@ -38,6 +38,23 @@ function string(value, limit = 256) {
     && !/[\u0000-\u001f\ud800-\udfff]/u.test(value);
 }
 
+/** One native follow-up, paid from the existing task. Leave final + report untouched. */
+export function recoveryEligible(policy, task, model, remainingMs) {
+  const last = model.records.at(-1);
+  const cap = model.limits.max_output_tokens_per_call;
+  return [2, 3].includes(policy?.version) && policy.mode === "improve_seed"
+    && last?.status === "failed" && last.finish_reason === "max-tokens"
+    && last.usage?.outputTokens > 0 && last.usage.outputTokens <= last.max_output_tokens_reserved
+    && !model.records.some(r => r.recovery_of !== undefined)
+    && !model.provider_output_cap_violation && model.unfinished === 0
+    && model.remaining_calls >= policy.final_calls + 1
+    && model.remaining_output_token_reservations >= cap * (policy.final_calls + 1)
+    && remainingMs >= 1000 * (policy.final_seconds + policy.report_seconds)
+    && !task.terminal && !task.expired && ["awaiting_host", "awaiting_final"].includes(task.phase)
+    && task.records.some(r => r.role === "baseline" && r.status === "completed" && r.full_l2_passed)
+    && !task.records.some(r => r.status === "reserved" || r.purpose === "final");
+}
+
 function canonical(value) {
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
   if (object(value)) return "{" + Object.keys(value).sort()
@@ -410,7 +427,7 @@ export class HostModelLedger {
     });
   }
 
-  reserve(sessionId, leaseId, { requestId, maxTokens, provider, model } = {}) {
+  reserve(sessionId, leaseId, { requestId, maxTokens, provider, model, reasoningEffort, recoveryOf } = {}) {
     if (!string(requestId) || !string(provider, 512) || !string(model, 512) || !integer(maxTokens, 1)) {
       refuse("host_model_request", "Bound request identity, route and positive maxTokens are required.");
     }
@@ -423,6 +440,16 @@ export class HostModelLedger {
         refuse("host_task_deadline", "Task wall clock exhausted before model reservation.");
       }
       const summary = this._summary(state);
+      if (recoveryOf !== undefined) {
+        const last = state.records.at(-1);
+        const policy = readObject(join(this.runDir, "host-task-policy.json")).value.search_policy;
+        if (!recoveryEligible(policy, this._hostTask(), summary, clock.remaining_ms)
+            || recoveryOf !== last.id || last.session_id !== sessionId || last.lease_id !== leaseId
+            || last.provider !== provider || last.model !== model || last.reasoning_effort !== reasoningEffort
+            || last.max_output_tokens_reserved !== maxTokens) {
+          refuse("host_model_recovery", "Truncation recovery lost its original route, binding or budget.");
+        }
+      }
       if (state.records.some(record => record.request_id === requestId)) refuse("host_model_duplicate", "Request already has a reservation.");
       if (summary.provider_output_cap_violation) refuse("host_model_provider_cap", "A provider exceeded the reserved output cap; further dispatch is stopped.");
       if (maxTokens > state.limits.max_output_tokens_per_call) refuse("host_model_output_limit", "Requested output exceeds the per-call limit.");
@@ -432,13 +459,15 @@ export class HostModelLedger {
         lease_id: leaseId, owner_pid: state.lease.owner_pid, provider, model,
         max_output_tokens_reserved: maxTokens, status: "reserved", reserved_at: Date.now(),
         finished_at: null, usage: null };
+      if (reasoningEffort !== undefined) record.reasoning_effort = reasoningEffort;
+      if (recoveryOf !== undefined) record.recovery_of = recoveryOf;
       state.records.push(record);
       this._write(state);
       return structuredClone(record);
     });
   }
 
-  finish(sessionId, leaseId, reservationId, { status = "answered", usage = null } = {}) {
+  finish(sessionId, leaseId, reservationId, { status = "answered", usage = null, truncated = false } = {}) {
     if (!integer(reservationId, 1) || !["answered", "failed", "cancelled"].includes(status)) {
       refuse("host_model_reservation", "A model reservation and terminal status are required.");
     }
@@ -449,6 +478,7 @@ export class HostModelLedger {
         refuse("host_model_reservation", "Reservation is absent, closed or owned by another lease.");
       }
       record.status = status;
+      if (status === "failed" && truncated) record.finish_reason = "max-tokens";
       record.finished_at = Date.now();
       record.usage = normalizeUsage(usage);
       this._write(state);

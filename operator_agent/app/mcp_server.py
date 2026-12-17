@@ -661,6 +661,13 @@ def _tool_definitions(host_mode=None) -> list[dict]:
             'description': ('框架输入清单路径（batches + model 规格）。声明了 framework_accept 时'
                             '在准备阶段就按字节封进 run_dir，冻结了 inputs_sha256 则必须对得上；'
                             '终评后的 next_context 因此能给出可执行的 inputs，不必靠宿主记忆路径')}
+        prepared['inputSchema']['properties']['search_policy'] = {
+            'type': 'object', 'additionalProperties': False, 'required': ['mode'],
+            'description': '单形状 Triton L3 搜索，需要 seed_source 和同源码五次预检，不能混用 candidate_plan。'
+                           'improve_seed 争取超过起点的增益。coverage 另传 count，测满不同静态 MatMul 配置。'
+                           '搜索默认墙钟 3600 秒。探索改动前在最佳轮次登记 optimize 实验，验证时传 experiment_id。',
+            'properties': {'mode': {'type': 'string', 'enum': ['improve_seed', 'coverage']},
+                           'count': {'type': 'integer', 'minimum': 1}}}
         prepared['inputSchema']['properties']['candidate_plan'] = {
             'type': 'object', 'additionalProperties': False, 'required': ['level', 'files'],
             'description': '仅显式要求测完整清单时设置。按序冻结文件哈希，完成全部 L2 或有效 L3 后才允许终评。',
@@ -798,6 +805,7 @@ def _call_tool(name: str, arguments: dict) -> dict:
         if not run_dir:
             raise ToolError("run_dir_required", "prepare 需要 run_dir")
         host_budget = args.pop('host_budget', {} if _host_mode() else None)
+        search_policy = args.pop('search_policy', None)
         candidate_plan = args.pop('candidate_plan', None)
         stop_after = args.pop('stop_after', None)
         seed_source = args.pop('seed_source', None)
@@ -806,6 +814,7 @@ def _call_tool(name: str, arguments: dict) -> dict:
         if _host_mode() and type(host_budget) is not dict:
             raise ToolError('invalid_host_budget', 'host_budget must be an object in host workflow.')
         return _text_result(prepare(args, run_dir, host_budget=host_budget, candidate_plan=candidate_plan,
+                                    search_policy=search_policy,
                                     stop_after=stop_after,
                                     seed_source=seed_source, preflight_receipt=preflight_receipt,
                                     framework_inputs=framework_inputs))

@@ -4,7 +4,7 @@ import { isAbsolute, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { MANIFEST } from "./manifest.mjs";
-import { HostModelLedger, HostModelBudgetError } from "./host-model-ledger.mjs";
+import { HostModelLedger, HostModelBudgetError, recoveryEligible } from "./host-model-ledger.mjs";
 import { recoverHostSession, newTaskReceipt, canAutoStartTask, sameDirectory } from "./host-session-lifecycle.mjs";
 import { appendJournal, drainJournal, readHostTask, readJournal } from "./journal.mjs";
 
@@ -124,7 +124,7 @@ function boundFacts(body) {
   const resolved = resolve(runDir);
   return { runDir: resolved, taskId: budget.task_id, contractHash: budget.contract_hash,
     deadline: budget.deadline_epoch * 1000, remainingSeconds: budget.remaining_s,
-    generation: verifyGeneration(resolved) };
+    search: Boolean(budget.search), generation: verifyGeneration(resolved) };
 }
 
 function nativeUsage(value) {
@@ -358,6 +358,36 @@ export function installHostModelBudget(ctx, config = {}) {
   };
   disposers.push(ctx.on("session/event", listener));
   disposers.push(ctx.on("agent/created", async ({ agent, signal }) => restore(agent, signal)));
+  // A max-tokens turn stays failed in DSH. Queue a fresh native turn so partial
+  // output is never parsed as a tool call and the usual request gates still run.
+  const recoveries = new WeakMap();
+  function recoveryReady(data, b) {
+    if (!b?.search || data.state.phase !== "active" || data.state.terminalSeen) return false;
+    const facts = taskState(b);
+    if (facts.cleanupPending || facts.terminal) return false;
+    const policy = read(resolve(b.runDir, "host-task-policy.json")).search_policy;
+    return recoveryEligible(policy, facts.task, facts.model, remainingTime(b));
+  }
+  disposers.push(ctx.on("agent/turn-stopping", ({ agent, signal }) => {
+    const id = agent.session.id, data = sessions.get(id), cut = data?.truncation;
+    if (!cut || cut.signal !== signal) return;
+    delete data.truncation;
+    if (signal.aborted || blocked.has(id) || agent.inbox?.hasPending || data.binding !== cut.binding
+        || !recoveryReady(data, cut.binding)) return;
+    agent.followup({ id: randomUUID(), role: "user",
+      source: { kind: "operator-workflow", form: "notice", summary: "operator/recover",
+        taskId: cut.binding.taskId, recoveryOf: cut.id },
+      content: [{ type: "text", text: "上轮达到输出上限，已计费。仅恢复一次，不续时、不补额度。" +
+        "丢弃未完成的输出，先只调用 operator_resume 核对原任务，按 search 和剩余额度简短行动。" +
+        "允许终评时优先用 operator_verify(verification_purpose=final) 复验推荐版，省略源码。" +
+        "原目录 " + cut.binding.runDir }] });
+  }));
+  disposers.push(ctx.on("agent/pre-step", async ({ messages, signal }, next) => {
+    const notice = messages.find(m => m.source?.kind === "operator-workflow"
+      && m.source.summary === "operator/recover");
+    if (notice) recoveries.set(signal, notice.source);
+    return next();
+  }));
   disposers.push(ctx.on("agent/request", async ({ agent, signal }, next) => {
     if (!agent?.session?.id) return next();
     const id = agent.session.id, data = await restore(agent, signal);
@@ -405,6 +435,18 @@ export function installHostModelBudget(ctx, config = {}) {
       return;
     }
     if (state.phase === "active") {
+      if (data.binding?.search && (exec.name === PREFIX + "operator_profile" ||
+          exec.name === PREFIX + "operator_context" ||
+          (exec.name === PREFIX + "operator_verify" && exec.arguments?.verification_purpose !== "final"))) {
+        try {
+          const binding = data.binding, live = binding.ledger.summary();
+          const calls = Math.min(live.remaining_calls,
+            Math.floor(live.remaining_output_token_reservations / live.limits.max_output_tokens_per_call));
+          if (calls <= 2 || remainingTime(binding) < 1080_000) {
+            return "已进入终评预留。用 operator_verify(verification_purpose=final) 提交推荐版，保留报告额度。";
+          }
+        } catch (error) { return error.message; }
+      }
       if (!TASK_TOOLS.has(exec.name)) return "A bound operator task uses only its operator tools; child agents, shell and alternate workflows are outside this task budget.";
       if (exec.name !== PREFIX + "operator_capabilities" && !sameDirectory(run, data.binding?.runDir)) return "请保留当前任务目录；开始独立的新任务需用户直接输入 /op new。";
       return;
@@ -447,28 +489,40 @@ export function installHostModelBudget(ctx, config = {}) {
   }));
   disposers.push(ctx.on("llm/stream", (options, next) => {
     const id = options.sessionId, data = sessions.get(id);
+    const recovery = options.purpose === undefined && recoveries.get(options.signal);
+    if (recovery && (recovery.taskId !== data?.binding?.taskId || !recoveryReady(data, data.binding))) {
+      throw new HostModelBudgetError("host_model_recovery", "Original task is no longer eligible for recovery.");
+    }
     if (!data?.binding || data.state.phase !== "active" || options.purpose !== undefined) return next();
     const b = data.binding;
     return (async function* () {
       if (blocked.has(id)) throw blocked.get(id);
       const native = nativeSignals.get(options.signal);
       if (native?.sessionId !== id) throw fail(id, new HostModelBudgetError("host_model_native_request", "Cannot identify the bound main-agent request."));
-      let record, status = "failed", usage = null, timer;
+      let record, status = "failed", usage = null, timer, finish, truncated = false;
+      delete data.truncation;
       try {
         remainingTime(b);
-        record = b.ledger.reserve(id, b.lease.id, { requestId: randomUUID(), maxTokens: options.maxTokens, provider: options.provider, model: options.model });
+        record = b.ledger.reserve(id, b.lease.id, { requestId: randomUUID(), maxTokens: options.maxTokens,
+          provider: options.provider, model: options.model, reasoningEffort: options.reasoningEffort,
+          recoveryOf: recovery?.recoveryOf });
+        if (recovery) recoveries.delete(options.signal);
         journalAppend(b.runDir, { kind: "budget_reserved", budget: { model: b.ledger.summary() } });
-        timer = setTimeout(() => native.agent.cancel({ kind: "user" }), Math.max(1, remainingTime(b))); timer.unref?.();
+        const allowance = remainingTime(b) - (recovery ? 600_000 : 0);
+        timer = setTimeout(() => native.agent.cancel({ kind: "user" }), Math.max(1, allowance)); timer.unref?.();
         for await (const chunk of next()) {
           if (chunk.type === "usage") usage = nativeUsage(chunk.usage);
-          if (chunk.type === "finish" && ["stop", "tool-calls"].includes(chunk.reason?.kind)) status = "answered";
+          if (chunk.type === "finish") finish = finish === undefined ? chunk.reason?.kind ?? null : null;
           yield chunk;
         }
+        if (["stop", "tool-calls"].includes(finish)) status = "answered";
+        truncated = finish === "max-tokens";
       } finally {
         clearTimeout(timer);
         if (options.signal?.aborted) status = "cancelled";
         if (record) try {
-          b.ledger.finish(id, b.lease.id, record.id, { status, usage });
+          b.ledger.finish(id, b.lease.id, record.id, { status, usage, truncated });
+          if (truncated && status === "failed") data.truncation = { binding: b, id: record.id, signal: options.signal };
           journalAppend(b.runDir, { kind: "budget_settled", budget: { model: b.ledger.summary() } });
         } catch (error) { throw fail(id, error); }
       }

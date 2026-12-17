@@ -798,6 +798,17 @@ class SSHExecutor(Backend):
             stdout_out = stdout_out + diagnostics
         return stdout_out
 
+    def confirm_shared_gpu(self, card, minimum_mib):
+        """Recheck the admitted device under lease before any runner can start."""
+        from .search_policy.shared_gpu import Unavailable, check
+        if (self.platform != 'nvidia' or self._gpu_pin is not None or any(
+                os.environ.get(k, '').strip() != v for k, v in card.environment().items())):
+            raise Unavailable('gpu_identity_mismatch')
+        issue, free, util = check(self, card, minimum_mib, min(5, self.timeout))
+        if issue:
+            raise Unavailable(issue, free_mib=free, util_pct=util)
+        self._gpu_pin, self._gpu_uuid, self._gpu_name = card.index, card.uuid, card.name
+
     def _required_gpu(self, command, required):
         """Only re-read availability before dispatch, never retry a runner request."""
         uuid = os.environ.get('OPERATOR_AGENT_REQUIRED_GPU_UUID', '').strip()

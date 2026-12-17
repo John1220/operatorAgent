@@ -695,3 +695,24 @@ test("only a repeated full repair body is shortened, preserving current receipts
   }
   assert.equal(await read(), undefined);
 });
+
+test("search feedback takes priority over generic L3 and repair hints", async () => {
+  const body = failure();
+  for (const [action, expected] of Object.entries({ explore: "explore", refine: "refine", redirect: "redirect",
+    finalize: "final", retest: "retest", repair: "repair", wait: "inspect", pause: "hold" })) {
+    body.host_task.search = { action, best: 1, gap: 2 };
+    assert.equal(verificationStep(body), expected);
+    const notice = (await setup().post(wire(body))).additionalContexts[0].content[0].text;
+    if (action === "redirect") assert.match(notice, /verification_round=1.*experiment_id/);
+    if (action === "finalize") assert.match(notice, /覆盖尚缺 2/);
+  }
+});
+
+test("optional independent final is visible alongside the next search direction", async () => {
+  const body = failure();
+  body.host_task.search = { action: "redirect", best: 2, early_final_allowed: true };
+  body.host_task.can_reserve_final = true;
+  assert.equal(verificationStep(body), "redirect");
+  const notice = (await setup().post(wire(body))).additionalContexts[0].content[0].text;
+  assert.match(notice, /verification_round=2.*verification_purpose=final/);
+});

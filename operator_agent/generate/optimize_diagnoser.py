@@ -399,6 +399,14 @@ def optimization_decision(diagnosis, budget, quota, profiles, link=None, parent_
         return dict(action='stop', reason='closed')
     if quota['in_flight'] or budget.get('unfinished'):
         return dict(action='wait', reason='in_flight')
+    if budget.get('search'):
+        search = budget['search']
+        action = {'finalize': 'final_selection', 'retest': 'remeasure',
+                  'wait': 'wait', 'blocked': 'stop', 'pause': 'stop'}.get(
+                      search['action'], 'design_experiment')
+        return dict(action=action, search_action=search['action'], reason=search['reason'],
+                    parent_round=search['best'], avoid_direction=search.get('avoid_direction'),
+                    untried=search.get('untried'), gap=search.get('gap'))
     if status == 'correctness_first':
         return dict(action='repair', reason=status)
     if link is not None:

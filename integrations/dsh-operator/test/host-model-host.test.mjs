@@ -1,6 +1,6 @@
 // Real DSH and MCP plumbing with a local provider only. No account or GPU is used.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -89,16 +89,19 @@ function makeWritable(dir) {
 }
 
 for (const scenario of [
+  { name: "truncation recovery", recover: true },
   { name: "call budget", maxModelCalls: 1, remainingCalls: 0,
     refusal: /模型调用额度已用完/ },
   { name: "cumulative token reservations", maxModelCalls: 3, remainingCalls: 2,
     refusal: /输出 token 预留额度已用完/ },
   { name: "in-flight main model cancellation", maxModelCalls: 3, remainingCalls: 2,
     cancelAfterText: true, refusal: /输出 token 预留额度已用完/ },
-]) test(`real DSH ${scenario.cancelAfterText ? "cancels an in-flight main model request" : `rejects exhausted ${scenario.name} before provider`} and resumes discussion without changing credit`, {
+]) test(scenario.recover ? "real DSH queues one native recovery turn after length finish" :
+  `real DSH ${scenario.cancelAfterText ? "cancels an in-flight main model request" : `rejects exhausted ${scenario.name} before provider`} and resumes discussion without changing credit`, {
   skip: process.env.OPERATOR_AGENT_TEST_DSH_HOST_BUDGET !== "1"
     ? "set OPERATOR_AGENT_TEST_DSH_HOST_BUDGET=1 for real DSH/local-provider integration"
-    : !existsSync(entry) && "set DSH_APP_ROOT to an installed DSH",
+    : !existsSync(entry) && "set DSH_APP_ROOT to an installed DSH"
+      || scenario.recover && !!process.env.OPERATOR_AGENT_TEST_DSH_MODEL_RELAY_INSTALLED_PYTHON && "requires source test fixtures",
   timeout: 80_000,
 }, async (t) => {
   assert.ok(isAbsolute(plugin) && existsSync(plugin), "set an absolute plugin index.mjs");
@@ -108,6 +111,18 @@ for (const scenario of [
   if (installed) assert.ok(isAbsolute(python), "installed Python must be absolute");
   const work = realpathSync(mkdtempSync(join(tmpdir(), "operator-dsh-host-budget-")));
   const runDir = join(work, "task");
+  if (scenario.recover) {
+    // Only the seed's device receipt is synthetic. No SSH or model service.
+    execFileSync(python, ["-c", `
+import pytest, sys
+from pathlib import Path
+from tests.unit.v019.test_search import open_task, simulate, SEED
+run = Path(sys.argv[1])
+open_task(run, max_model_calls=6, max_output_tokens_per_call=128,
+          total_output_token_reservations=768, wall_clock_s=3600)
+simulate.__wrapped__(run, pytest.MonkeyPatch())(SEED)
+`, runDir], { cwd: repo });
+  }
   const sessionLog = join(work, "sessions.jsonl");
   const observer = join(work, "session-observer.mjs");
   writeFileSync(observer, `import {appendFileSync} from 'node:fs';
@@ -143,6 +158,23 @@ export function apply(ctx, config) {
       assert.equal(body.model, model);
       assert.equal(body.stream, true);
       requests.push(body);
+      if (scenario.recover) {
+        if (requests.length === 1 || requests.length === 3) {
+          if (requests.length === 3) assert.match(JSON.stringify(body.messages), /上轮达到输出上限/);
+          return respondTool(response, "mcp__operator__operator_resume",
+            { run_dir: runDir, backend: "ssh" }, requests.length);
+        }
+        assert.ok([2, 4].includes(requests.length));
+        assert.equal(body.max_tokens, 128);
+        const part = (choices, extra = {}) => "data: " + JSON.stringify({
+          id: "local-" + requests.length, model, object: "chat.completion.chunk", choices, ...extra }) + "\n\n";
+        response.writeHead(200, { "Content-Type": "text/event-stream" });
+        response.end(part([{ index: 0, delta: { role: "assistant", content: "partial" }, finish_reason: null }])
+          + part([{ index: 0, delta: {}, finish_reason: "length" }])
+          + part([], {usage: {prompt_tokens: 20, completion_tokens: 128, total_tokens: 148}})
+          + "data: [DONE]\n\n");
+        return;
+      }
       if (requests.length === 1) {
         const prepare = body.tools.find(tool => tool.function.name === "mcp__operator__operator_prepare");
         assert.ok(prepare?.function.parameters.properties.host_budget.properties.max_model_calls,
@@ -215,6 +247,19 @@ export function apply(ctx, config) {
     const base = ["--profile", "headless", "--patch", patch, "--json"];
     const first = await runDsh([...base, "Use the operator host workflow for the local bounded fixture."], env, work, "initial");
     assert.deepEqual(faults, [], `fixture failure; receipts: ${work}`);
+    if (scenario.recover) {
+      assert.equal(requests.length, 4, `expected a recovery and no second retry; receipts: ${work}`);
+      const { records } = JSON.parse(readFileSync(join(runDir, "host-model-budget.json"), "utf8"));
+      assert.deepEqual(records.map(r => r.status), ["failed", "answered", "failed"]);
+      assert.equal(records[0].finish_reason, "max-tokens");
+      assert.equal(records[1].recovery_of, 1);
+      assert.equal(records[1].session_id, records[0].session_id);
+      assert.equal(records[1].lease_id, records[0].lease_id);
+      assert.equal(records[2].finish_reason, "max-tokens");
+      assert.equal(existsSync(join(runDir, "verify-2")), false);
+      passed = true;
+      return;
+    }
     assert.equal(requests.length, 2, `initial prepare plus one bound request only; receipts: ${work}`);
     const events = first.stdout.trim().split("\n").map(line => JSON.parse(line));
     if (scenario.cancelAfterText) {
