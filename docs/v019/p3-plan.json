@@ -1,0 +1,91 @@
+{
+  "schema": "operator-search-p3-v1",
+  "order": [
+    "ABC",
+    "CBA"
+  ],
+  "control": "7c936fa009710a8efb88910e2e80fdcc095ea48e",
+  "versions": {
+    "A": 37,
+    "B": 38,
+    "C": 38
+  },
+  "declaration": {
+    "operator": "matmul",
+    "request": "fp16 4096x4096x4096 matmul, triton",
+    "shapes": [
+      [
+        4096,
+        4096,
+        4096
+      ]
+    ],
+    "precision": "fp16",
+    "dsl": "triton",
+    "hardware": "nvidia_gpu",
+    "min_speedup": 1.2
+  },
+  "seed": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+  "contract": "60a7fb79e1a4f85078dcee5d2a75d5a8e643ea366eb0e444aee5df206d772433",
+  "configs": [
+    [
+      128,
+      128,
+      32,
+      3,
+      4
+    ],
+    [
+      128,
+      64,
+      64,
+      3,
+      4
+    ],
+    [
+      64,
+      128,
+      64,
+      3,
+      4
+    ]
+  ],
+  "variants": [
+    "8b80de9630a0fe4d566897416129e6ea54f779ad8048dd3ef0a8857598cbe1ff",
+    "cefddd3694c8a71bbf271fcfe29d165d13a4ff2545459b8331562d375680bada",
+    "0a01d10c4bf4198ec1e2267cd7cf8dfe5672a6f9289a13430165fa3ae0302522"
+  ],
+  "policy": {
+    "mode": "improve_seed"
+  },
+  "budget": {
+    "max_model_calls": 22,
+    "max_output_tokens_per_call": 16000,
+    "total_output_token_reservations": 352000,
+    "max_verifications": 5,
+    "wall_clock_s": 3600
+  },
+  "provider": "minimax-m-plan",
+  "model": "DeepSeek-Flash",
+  "effort": "low",
+  "thinking_budget": 2048,
+  "physical_call_limit": 23,
+  "prompt": "679b48acf395a7962e3c105f04c49bb6a3349fc3e1b2a35a58d165194e5bfa98",
+  "meter": "bfbb8f6d7cf7b367626c7b3037a66faa7825e42fb1f9b8226d3cd580af3deb41",
+  "runner": "310003c4a7764c13dec81de84d27112602f50a96423618df95285b3dddf4cad9",
+  "scoring": "27b25e23c6f0e49ccae11975afbe7f6c3679204d08c3007701a0c8e6deeea6d3",
+  "protocol": "a5855596e3ba2a33a3c1111535693a6c210c8ee22a2bda67d0ec0b340c8ab7e8",
+  "cutoff": 2.5,
+  "runtimes": {
+    "1": {
+      "tree": "2310e949d650e57ff94a2ed582c8b59ef5c364da33909d25e709e37623469e1f",
+      "manifest": "40fe09878af64510dccce51559408910b7730f1414b8edf87222edee8b1adb39",
+      "preset": "62839584f4fa125da1df647b545e8ddf14d635ed7254061b6facecfbfa26887a"
+    },
+    "2": {
+      "tree": "0a3efc78962860d71be0e1ff3183d1b035aee551f7b567e2b4426ebe8d414375",
+      "manifest": "123619746c8adcb29826a0d64f1f6c9a4c9cd2855a5dce443c6d76399dae6c7e",
+      "preset": "c4289f4bfbfed05dc0ac91e8a8d0fc3b2a7119185fb87fffff300f57368caaef"
+    }
+  }
+}

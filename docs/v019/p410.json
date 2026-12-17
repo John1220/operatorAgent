@@ -1,0 +1,46 @@
+{
+  "schema": "operator-search-p410-v1",
+  "version": 3,
+  "p49": "565758de141cd04d342a638d99cacd796e955435671863eb04a65f7ec4ec5b1c",
+  "old": {
+    "operator_agent/app/tool_calls.py": "26f7b2854172f1ec1ae31305f6267e36715ae1c27df262c1284d224978389ec9",
+    "operator_agent/execute/host_task_budget.py": "7d5d8ceed6e90da6674175452228f9909f2ab6d6b48b0ec517d8c34a1db27dc9",
+    "operator_agent/execute/search_policy.py": "5f5897104f2847c1d6f5dca4bf9401704862463f10da8eb193793804f44c1e8a",
+    "operator_agent/app/hitl_tools.py": "072828f8d14da752c79826d073a461e291e0a45a234c98dcc2d63c51e39c329e",
+    "operator_agent/execute/shared_gpu.py": "cdfb7d75f817f12e6828ed1accfafce9146a6c14c3a59200ddc4e0c574897261",
+    "operator_agent/execute/remote_executor.py": "f918cd4c05bdb61c92913afa40c1480c045ea8ea478dd36ac0c7f5bc63dfd45f"
+  },
+  "new": {
+    "operator_agent/app/tool_calls.py": "ecd7d251350513b19b3cfe76e90571265a6e1b17b0d0435cfa83b9a08a2fd380",
+    "operator_agent/execute/host_task_budget.py": "c464252db6b8a4ea26ba78c092d0de6dfb82df9cbcb0e423d9613fc1ef986b4f",
+    "operator_agent/execute/search_policy.py": "c1bb230d5ea9c7e7994f00fd9973b22e3d1d258bcfe7d96288b79c791192b7d8",
+    "operator_agent/app/hitl_tools.py": "adcbeac6f71189b8198b57262331ba901b43055cac6c39541e46ceb98b159adf",
+    "operator_agent/execute/shared_gpu.py": "90e0e753f7ac42bbc0a12aa62536db498309350363abc734a1d3e13407c7c603",
+    "operator_agent/execute/remote_executor.py": "764aa0d91bd86298c962f7a23f14d365446d010beae853a2f29b5431ffa674ef"
+  },
+  "before": {
+    "best": 2,
+    "can_finalize": false,
+    "exploration_left": 1,
+    "action": "check_arguments",
+    "reason": "failed_reservation",
+    "feedback": "tool_failure",
+    "early": false,
+    "calls_left": 15
+  },
+  "after": {
+    "best": 2,
+    "can_finalize": true,
+    "exploration_left": 1,
+    "action": "explore",
+    "reason": "device_unavailable",
+    "feedback": "device_unavailable",
+    "early": true,
+    "calls_left": 15
+  },
+  "same_candidate": "search_unstarted_repeat",
+  "final": "early_gain",
+  "reservations": 3,
+  "refunds": 0,
+  "new_executions": 0
+}

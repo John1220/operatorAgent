@@ -1,0 +1,29 @@
+{
+  "parent": "55842794f42956063114c3e5fa11644fd161c0d11b26c63e18354143a31bd38c",
+  "launcher": "3baad90828dd2a5c4a25cc8c25056992b8092eec7572b65528a75515d0044ae3",
+  "task": "rmsnorm",
+  "pair": 4,
+  "exclude": [
+    5
+  ],
+  "initial": {
+    "name": "4-1",
+    "task": "rmsnorm",
+    "arm": "A",
+    "model_calls": 0,
+    "tokens": 0,
+    "reserved": 1,
+    "preflight": [
+      "refuse",
+      "start"
+    ],
+    "cleanup": [
+      "not_started",
+      "quiescent"
+    ],
+    "reason": "gpu_busy",
+    "stage": "launch",
+    "receipt": "61ae08a5ab4b8c295bbdde256a2b1d0147982dd0a89ea5e42b6c08d512f83e06"
+  },
+  "rule": "Preserve first allocation. Requeue the entire unstarted model pair on one new pin. No model repeats."
+}

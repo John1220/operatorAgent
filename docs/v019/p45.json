@@ -1,0 +1,446 @@
+{
+  "schema": "operator-search-p45-replay-v1",
+  "history": "39b9ea15b76101884c53d0906694c0572ce9e2ac1408306aa65920b928568f84",
+  "logs": {
+    "p44-devices.csv": "49e5eb2dd9cb4d9508fe795a35bcf1bba4d3c86e9cca05a41ff3eb02fcc8354c",
+    "p44-room.csv": "54cbfdd01087b93d8a57252dd2f01e765f3a487f797512234b6bc1f7b89407c8"
+  },
+  "actual": {
+    "A": {
+      "V": 1,
+      "E": 1,
+      "G": 1,
+      "calls": 69,
+      "tokens": 5197701
+    },
+    "B": {
+      "V": 4,
+      "E": 4,
+      "G": 2,
+      "calls": 67,
+      "tokens": 4325675
+    }
+  },
+  "selection": [
+    {
+      "task": "rmsnorm",
+      "stage": "reassignment",
+      "original": 0,
+      "minimum_free_mib": 8669,
+      "eligible": []
+    },
+    {
+      "task": "attention",
+      "stage": "reassignment",
+      "original": 4,
+      "minimum_free_mib": 8322,
+      "eligible": [
+        0,
+        4
+      ]
+    },
+    {
+      "task": "rmsnorm",
+      "stage": "startup-1",
+      "original": 5,
+      "eligible": [
+        5
+      ]
+    },
+    {
+      "task": "rmsnorm",
+      "stage": "startup-2",
+      "original": 5,
+      "eligible": [
+        5
+      ]
+    },
+    {
+      "task": "rmsnorm",
+      "stage": "pair-2",
+      "original": 3,
+      "eligible": [
+        3
+      ]
+    },
+    {
+      "task": "rmsnorm",
+      "stage": "pair-3",
+      "original": 3,
+      "eligible": [
+        3
+      ]
+    },
+    {
+      "task": "rmsnorm",
+      "stage": "pair-4",
+      "original": 3,
+      "eligible": [
+        3,
+        5
+      ]
+    }
+  ],
+  "refusal_windows": 3,
+  "sessions": {
+    "clean_timing": 32,
+    "runner_not_started": 3,
+    "timing_contaminated": 4
+  },
+  "startup": {
+    "runner_not_started": 3,
+    "cuda_oom": 1
+  },
+  "observations": {
+    "unobserved": 36,
+    "pressure": 5,
+    "quiet": 2
+  },
+  "reservations": [
+    {
+      "slot": "rmsnorm/1-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/1-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/1-2",
+      "n": 2,
+      "purpose": "explore",
+      "event": "runner_not_started",
+      "slack_s": 2325,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/2-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "timing_contaminated",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/2-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/3-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/3-1",
+      "n": 2,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2236,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/3-1",
+      "n": 3,
+      "purpose": "final",
+      "event": "clean_timing",
+      "slack_s": 2661,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/3-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/4-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/4-1",
+      "n": 2,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2034,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/4-1",
+      "n": 3,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 1751,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/4-1",
+      "n": 4,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 1590,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/4-1",
+      "n": 5,
+      "purpose": "final",
+      "event": "clean_timing",
+      "slack_s": 2012,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/4-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/4-2",
+      "n": 2,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2331,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/4-2",
+      "n": 3,
+      "purpose": "final",
+      "event": "clean_timing",
+      "slack_s": 2736,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/1-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2519,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/1-1",
+      "n": 2,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2428,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/1-1",
+      "n": 3,
+      "purpose": "explore",
+      "event": "runner_not_started",
+      "slack_s": 2269,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/1-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "timing_contaminated",
+      "slack_s": 2519,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/2-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "timing_contaminated",
+      "slack_s": 2519,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/2-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "timing_contaminated",
+      "slack_s": 2519,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/2-2",
+      "n": 2,
+      "purpose": "explore",
+      "event": "runner_not_started",
+      "slack_s": 2306,
+      "prior": "pressure"
+    },
+    {
+      "slot": "attention/3-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2519,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/3-1",
+      "n": 2,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2449,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/3-1",
+      "n": 3,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2341,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/3-1",
+      "n": 4,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2054,
+      "prior": "quiet"
+    },
+    {
+      "slot": "attention/3-1",
+      "n": 5,
+      "purpose": "final",
+      "event": "clean_timing",
+      "slack_s": 2482,
+      "prior": "pressure"
+    },
+    {
+      "slot": "attention/3-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2519,
+      "prior": "pressure"
+    },
+    {
+      "slot": "attention/3-2",
+      "n": 2,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2387,
+      "prior": "pressure"
+    },
+    {
+      "slot": "attention/3-2",
+      "n": 3,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2310,
+      "prior": "quiet"
+    },
+    {
+      "slot": "attention/4-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2519,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/4-1",
+      "n": 2,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2423,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/4-1",
+      "n": 3,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2178,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/4-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "clean_timing",
+      "slack_s": 2519,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/4-2",
+      "n": 2,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2414,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/4-2",
+      "n": 3,
+      "purpose": "explore",
+      "event": "clean_timing",
+      "slack_s": 2253,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/4-2",
+      "n": 4,
+      "purpose": "final",
+      "event": "clean_timing",
+      "slack_s": 2504,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "attention/1-1/startup-1",
+      "n": 1,
+      "purpose": "seed",
+      "event": "runner_not_started",
+      "slack_s": 2519,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/2-1/startup-2",
+      "n": 1,
+      "purpose": "seed",
+      "event": "cuda_oom",
+      "slack_s": 2518,
+      "missing_in_short_reply": true,
+      "prior": "unobserved"
+    },
+    {
+      "slot": "rmsnorm/2-1/startup-3",
+      "n": 1,
+      "purpose": "seed",
+      "event": "runner_not_started",
+      "slack_s": 2518,
+      "prior": "pressure"
+    },
+    {
+      "slot": "rmsnorm/2-1/startup-4",
+      "n": 1,
+      "purpose": "seed",
+      "event": "runner_not_started",
+      "slack_s": 2518,
+      "prior": "unobserved"
+    }
+  ]
+}

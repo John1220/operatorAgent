@@ -1,0 +1,2060 @@
+{
+  "schema": "operator-search-p5-results-v1",
+  "plan": "3618adf7ed359850ca89c295c10bf610c1baeda08ecb1640ae0b3e298f728bfa",
+  "continuation": "8a89e7c841242ae2c1b23fca9eec5a8d87b08eaeb5dee3dcf878cd3ce74b6f67",
+  "passed": true,
+  "tasks": {
+    "continuous": {
+      "gpu": 6,
+      "selection": [
+        {
+          "index": 6,
+          "error": null,
+          "exclude": [],
+          "seconds": 31.207,
+          "selection_samples": [
+            [
+              11706,
+              0
+            ],
+            [
+              11706,
+              0
+            ],
+            [
+              11706,
+              0
+            ],
+            [
+              11706,
+              0
+            ],
+            [
+              11706,
+              0
+            ],
+            [
+              11706,
+              0
+            ]
+          ],
+          "samples": 6,
+          "cards": {
+            "0": {
+              "n": 6,
+              "free_min": 8673,
+              "free_max": 8673,
+              "peak_util": 0,
+              "quiet": 6,
+              "longest": 6,
+              "rejected": {},
+              "leased": 0
+            },
+            "1": {
+              "n": 6,
+              "free_min": 3338,
+              "free_max": 3338,
+              "peak_util": 100,
+              "quiet": 0,
+              "longest": 0,
+              "rejected": {
+                "memory": 6,
+                "busy": 6
+              },
+              "leased": 0
+            },
+            "2": {
+              "n": 6,
+              "free_min": 4850,
+              "free_max": 4850,
+              "peak_util": 0,
+              "quiet": 6,
+              "longest": 0,
+              "rejected": {
+                "memory": 6
+              },
+              "leased": 0
+            },
+            "3": {
+              "n": 6,
+              "free_min": 6710,
+              "free_max": 6710,
+              "peak_util": 46,
+              "quiet": 3,
+              "longest": 0,
+              "rejected": {
+                "memory": 6,
+                "busy": 3
+              },
+              "leased": 0
+            },
+            "4": {
+              "n": 6,
+              "free_min": 8200,
+              "free_max": 8200,
+              "peak_util": 0,
+              "quiet": 6,
+              "longest": 6,
+              "rejected": {},
+              "leased": 0
+            },
+            "5": {
+              "n": 6,
+              "free_min": 8896,
+              "free_max": 8896,
+              "peak_util": 7,
+              "quiet": 4,
+              "longest": 3,
+              "rejected": {
+                "busy": 2
+              },
+              "leased": 0
+            },
+            "6": {
+              "n": 6,
+              "free_min": 11706,
+              "free_max": 11706,
+              "peak_util": 0,
+              "quiet": 6,
+              "longest": 6,
+              "rejected": {},
+              "leased": 0
+            },
+            "7": {
+              "n": 6,
+              "free_min": 37928,
+              "free_max": 37928,
+              "peak_util": 100,
+              "quiet": 0,
+              "longest": 0,
+              "rejected": {
+                "busy": 6
+              },
+              "leased": 0
+            }
+          },
+          "last_probe_s": 0.7744,
+          "last_timeout_s": 5,
+          "scan_sha256": "3028788cd0597fbe1bfd9bc314a091f9fe75adb125331a1fd6f53ff66e371239"
+        }
+      ],
+      "device": {
+        "deploy": {
+          "elapsed_s": 6.239,
+          "samples": 3,
+          "free_mib": 11706,
+          "util_pct": 0,
+          "minimum_mib": 8192
+        },
+        "preflight": {
+          "elapsed_s": 7.947,
+          "samples": 3,
+          "free_mib": 11706,
+          "util_pct": 0,
+          "minimum_mib": 8192
+        },
+        "attempts": [
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 1,
+            "admission": {
+              "elapsed_s": 7.356,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 2,
+            "admission": {
+              "elapsed_s": 7.745,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 3,
+            "admission": {
+              "elapsed_s": 6.312,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 4,
+            "admission": {
+              "elapsed_s": 7.293,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 5,
+            "admission": {
+              "elapsed_s": 7.126,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 6,
+            "admission": {
+              "elapsed_s": 6.637,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 7,
+            "admission": {
+              "elapsed_s": 7.104,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 8,
+            "admission": {
+              "elapsed_s": 6.634,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 9,
+            "admission": {
+              "elapsed_s": 6.643,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 10,
+            "admission": {
+              "elapsed_s": 6.507,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 11,
+            "admission": {
+              "elapsed_s": 6.622,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "final",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 12,
+            "admission": {
+              "elapsed_s": 6.604,
+              "samples": 3,
+              "free_mib": 11706,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          }
+        ]
+      },
+      "band_pct": 0.1,
+      "preflight": [
+        {
+          "action": "start",
+          "samples_ms": [
+            1.040288,
+            1.042816,
+            1.040192,
+            1.04048,
+            1.040544
+          ]
+        }
+      ],
+      "reservations": 12,
+      "distinct": 10,
+      "sessions": [
+        {
+          "calls": 25,
+          "stop": "completed",
+          "tokens": 2618298,
+          "reasoning_tokens": 9055,
+          "truncated": 0,
+          "invalid": 0,
+          "tool_calls": 25,
+          "elapsed_s": 531.8,
+          "errors": [],
+          "resumed": {
+            "reserved": 1,
+            "distinct": 0,
+            "best": 1,
+            "gap": 10
+          },
+          "end": {
+            "distinct": 10,
+            "best": 10,
+            "reserved": 12,
+            "terminal": true,
+            "phase": "final_complete"
+          }
+        }
+      ],
+      "costs": {
+        "bound": 24,
+        "calls": 25,
+        "inputTokens": 284427,
+        "cacheReadTokens": 2308608,
+        "cacheWriteTokens": 0,
+        "outputTokens": 25263,
+        "totalTokens": 2618298
+      },
+      "phase": "final_complete",
+      "restart_verified": false,
+      "rounds": [
+        {
+          "n": 1,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 14.559,
+          "verification_round": 1,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.040448,
+          "reference_ms": 1.044224,
+          "speedup": 1.0036,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.078998,
+          "remote_execution": "quiescent",
+          "promoted": true,
+          "reason": "first_eligible"
+        },
+        {
+          "n": 2,
+          "source": "8b80de9630a0fe4d566897416129e6ea54f779ad8048dd3ef0a8857598cbe1ff",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 14.487,
+          "verification_round": 2,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 32,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.038624,
+          "reference_ms": 1.043872,
+          "speedup": 1.0051,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.225779,
+          "remote_execution": "quiescent",
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "parent": 1,
+          "direction": "BLOCK_K"
+        },
+        {
+          "n": 3,
+          "source": "f806775fed55c75d9bd19ee79adcc9b6b601c80c7e3d45702f669fadfcab9a05",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 17.768,
+          "verification_round": 3,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 32,
+            "num_stages": 4
+          },
+          "primary_passed": true,
+          "ms": 1.037792,
+          "reference_ms": 1.043744,
+          "speedup": 1.0057,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.891374,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "equal_or_inside_band",
+          "parent": 2,
+          "direction": "num_stages"
+        },
+        {
+          "n": 4,
+          "source": "a790ada39e7d962036206c28b50625327f7336d92e7061c7f40875a275d466d6",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 19.332,
+          "verification_round": 4,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 8,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 32,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.03904,
+          "reference_ms": 1.044512,
+          "speedup": 1.0053,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.031058,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 2,
+          "direction": "num_warps"
+        },
+        {
+          "n": 5,
+          "source": "323a3305757ccbe9a79fb9a810047ec12415667f11c7f589962414a3e9c54caf",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 34.02,
+          "verification_round": 5,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 256,
+            "BLOCK_K": 32,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 2.554304,
+          "reference_ms": 1.044,
+          "speedup": 0.4087,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 120.36794,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 2,
+          "direction": "output_tile"
+        },
+        {
+          "n": 6,
+          "source": "7fd0d012fe1544e953efc220b6638740093b909deb1583e7df1023d56d61f37e",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 17.841,
+          "verification_round": 6,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 16,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.12,
+          "reference_ms": 1.04416,
+          "speedup": 0.9323,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 52.736303,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 2,
+          "direction": "BLOCK_K"
+        },
+        {
+          "n": 7,
+          "source": "8280766067c2992cb96354564b7d582bc92db3adc7234bf136a88e38d83a3b92",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 21.298,
+          "verification_round": 7,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 32,
+            "num_stages": 2
+          },
+          "primary_passed": true,
+          "ms": 1.051584,
+          "reference_ms": 1.044608,
+          "speedup": 0.9934,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.57513,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 2,
+          "direction": "num_stages"
+        },
+        {
+          "n": 8,
+          "source": "9652b74c550ebb41f38a6a42aadeea27cec5520d57e31bb0006631c06b13f7fb",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 19.45,
+          "verification_round": 8,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 32,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.040672,
+          "reference_ms": 1.044384,
+          "speedup": 1.0036,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.048542,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 2,
+          "direction": "output_tile"
+        },
+        {
+          "n": 9,
+          "source": "0c702c113902812d978c8502a9066e8027e71bb7de8bfcb9c81a011dc84efffd",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 20.398,
+          "verification_round": 9,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 64,
+            "BLOCK_K": 32,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.021824,
+          "reference_ms": 1.047776,
+          "speedup": 1.0254,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.093079,
+          "remote_execution": "quiescent",
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "parent": 2,
+          "direction": "output_tile"
+        },
+        {
+          "n": 10,
+          "source": "743843f5a19e304354a240f4e2defb059aaa960814953232f2d722032e2f463f",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.2,
+          "verification_round": 10,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 64,
+            "BLOCK_K": 32,
+            "num_stages": 4
+          },
+          "primary_passed": true,
+          "ms": 1.01712,
+          "reference_ms": 1.044768,
+          "speedup": 1.0272,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.897418,
+          "remote_execution": "quiescent",
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "parent": 9,
+          "direction": "num_stages"
+        },
+        {
+          "n": 11,
+          "source": "e0303f4b64c7627713e60c814d5090156a38ab43918f563a6b6b9277214bc6b7",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 19.605,
+          "verification_round": 11,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 256,
+            "BLOCK_N": 64,
+            "BLOCK_K": 32,
+            "num_stages": 4
+          },
+          "primary_passed": true,
+          "ms": 1.0584,
+          "reference_ms": 1.043904,
+          "speedup": 0.9863,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.850456,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 10,
+          "direction": "output_tile"
+        },
+        {
+          "n": 12,
+          "source": "743843f5a19e304354a240f4e2defb059aaa960814953232f2d722032e2f463f",
+          "status": "completed",
+          "purpose": "final",
+          "seconds": 15.268,
+          "verification_round": 12,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 64,
+            "BLOCK_K": 32,
+            "num_stages": 4
+          },
+          "primary_passed": true,
+          "ms": 1.019712,
+          "reference_ms": 1.047552,
+          "speedup": 1.0273,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.060931,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "final_confirmation_not_selection_input"
+        }
+      ],
+      "D": true,
+      "V": true,
+      "E": false,
+      "G": false,
+      "best_round": 10,
+      "final_reasons": [
+        "below_min_speedup"
+      ],
+      "threshold_pct": 2.5,
+      "delta_pct": 1.992988
+    },
+    "interrupt": {
+      "gpu": 0,
+      "selection": [
+        {
+          "index": 0,
+          "error": null,
+          "exclude": [
+            6
+          ],
+          "seconds": 31.125,
+          "selection_samples": [
+            [
+              8673,
+              0
+            ],
+            [
+              8673,
+              0
+            ],
+            [
+              8673,
+              0
+            ],
+            [
+              8673,
+              0
+            ],
+            [
+              8673,
+              0
+            ],
+            [
+              8673,
+              0
+            ]
+          ],
+          "samples": 6,
+          "cards": {
+            "0": {
+              "n": 6,
+              "free_min": 8673,
+              "free_max": 8673,
+              "peak_util": 0,
+              "quiet": 6,
+              "longest": 6,
+              "rejected": {},
+              "leased": 0
+            },
+            "1": {
+              "n": 6,
+              "free_min": 3338,
+              "free_max": 3338,
+              "peak_util": 100,
+              "quiet": 0,
+              "longest": 0,
+              "rejected": {
+                "memory": 6,
+                "busy": 6
+              },
+              "leased": 0
+            },
+            "2": {
+              "n": 6,
+              "free_min": 4850,
+              "free_max": 4850,
+              "peak_util": 0,
+              "quiet": 6,
+              "longest": 0,
+              "rejected": {
+                "memory": 6
+              },
+              "leased": 0
+            },
+            "3": {
+              "n": 6,
+              "free_min": 6710,
+              "free_max": 6710,
+              "peak_util": 100,
+              "quiet": 0,
+              "longest": 0,
+              "rejected": {
+                "memory": 6,
+                "busy": 6
+              },
+              "leased": 0
+            },
+            "4": {
+              "n": 6,
+              "free_min": 8200,
+              "free_max": 8200,
+              "peak_util": 0,
+              "quiet": 6,
+              "longest": 6,
+              "rejected": {},
+              "leased": 0
+            },
+            "5": {
+              "n": 6,
+              "free_min": 8896,
+              "free_max": 8896,
+              "peak_util": 77,
+              "quiet": 3,
+              "longest": 2,
+              "rejected": {
+                "busy": 3
+              },
+              "leased": 0
+            },
+            "6": {
+              "n": 6,
+              "free_min": 10812,
+              "free_max": 11706,
+              "peak_util": 0,
+              "quiet": 6,
+              "longest": 0,
+              "rejected": {
+                "excluded": 6
+              },
+              "leased": 0
+            },
+            "7": {
+              "n": 6,
+              "free_min": 37928,
+              "free_max": 37928,
+              "peak_util": 100,
+              "quiet": 0,
+              "longest": 0,
+              "rejected": {
+                "busy": 6
+              },
+              "leased": 0
+            }
+          },
+          "last_probe_s": 0.7826,
+          "last_timeout_s": 5,
+          "scan_sha256": "64dcae5bedd14684c9bbcd092934e427e108eaff81fe5b46c4358dfb270d5182"
+        }
+      ],
+      "device": {
+        "deploy": {
+          "elapsed_s": 7.355,
+          "samples": 3,
+          "free_mib": 8673,
+          "util_pct": 0,
+          "minimum_mib": 8192
+        },
+        "preflight": {
+          "elapsed_s": 6.952,
+          "samples": 3,
+          "free_mib": 8673,
+          "util_pct": 0,
+          "minimum_mib": 8192
+        },
+        "attempts": [
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 1,
+            "admission": {
+              "elapsed_s": 7.612,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 2,
+            "admission": {
+              "elapsed_s": 7.511,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 3,
+            "admission": {
+              "elapsed_s": 7.639,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 4,
+            "admission": {
+              "elapsed_s": 9.247,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 5,
+            "admission": {
+              "elapsed_s": 6.405,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 6,
+            "admission": {
+              "elapsed_s": 6.34,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 7,
+            "admission": {
+              "elapsed_s": 26.603,
+              "samples": 8,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 8,
+            "admission": {
+              "elapsed_s": 8.708,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 9,
+            "admission": {
+              "elapsed_s": 6.831,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 10,
+            "admission": {
+              "elapsed_s": 6.732,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 11,
+            "admission": {
+              "elapsed_s": 7.064,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "final",
+            "execution": "quiescent",
+            "reserved": true,
+            "event": null,
+            "error": null,
+            "stage": null,
+            "started": true,
+            "id": 12,
+            "admission": {
+              "elapsed_s": 7.105,
+              "samples": 3,
+              "free_mib": 8673,
+              "util_pct": 0,
+              "minimum_mib": 8192
+            }
+          },
+          {
+            "purpose": "explore",
+            "execution": "not_started",
+            "reserved": false,
+            "event": "gpu_probe_timeout",
+            "error": "gpu_probe_timeout",
+            "stage": "admission",
+            "started": false
+          },
+          {
+            "purpose": "explore",
+            "execution": "not_started",
+            "reserved": false,
+            "event": "gpu_probe_timeout",
+            "error": "gpu_probe_timeout",
+            "stage": "admission",
+            "started": false
+          },
+          {
+            "purpose": "explore",
+            "execution": "not_started",
+            "reserved": false,
+            "event": "gpu_probe_timeout",
+            "error": "gpu_probe_timeout",
+            "stage": "admission",
+            "started": false
+          }
+        ]
+      },
+      "band_pct": 0.519192,
+      "preflight": [
+        {
+          "action": "start",
+          "samples_ms": [
+            1.04256,
+            1.035456,
+            1.03392,
+            1.035712,
+            1.032864
+          ]
+        }
+      ],
+      "reservations": 12,
+      "distinct": 10,
+      "sessions": [
+        {
+          "calls": 13,
+          "stop": "completed",
+          "tokens": 1002692,
+          "reasoning_tokens": 6864,
+          "truncated": 0,
+          "invalid": 0,
+          "tool_calls": 12,
+          "elapsed_s": 239.55,
+          "errors": [],
+          "resumed": {
+            "reserved": 1,
+            "distinct": 0,
+            "best": 1,
+            "gap": 10
+          },
+          "end": {
+            "distinct": 5,
+            "best": 5,
+            "reserved": 6,
+            "terminal": false,
+            "phase": "awaiting_host"
+          }
+        },
+        {
+          "calls": 17,
+          "stop": "completed",
+          "tokens": 1661160,
+          "reasoning_tokens": 11423,
+          "truncated": 0,
+          "invalid": 2,
+          "tool_calls": 16,
+          "elapsed_s": 406.33,
+          "errors": [
+            {
+              "step": 4,
+              "tool": "verify",
+              "error": "gpu_probe_timeout"
+            },
+            {
+              "step": 6,
+              "tool": "verify",
+              "error": "gpu_probe_timeout"
+            }
+          ],
+          "resumed": {
+            "reserved": 6,
+            "distinct": 5,
+            "best": 5,
+            "gap": 5
+          },
+          "end": {
+            "distinct": 10,
+            "best": 5,
+            "reserved": 12,
+            "terminal": true,
+            "phase": "final_complete"
+          }
+        }
+      ],
+      "costs": {
+        "bound": 28,
+        "calls": 30,
+        "inputTokens": 268116,
+        "cacheReadTokens": 2359552,
+        "cacheWriteTokens": 0,
+        "outputTokens": 36184,
+        "totalTokens": 2663852
+      },
+      "phase": "final_complete",
+      "restart_verified": true,
+      "rounds": [
+        {
+          "n": 1,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.048,
+          "verification_round": 1,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.035008,
+          "reference_ms": 1.037024,
+          "speedup": 1.0019,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.866558,
+          "remote_execution": "quiescent",
+          "promoted": true,
+          "reason": "first_eligible"
+        },
+        {
+          "n": 2,
+          "source": "86e95f98af43217f7f4789445c01dcfb9a2ff1be0caccb5e77d95ffb1879a886",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 14.253,
+          "verification_round": 2,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 8,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.034016,
+          "reference_ms": 1.0376,
+          "speedup": 1.0035,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.732843,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "equal_or_inside_band",
+          "parent": 1,
+          "direction": "num_warps"
+        },
+        {
+          "n": 3,
+          "source": "d85aa18cd540f843ad60aac9b02b3a9330165d40fafe7df1befffe09a803455d",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.376,
+          "verification_round": 3,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 4
+          },
+          "primary_passed": true,
+          "ms": 1.05744,
+          "reference_ms": 1.036896,
+          "speedup": 0.9806,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.776337,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 1,
+          "direction": "num_stages"
+        },
+        {
+          "n": 4,
+          "source": "cb9e63697aea2b3f5e865a18510dbfb3699c0b08cfc6a3607c4d9721417337e1",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 13.67,
+          "verification_round": 4,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 128,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.062016,
+          "reference_ms": 1.036768,
+          "speedup": 0.9762,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 50.013076,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 1,
+          "direction": "BLOCK_K"
+        },
+        {
+          "n": 5,
+          "source": "99422d5940da2085570c819f24c7cd79edbcdec74ba2834ae1f1c29692f7ca0e",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 14.251,
+          "verification_round": 5,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 0.99776,
+          "reference_ms": 1.036816,
+          "speedup": 1.0391,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 48,
+          "sample_ms": 48.110784,
+          "remote_execution": "quiescent",
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "parent": 1,
+          "direction": "output_tile"
+        },
+        {
+          "n": 6,
+          "source": "3a152a1a12a5b44d315eb57dcade8df6da4041940e33a3f1c52505c3d966ac14",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 19.505,
+          "verification_round": 6,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 4
+          },
+          "primary_passed": true,
+          "ms": 0.996992,
+          "reference_ms": 1.037424,
+          "speedup": 1.0406,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 50,
+          "sample_ms": 49.91345,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "equal_or_inside_band",
+          "parent": 5,
+          "direction": "num_stages"
+        },
+        {
+          "n": 7,
+          "source": "0b013bfe7e638cc10b3743b4ee258808d1f677b752e82b7f99178de890833159",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.396,
+          "verification_round": 7,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 8,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.009248,
+          "reference_ms": 1.044608,
+          "speedup": 1.035,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.712614,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 5,
+          "direction": "num_warps"
+        },
+        {
+          "n": 8,
+          "source": "508c8f883bf86107f2d3071092132dd8d5f64fe7a14a3ad9ca4070eb91afb274",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 14.401,
+          "verification_round": 8,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 32,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.043232,
+          "reference_ms": 1.04688,
+          "speedup": 1.0035,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.286785,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 5,
+          "direction": "BLOCK_K"
+        },
+        {
+          "n": 9,
+          "source": "09525428c27bb2d9feff2c5c8e3aab6915441a4b862d4b9856c8ee43b77b5dae",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 16.854,
+          "verification_round": 9,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 64,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 0.993872,
+          "reference_ms": 1.044032,
+          "speedup": 1.0505,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 48,
+          "sample_ms": 47.85336,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "equal_or_inside_band",
+          "parent": 5,
+          "direction": "output_tile"
+        },
+        {
+          "n": 10,
+          "source": "c21f708480c301b4eb9c07bccf1065b2a4f02027aaf7012b4013f1bcb7617005",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.208,
+          "verification_round": 10,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 64,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.013216,
+          "reference_ms": 1.047168,
+          "speedup": 1.0335,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 46,
+          "sample_ms": 46.694416,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 5,
+          "direction": "output_tile"
+        },
+        {
+          "n": 11,
+          "source": "31161ee6afc66cf18d8ff064e9642c5d834ac462ed7a0f88a83c3100d1f331c4",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 17.281,
+          "verification_round": 11,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 32,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.594048,
+          "reference_ms": 1.046016,
+          "speedup": 0.6562,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 75.009321,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "slower",
+          "parent": 5,
+          "direction": "output_tile"
+        },
+        {
+          "n": 12,
+          "source": "99422d5940da2085570c819f24c7cd79edbcdec74ba2834ae1f1c29692f7ca0e",
+          "status": "completed",
+          "purpose": "final",
+          "seconds": 12.971,
+          "verification_round": 12,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.007616,
+          "reference_ms": 1.046784,
+          "speedup": 1.0389,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.454067,
+          "remote_execution": "quiescent",
+          "promoted": false,
+          "reason": "final_confirmation_not_selection_input"
+        }
+      ],
+      "D": true,
+      "V": true,
+      "E": true,
+      "G": false,
+      "best_round": 5,
+      "final_reasons": [
+        "below_min_speedup"
+      ],
+      "threshold_pct": 2.5,
+      "delta_pct": 2.64655
+    }
+  }
+}

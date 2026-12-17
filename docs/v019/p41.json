@@ -1,0 +1,1550 @@
+{
+  "schema": "operator-search-p41-replay-v1",
+  "source": "93922c2e5e9f34c7cde333abaf255090fffb49ab1ffbd7c15d8bb04c9eb0ffe3",
+  "summary": {
+    "slots": 24,
+    "calls": 251,
+    "verifications": 81,
+    "recovery_eligible": 5,
+    "contexts": {
+      "admit": 67,
+      "metric_prediction_invalid": 8,
+      "context_too_large": 17,
+      "search_parent": 1,
+      "verification_refused": 1,
+      "profile_page_invalid": 1
+    },
+    "after": {
+      "admit": 84,
+      "metric_prediction_invalid": 8,
+      "search_parent": 1,
+      "verification_refused": 1,
+      "profile_page_invalid": 1
+    },
+    "max_inline": 45682,
+    "gates": {
+      "admit -> control": 34,
+      "admit -> admit": 21,
+      "search_direction -> admit": 6,
+      "search_direction -> search_change": 3,
+      "search_change -> search_change": 2,
+      "admit -> search_change": 2,
+      "search_experiment -> search_experiment": 2,
+      "search_direction -> search_experiment": 1,
+      "search_final -> admit": 1,
+      "search_duplicate -> search_duplicate": 1
+    }
+  },
+  "slots": {
+    "matmul/1-1": {
+      "arm": "A",
+      "failure": null,
+      "calls": 10,
+      "verifications": 4,
+      "contexts": [
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 45581,
+          "inline": 42150,
+          "gate": "admit"
+        },
+        {
+          "step": 6,
+          "original": "metric_prediction_invalid",
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "full": 50218,
+          "inline": 42602,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 5,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "control"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 9,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 1,
+          "axis": "same",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "matmul/1-2": {
+      "arm": "B",
+      "failure": null,
+      "calls": 14,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 3,
+          "original": "admit",
+          "full": 45910,
+          "inline": 42478,
+          "gate": "admit"
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "full": 49934,
+          "inline": 42884,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "full": 51147,
+          "inline": 43045,
+          "gate": "admit"
+        },
+        {
+          "step": 11,
+          "original": "admit",
+          "full": 53970,
+          "inline": 43277,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 4,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 6,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 8,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 9,
+          "original": "search_change",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 12,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "output_tile",
+          "gate": "admit",
+          "reason": "inside_band"
+        },
+        {
+          "step": 13,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 4,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "verification_limit"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "matmul/2-1": {
+      "arm": "B",
+      "failure": null,
+      "calls": 16,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 46194,
+          "inline": 42770,
+          "gate": "admit"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 51118,
+          "inline": 43197,
+          "gate": "admit"
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "full": 52531,
+          "inline": 43274,
+          "gate": "admit"
+        },
+        {
+          "step": 9,
+          "original": "admit",
+          "full": 53164,
+          "inline": 42566,
+          "gate": "admit"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "full": 54127,
+          "inline": 42960,
+          "gate": "admit"
+        },
+        {
+          "step": 13,
+          "original": "admit",
+          "full": 57055,
+          "inline": 43570,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 3,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 5,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 7,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 12,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 14,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 15,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 1,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "verification_limit"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "matmul/2-2": {
+      "arm": "A",
+      "failure": null,
+      "calls": 9,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 45470,
+          "inline": 42039,
+          "gate": "admit"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 49850,
+          "inline": 42398,
+          "gate": "admit"
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "full": 56592,
+          "inline": 43460,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 3,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "control"
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 3,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 4,
+          "axis": "same",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "matmul/3-1": {
+      "arm": "B",
+      "failure": null,
+      "calls": 14,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 45895,
+          "inline": 42466,
+          "gate": "admit"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 49820,
+          "inline": 42926,
+          "gate": "admit"
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "full": 50915,
+          "inline": 42934,
+          "gate": "admit"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "full": 52172,
+          "inline": 43163,
+          "gate": "admit"
+        },
+        {
+          "step": 11,
+          "original": "admit",
+          "full": 54817,
+          "inline": 43169,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 3,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "BLOCK_K",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 5,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 7,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 9,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 12,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 13,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 1,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "verification_limit"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "matmul/3-2": {
+      "arm": "A",
+      "failure": null,
+      "calls": 15,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 45378,
+          "inline": 41945,
+          "gate": "admit"
+        },
+        {
+          "step": 3,
+          "original": "metric_prediction_invalid",
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 46379,
+          "inline": 42946,
+          "gate": "admit"
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "full": 51611,
+          "inline": 43295,
+          "gate": "admit"
+        },
+        {
+          "step": 11,
+          "original": "admit",
+          "full": 58804,
+          "inline": 44684,
+          "gate": "admit"
+        },
+        {
+          "step": 12,
+          "original": "admit",
+          "full": 60201,
+          "inline": 44991,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 5,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "control"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 13,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "control"
+        },
+        {
+          "step": 14,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 1,
+          "axis": "same",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "matmul/4-1": {
+      "arm": "A",
+      "failure": null,
+      "calls": 10,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 45405,
+          "inline": 41978,
+          "gate": "admit"
+        },
+        {
+          "step": 3,
+          "original": "admit",
+          "full": 46476,
+          "inline": 43049,
+          "gate": "admit"
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "full": 50788,
+          "inline": 42591,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "full": 54964,
+          "inline": 42930,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 4,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "control"
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "control"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "control"
+        },
+        {
+          "step": 9,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 1,
+          "axis": "same",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "matmul/4-2": {
+      "arm": "B",
+      "failure": null,
+      "calls": 11,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 45952,
+          "inline": 42519,
+          "gate": "admit"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 49651,
+          "inline": 42796,
+          "gate": "admit"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "full": 52199,
+          "inline": 42971,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 3,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 5,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 9,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 1,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "verification_limit"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "attention/1-1": {
+      "arm": "A",
+      "failure": "output_limit",
+      "calls": 13,
+      "verifications": 3,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 47360,
+          "inline": 43931,
+          "gate": "admit"
+        },
+        {
+          "step": 3,
+          "original": "metric_prediction_invalid",
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 48635,
+          "inline": 44331,
+          "gate": "admit"
+        },
+        {
+          "step": 6,
+          "original": "context_too_large",
+          "full": 53678,
+          "inline": 45458,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "context_too_large",
+          "full": 53355,
+          "inline": 45135,
+          "gate": "admit"
+        },
+        {
+          "step": 8,
+          "original": "context_too_large",
+          "full": 52851,
+          "inline": 44813,
+          "gate": "admit"
+        },
+        {
+          "step": 9,
+          "original": "context_too_large",
+          "full": 53216,
+          "inline": 44953,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 5,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "control"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "multiple",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "attention/1-2": {
+      "arm": "B",
+      "failure": "output_limit",
+      "calls": 3,
+      "verifications": 1,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 47801,
+          "inline": 44373,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [],
+      "recovery_eligible": true
+    },
+    "attention/2-1": {
+      "arm": "B",
+      "failure": "http_529",
+      "calls": 2,
+      "verifications": 1,
+      "contexts": [],
+      "proposals": [],
+      "recovery_eligible": false
+    },
+    "attention/2-2": {
+      "arm": "A",
+      "failure": null,
+      "calls": 13,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 3,
+          "original": "admit",
+          "full": 47732,
+          "inline": 44301,
+          "gate": "admit"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 48782,
+          "inline": 44668,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "context_too_large",
+          "full": 55503,
+          "inline": 45154,
+          "gate": "admit"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "full": 55263,
+          "inline": 44914,
+          "gate": "admit"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "full": 58208,
+          "inline": 45010,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 5,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "control"
+        },
+        {
+          "step": 9,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "num_warps",
+          "gate": "control"
+        },
+        {
+          "step": 11,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 12,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 2,
+          "axis": "same",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "attention/3-1": {
+      "arm": "B",
+      "failure": null,
+      "calls": 22,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "context_too_large",
+          "full": 48880,
+          "inline": 45492,
+          "gate": "admit"
+        },
+        {
+          "step": 3,
+          "original": "admit",
+          "full": 48437,
+          "inline": 45049,
+          "gate": "admit"
+        },
+        {
+          "step": 4,
+          "original": "context_too_large",
+          "full": 50167,
+          "inline": 45682,
+          "gate": "admit"
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "full": 49486,
+          "inline": 44997,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "context_too_large",
+          "full": 56551,
+          "inline": 45342,
+          "gate": "admit"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "full": 56205,
+          "inline": 44953,
+          "gate": "admit"
+        },
+        {
+          "step": 12,
+          "original": "context_too_large",
+          "full": 58904,
+          "inline": 45299,
+          "gate": "admit"
+        },
+        {
+          "step": 13,
+          "original": "admit",
+          "full": 58660,
+          "inline": 45055,
+          "gate": "admit"
+        },
+        {
+          "step": 15,
+          "original": "admit",
+          "full": 59667,
+          "inline": 45144,
+          "gate": "admit"
+        },
+        {
+          "step": 18,
+          "original": "context_too_large",
+          "full": 60733,
+          "inline": 45201,
+          "gate": "admit"
+        },
+        {
+          "step": 19,
+          "original": "admit",
+          "full": 60506,
+          "inline": 44994,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 6,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 9,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 11,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 14,
+          "original": "search_change",
+          "purpose": "explore",
+          "parent": 3,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 16,
+          "original": "search_experiment",
+          "purpose": "explore",
+          "parent": 3,
+          "axis": "BLOCK_M",
+          "gate": "search_experiment"
+        },
+        {
+          "step": 17,
+          "original": "search_experiment",
+          "purpose": "explore",
+          "parent": 3,
+          "axis": "BLOCK_M",
+          "gate": "search_experiment"
+        },
+        {
+          "step": 20,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 3,
+          "axis": "BLOCK_M",
+          "gate": "admit",
+          "reason": "new_best"
+        },
+        {
+          "step": 21,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 3,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "verification_limit"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "attention/3-2": {
+      "arm": "A",
+      "failure": null,
+      "calls": 15,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 3,
+          "original": "metric_prediction_invalid",
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 47698,
+          "inline": 44269,
+          "gate": "admit"
+        },
+        {
+          "step": 6,
+          "original": "context_too_large",
+          "full": 50768,
+          "inline": 45297,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "full": 50530,
+          "inline": 45059,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 5,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "BLOCK_N",
+          "gate": "control"
+        },
+        {
+          "step": 11,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 13,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "control"
+        },
+        {
+          "step": 14,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 4,
+          "axis": "same",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "attention/4-1": {
+      "arm": "A",
+      "failure": null,
+      "calls": 17,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 48005,
+          "inline": 44573,
+          "gate": "admit"
+        },
+        {
+          "step": 3,
+          "original": "admit",
+          "full": 49198,
+          "inline": 44788,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "context_too_large",
+          "full": 55946,
+          "inline": 45610,
+          "gate": "admit"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "full": 55365,
+          "inline": 45029,
+          "gate": "admit"
+        },
+        {
+          "step": 10,
+          "original": "metric_prediction_invalid",
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 11,
+          "original": "context_too_large",
+          "full": 59098,
+          "inline": 45317,
+          "gate": "admit"
+        },
+        {
+          "step": 12,
+          "original": "admit",
+          "full": 58672,
+          "inline": 44891,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 4,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "control"
+        },
+        {
+          "step": 9,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "multiple",
+          "gate": "control"
+        },
+        {
+          "step": 13,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 16,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 4,
+          "axis": "same",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "attention/4-2": {
+      "arm": "B",
+      "failure": null,
+      "calls": 23,
+      "verifications": 4,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 47917,
+          "inline": 44488,
+          "gate": "admit"
+        },
+        {
+          "step": 3,
+          "original": "metric_prediction_invalid",
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 49003,
+          "inline": 44988,
+          "gate": "admit"
+        },
+        {
+          "step": 6,
+          "original": "context_too_large",
+          "full": 51773,
+          "inline": 45304,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "full": 51453,
+          "inline": 44941,
+          "gate": "admit"
+        },
+        {
+          "step": 11,
+          "original": "context_too_large",
+          "full": 60590,
+          "inline": 45498,
+          "gate": "admit"
+        },
+        {
+          "step": 12,
+          "original": "context_too_large",
+          "full": 60403,
+          "inline": 45311,
+          "gate": "admit"
+        },
+        {
+          "step": 13,
+          "original": "context_too_large",
+          "full": 60261,
+          "inline": 45169,
+          "gate": "admit"
+        },
+        {
+          "step": 14,
+          "original": "search_parent",
+          "gate": "search_parent"
+        },
+        {
+          "step": 16,
+          "original": "verification_refused",
+          "gate": "verification_refused"
+        },
+        {
+          "step": 18,
+          "original": "profile_page_invalid",
+          "gate": "profile_page_invalid"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 5,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "BLOCK_N",
+          "gate": "admit",
+          "reason": "new_best"
+        },
+        {
+          "step": 15,
+          "original": "search_direction",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "num_warps",
+          "gate": "search_experiment"
+        },
+        {
+          "step": 19,
+          "original": "search_final",
+          "purpose": "final",
+          "parent": 2,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "early_gain"
+        },
+        {
+          "step": 20,
+          "original": "search_duplicate",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "same",
+          "gate": "search_duplicate"
+        },
+        {
+          "step": 22,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 2,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "report_reserved"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "rmsnorm/1-1": {
+      "arm": "A",
+      "failure": "output_limit",
+      "calls": 3,
+      "verifications": 1,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 45896,
+          "inline": 42411,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [],
+      "recovery_eligible": false
+    },
+    "rmsnorm/1-2": {
+      "arm": "B",
+      "failure": "output_limit",
+      "calls": 3,
+      "verifications": 1,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 46136,
+          "inline": 42655,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [],
+      "recovery_eligible": true
+    },
+    "rmsnorm/2-1": {
+      "arm": "B",
+      "failure": "output_limit",
+      "calls": 3,
+      "verifications": 1,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 46128,
+          "inline": 42646,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [],
+      "recovery_eligible": true
+    },
+    "rmsnorm/2-2": {
+      "arm": "A",
+      "failure": null,
+      "calls": 16,
+      "verifications": 5,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 46067,
+          "inline": 42583,
+          "gate": "admit"
+        },
+        {
+          "step": 3,
+          "original": "metric_prediction_invalid",
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 47478,
+          "inline": 43994,
+          "gate": "admit"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "full": 51734,
+          "inline": 44170,
+          "gate": "admit"
+        },
+        {
+          "step": 11,
+          "original": "admit",
+          "full": 59563,
+          "inline": 44658,
+          "gate": "admit"
+        },
+        {
+          "step": 13,
+          "original": "admit",
+          "full": 64734,
+          "inline": 44840,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 8,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 12,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 14,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 3,
+          "axis": "structure",
+          "gate": "control"
+        },
+        {
+          "step": 15,
+          "original": "admit",
+          "purpose": "final",
+          "parent": 3,
+          "axis": "same",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "rmsnorm/3-1": {
+      "arm": "B",
+      "failure": "output_limit",
+      "calls": 5,
+      "verifications": 1,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 45834,
+          "inline": 42352,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [],
+      "recovery_eligible": true
+    },
+    "rmsnorm/3-2": {
+      "arm": "A",
+      "failure": "output_limit",
+      "calls": 6,
+      "verifications": 2,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 46180,
+          "inline": 42695,
+          "gate": "admit"
+        },
+        {
+          "step": 3,
+          "original": "metric_prediction_invalid",
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "full": 47940,
+          "inline": 44455,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [
+        {
+          "step": 5,
+          "original": "admit",
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "control"
+        }
+      ],
+      "recovery_eligible": false
+    },
+    "rmsnorm/4-1": {
+      "arm": "A",
+      "failure": "missing_stop_reason",
+      "calls": 3,
+      "verifications": 1,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 45554,
+          "inline": 42072,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [],
+      "recovery_eligible": false
+    },
+    "rmsnorm/4-2": {
+      "arm": "B",
+      "failure": "output_limit",
+      "calls": 5,
+      "verifications": 1,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "full": 46050,
+          "inline": 42568,
+          "gate": "admit"
+        }
+      ],
+      "proposals": [],
+      "recovery_eligible": true
+    }
+  }
+}

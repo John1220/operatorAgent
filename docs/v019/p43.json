@@ -1,0 +1,1079 @@
+{
+  "schema": "operator-search-p43-replay-v1",
+  "source": "096826bc3ada59646cfd518eb1e784d00ca6ffbd16eb9fc126971aa174e4aecf",
+  "version": 3,
+  "summary": {
+    "slots": 24,
+    "calls": 145,
+    "verifications": 50,
+    "before_binding": 10,
+    "contexts": {
+      "admit -> admit": 32,
+      "metric_prediction_invalid -> metric_prediction_invalid": 3,
+      "verification_required -> verification_required": 1,
+      "context_too_large -> admit": 5,
+      "unclassified -> invalid_arguments": 1,
+      "context_refused -> admit": 4
+    },
+    "gates": {
+      "search_change -> search_change": 3,
+      "admit -> admit": 14,
+      "search_final -> admit": 2,
+      "search_experiment -> search_experiment": 1,
+      "search_final -> search_final": 3
+    },
+    "max_inline": 45718,
+    "max_base_bytes": 36849
+  },
+  "slots": {
+    "matmul/1-1": {
+      "arm": "A",
+      "calls": 11,
+      "verifications": 3,
+      "failure": "no_delivery",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 41539,
+          "inline": 40216,
+          "gate": "admit",
+          "base_bytes": 34340,
+          "skill_budget": null
+        },
+        {
+          "step": 3,
+          "original": "metric_prediction_invalid",
+          "reservations": 1,
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "reservations": 1,
+          "full": 42607,
+          "inline": 41284,
+          "gate": "admit",
+          "base_bytes": 34340,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "matmul/1-2": {
+      "arm": "B",
+      "calls": 7,
+      "verifications": 2,
+      "failure": "no_delivery",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 45420,
+          "inline": 41988,
+          "gate": "admit",
+          "base_bytes": 34139,
+          "skill_budget": null
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46579,
+          "inline": 43147,
+          "gate": "admit",
+          "base_bytes": 34139,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [
+        {
+          "step": 3,
+          "original": "search_change",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "improve_seed"
+        }
+      ],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "matmul/2-1": {
+      "arm": "B",
+      "calls": 11,
+      "verifications": 5,
+      "failure": null,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 45312,
+          "inline": 41877,
+          "gate": "admit",
+          "base_bytes": 34143,
+          "skill_budget": null
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46415,
+          "inline": 42980,
+          "gate": "admit",
+          "base_bytes": 34143,
+          "skill_budget": null
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "reservations": 2,
+          "full": 50457,
+          "inline": 42614,
+          "gate": "admit",
+          "base_bytes": 34143,
+          "skill_budget": null
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "reservations": 3,
+          "full": 55874,
+          "inline": 42613,
+          "gate": "admit",
+          "base_bytes": 34143,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [
+        {
+          "step": 3,
+          "original": "search_change",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_warps",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "reservations": 2,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "admit",
+          "reason": "inside_band"
+        },
+        {
+          "step": 9,
+          "original": "admit",
+          "reservations": 3,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "inside_band"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "reservations": 4,
+          "purpose": "final",
+          "parent": 1,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "verification_limit"
+        }
+      ],
+      "evidence_changes": [],
+      "actual": {
+        "D": true,
+        "V": true,
+        "E": false,
+        "G": false
+      }
+    },
+    "matmul/2-2": {
+      "arm": "A",
+      "calls": 4,
+      "verifications": 2,
+      "failure": "http_429",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 45096,
+          "inline": 41661,
+          "gate": "admit",
+          "base_bytes": 34141,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "matmul/3-1": {
+      "arm": "B",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "matmul/3-2": {
+      "arm": "A",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "matmul/4-1": {
+      "arm": "A",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "matmul/4-2": {
+      "arm": "B",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "attention/1-1": {
+      "arm": "A",
+      "calls": 11,
+      "verifications": 3,
+      "failure": "output_limit",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46953,
+          "inline": 43520,
+          "gate": "admit",
+          "base_bytes": 36730,
+          "skill_budget": 5120
+        },
+        {
+          "step": 3,
+          "original": "metric_prediction_invalid",
+          "reservations": 1,
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 4,
+          "original": "verification_required",
+          "reservations": 1,
+          "gate": "verification_required"
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "reservations": 1,
+          "full": 47933,
+          "inline": 44500,
+          "gate": "admit",
+          "base_bytes": 36730,
+          "skill_budget": 5120
+        },
+        {
+          "step": 7,
+          "original": "context_too_large",
+          "reservations": 2,
+          "full": 52568,
+          "inline": 45118,
+          "gate": "admit",
+          "base_bytes": 36622,
+          "skill_budget": 5120
+        },
+        {
+          "step": 8,
+          "original": "context_too_large",
+          "reservations": 2,
+          "full": 52400,
+          "inline": 44907,
+          "gate": "admit",
+          "base_bytes": 36622,
+          "skill_budget": 5120
+        },
+        {
+          "step": 9,
+          "original": "context_too_large",
+          "reservations": 2,
+          "full": 52500,
+          "inline": 45050,
+          "gate": "admit",
+          "base_bytes": 36730,
+          "skill_budget": 5120
+        }
+      ],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "attention/1-2": {
+      "arm": "B",
+      "calls": 15,
+      "verifications": 4,
+      "failure": "no_delivery",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 47882,
+          "inline": 44445,
+          "gate": "admit",
+          "base_bytes": 36731,
+          "skill_budget": 5120
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "reservations": 2,
+          "full": 50765,
+          "inline": 44855,
+          "gate": "admit",
+          "base_bytes": 36731,
+          "skill_budget": 5120
+        },
+        {
+          "step": 9,
+          "original": "admit",
+          "reservations": 3,
+          "full": 56639,
+          "inline": 45718,
+          "gate": "admit",
+          "base_bytes": 36733,
+          "skill_budget": 5120
+        }
+      ],
+      "proposals": [
+        {
+          "step": 3,
+          "original": "search_change",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "multiple",
+          "gate": "search_change"
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "BLOCK_N",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "reservations": 2,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "slower"
+        },
+        {
+          "step": 10,
+          "original": "admit",
+          "reservations": 3,
+          "purpose": "explore",
+          "parent": 3,
+          "axis": "structure",
+          "gate": "admit",
+          "reason": "new_best"
+        },
+        {
+          "step": 11,
+          "original": "search_final",
+          "reservations": 4,
+          "purpose": "final",
+          "parent": 3,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "verification_limit"
+        },
+        {
+          "step": 13,
+          "original": "search_final",
+          "reservations": 4,
+          "purpose": "final",
+          "parent": 3,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "verification_limit"
+        }
+      ],
+      "evidence_changes": [
+        {
+          "round": 4,
+          "original": "unknown",
+          "revised": "resource"
+        }
+      ],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "attention/2-1": {
+      "arm": "B",
+      "calls": 9,
+      "verifications": 4,
+      "failure": null,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 47743,
+          "inline": 44309,
+          "gate": "admit",
+          "base_bytes": 36733,
+          "skill_budget": 5120
+        },
+        {
+          "step": 4,
+          "original": "admit",
+          "reservations": 2,
+          "full": 51626,
+          "inline": 44819,
+          "gate": "admit",
+          "base_bytes": 36640,
+          "skill_budget": 5120
+        }
+      ],
+      "proposals": [
+        {
+          "step": 3,
+          "original": "admit",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "num_stages",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "reservations": 2,
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "BLOCK_N",
+          "gate": "admit",
+          "reason": "new_best"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "reservations": 3,
+          "purpose": "final",
+          "parent": 2,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "early_gain"
+        }
+      ],
+      "evidence_changes": [],
+      "actual": {
+        "D": true,
+        "V": true,
+        "E": true,
+        "G": false
+      }
+    },
+    "attention/2-2": {
+      "arm": "A",
+      "calls": 12,
+      "verifications": 2,
+      "failure": "http_429",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 47464,
+          "inline": 44025,
+          "gate": "admit",
+          "base_bytes": 36733,
+          "skill_budget": 5120
+        },
+        {
+          "step": 5,
+          "original": "metric_prediction_invalid",
+          "reservations": 1,
+          "gate": "metric_prediction_invalid"
+        },
+        {
+          "step": 6,
+          "original": "context_too_large",
+          "reservations": 1,
+          "full": 51652,
+          "inline": 45041,
+          "gate": "admit",
+          "base_bytes": 36733,
+          "skill_budget": 5120
+        },
+        {
+          "step": 7,
+          "original": "context_too_large",
+          "reservations": 1,
+          "full": 51219,
+          "inline": 44608,
+          "gate": "admit",
+          "base_bytes": 36733,
+          "skill_budget": 5120
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "reservations": 1,
+          "full": 50766,
+          "inline": 44155,
+          "gate": "admit",
+          "base_bytes": 36733,
+          "skill_budget": 5120
+        }
+      ],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "attention/3-1": {
+      "arm": "B",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "attention/3-2": {
+      "arm": "A",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "attention/4-1": {
+      "arm": "A",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "attention/4-2": {
+      "arm": "B",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "rmsnorm/1-1": {
+      "arm": "A",
+      "calls": 10,
+      "verifications": 5,
+      "failure": null,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 45851,
+          "inline": 42363,
+          "gate": "admit",
+          "base_bytes": 35210,
+          "skill_budget": null
+        },
+        {
+          "step": 3,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46970,
+          "inline": 43482,
+          "gate": "admit",
+          "base_bytes": 35210,
+          "skill_budget": null
+        },
+        {
+          "step": 5,
+          "original": "admit",
+          "reservations": 2,
+          "full": 54771,
+          "inline": 42978,
+          "gate": "admit",
+          "base_bytes": 35210,
+          "skill_budget": null
+        },
+        {
+          "step": 7,
+          "original": "admit",
+          "reservations": 3,
+          "full": 64893,
+          "inline": 44439,
+          "gate": "admit",
+          "base_bytes": 36440,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": true,
+        "V": true,
+        "E": true,
+        "G": true
+      }
+    },
+    "rmsnorm/1-2": {
+      "arm": "B",
+      "calls": 9,
+      "verifications": 3,
+      "failure": null,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46244,
+          "inline": 42754,
+          "gate": "admit",
+          "base_bytes": 35214,
+          "skill_budget": null
+        },
+        {
+          "step": 5,
+          "original": "unclassified",
+          "reservations": 1,
+          "gate": "invalid_arguments"
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "reservations": 1,
+          "full": 47439,
+          "inline": 43949,
+          "gate": "admit",
+          "base_bytes": 35214,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [
+        {
+          "step": 7,
+          "original": "admit",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 8,
+          "original": "admit",
+          "reservations": 2,
+          "purpose": "final",
+          "parent": 2,
+          "axis": "same",
+          "gate": "admit",
+          "reason": "target_and_gain"
+        }
+      ],
+      "evidence_changes": [],
+      "actual": {
+        "D": true,
+        "V": true,
+        "E": true,
+        "G": true
+      }
+    },
+    "rmsnorm/2-1": {
+      "arm": "B",
+      "calls": 5,
+      "verifications": 1,
+      "failure": "output_limit",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46107,
+          "inline": 42622,
+          "gate": "admit",
+          "base_bytes": 35214,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "rmsnorm/2-2": {
+      "arm": "A",
+      "calls": 4,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46262,
+          "inline": 42776,
+          "gate": "admit",
+          "base_bytes": 35209,
+          "skill_budget": null
+        },
+        {
+          "step": 3,
+          "original": "admit",
+          "reservations": 1,
+          "full": 47760,
+          "inline": 44274,
+          "gate": "admit",
+          "base_bytes": 35209,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "rmsnorm/3-1": {
+      "arm": "B",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "rmsnorm/3-2": {
+      "arm": "A",
+      "calls": 1,
+      "verifications": 1,
+      "failure": "http_429",
+      "contexts": [],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    },
+    "rmsnorm/4-1": {
+      "arm": "A",
+      "calls": 10,
+      "verifications": 3,
+      "failure": null,
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 45841,
+          "inline": 42353,
+          "gate": "admit",
+          "base_bytes": 35210,
+          "skill_budget": null
+        },
+        {
+          "step": 3,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46845,
+          "inline": 43357,
+          "gate": "admit",
+          "base_bytes": 35210,
+          "skill_budget": null
+        },
+        {
+          "step": 6,
+          "original": "admit",
+          "reservations": 1,
+          "full": 50550,
+          "inline": 44829,
+          "gate": "admit",
+          "base_bytes": 35210,
+          "skill_budget": null
+        }
+      ],
+      "proposals": [],
+      "evidence_changes": [],
+      "actual": {
+        "D": true,
+        "V": true,
+        "E": true,
+        "G": true
+      }
+    },
+    "rmsnorm/4-2": {
+      "arm": "B",
+      "calls": 17,
+      "verifications": 2,
+      "failure": "no_delivery",
+      "contexts": [
+        {
+          "step": 2,
+          "original": "admit",
+          "reservations": 1,
+          "full": 46154,
+          "inline": 42669,
+          "gate": "admit",
+          "base_bytes": 35212,
+          "skill_budget": null
+        },
+        {
+          "step": 3,
+          "original": "admit",
+          "reservations": 1,
+          "full": 47454,
+          "inline": 43969,
+          "gate": "admit",
+          "base_bytes": 35212,
+          "skill_budget": null
+        },
+        {
+          "step": 9,
+          "original": "context_refused",
+          "reservations": 2,
+          "full": 71079,
+          "inline": 45117,
+          "gate": "admit",
+          "base_bytes": 36849,
+          "skill_budget": 5120
+        },
+        {
+          "step": 10,
+          "original": "context_refused",
+          "reservations": 2,
+          "full": 70818,
+          "inline": 44856,
+          "gate": "admit",
+          "base_bytes": 36849,
+          "skill_budget": 5120
+        },
+        {
+          "step": 11,
+          "original": "context_refused",
+          "reservations": 2,
+          "full": 70482,
+          "inline": 44519,
+          "gate": "admit",
+          "base_bytes": 36849,
+          "skill_budget": 5120
+        },
+        {
+          "step": 13,
+          "original": "context_refused",
+          "reservations": 2,
+          "full": 70420,
+          "inline": 44457,
+          "gate": "admit",
+          "base_bytes": 36849,
+          "skill_budget": 5120
+        }
+      ],
+      "proposals": [
+        {
+          "step": 4,
+          "original": "admit",
+          "reservations": 1,
+          "purpose": "explore",
+          "parent": 1,
+          "axis": "structure",
+          "gate": "admit",
+          "reason": "improve_seed"
+        },
+        {
+          "step": 12,
+          "original": "search_experiment",
+          "reservations": 2,
+          "purpose": "explore",
+          "parent": 2,
+          "axis": "structure",
+          "gate": "search_experiment"
+        },
+        {
+          "step": 14,
+          "original": "search_final",
+          "reservations": 2,
+          "purpose": "final",
+          "parent": 2,
+          "axis": "same",
+          "gate": "search_final"
+        },
+        {
+          "step": 15,
+          "original": "search_final",
+          "reservations": 2,
+          "purpose": "final",
+          "parent": 2,
+          "axis": "same",
+          "gate": "search_final"
+        },
+        {
+          "step": 16,
+          "original": "search_final",
+          "reservations": 2,
+          "purpose": "final",
+          "parent": 2,
+          "axis": "same",
+          "gate": "search_final"
+        }
+      ],
+      "evidence_changes": [],
+      "actual": {
+        "D": false,
+        "V": false,
+        "E": false,
+        "G": false
+      }
+    }
+  }
+}

@@ -1,0 +1,85 @@
+{
+  "schema": "operator-search-p5-v1",
+  "tasks": [
+    "continuous",
+    "interrupt"
+  ],
+  "policy": {
+    "mode": "coverage",
+    "count": 10
+  },
+  "policy_version": 3,
+  "budget": {
+    "max_model_calls": 48,
+    "max_output_tokens_per_call": 16000,
+    "total_output_token_reservations": 768000,
+    "max_verifications": 12,
+    "wall_clock_s": 5400
+  },
+  "physical_call_limit": 50,
+  "task": {
+    "contract": "60a7fb79e1a4f85078dcee5d2a75d5a8e643ea366eb0e444aee5df206d772433",
+    "seed": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+    "min_speedup": 1.2,
+    "shape": [
+      4096,
+      4096,
+      4096
+    ],
+    "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+    "cases": [
+      "auto-k1-m32-n32-fp16-random-contiguous",
+      "auto-k3-m32-n32-fp16-random-contiguous",
+      "auto-k4-m1-n32-fp16-random-contiguous",
+      "auto-k4-m31-n32-fp16-random-contiguous",
+      "auto-k4-m32-n1-fp16-random-contiguous",
+      "auto-k4-m32-n31-fp16-random-contiguous",
+      "auto-k4-m32-n32-fp16-constant-contiguous",
+      "auto-k4-m32-n32-fp16-large-contiguous",
+      "auto-k4-m32-n32-fp16-random-contiguous",
+      "auto-k4-m32-n32-fp16-random-strided",
+      "auto-k4-m32-n32-fp16-small-contiguous",
+      "auto-k4-m32-n32-fp16-zeros-contiguous",
+      "auto-k4-m32-n33-fp16-random-contiguous",
+      "auto-k4-m33-n32-fp16-random-contiguous",
+      "auto-k5-m32-n32-fp16-random-contiguous"
+    ]
+  },
+  "declaration": {
+    "operator": "matmul",
+    "request": "fp16 4096x4096x4096 matmul, triton",
+    "shapes": [
+      [
+        4096,
+        4096,
+        4096
+      ]
+    ],
+    "precision": "fp16",
+    "dsl": "triton",
+    "hardware": "nvidia_gpu",
+    "min_speedup": 1.2
+  },
+  "mode": "operator",
+  "tool_version": 38,
+  "provider": "minimax-m-plan",
+  "model": "DeepSeek-Flash",
+  "effort": "low",
+  "thinking_budget": 2048,
+  "meter": "bfbb8f6d7cf7b367626c7b3037a66faa7825e42fb1f9b8226d3cd580af3deb41",
+  "protocol": "a5855596e3ba2a33a3c1111535693a6c210c8ee22a2bda67d0ec0b340c8ab7e8",
+  "reliability": "d329009b4014aed65fbbf566b6f901cd2c62762dc2ac15c2f2552d126fe644e6",
+  "runtime": "85c8ff13118035e774dbb8ddcd8b226d2b626e826fc2c5e17a2c37ea1f24d6c7",
+  "plugin": "fbadaad53eafb5c2851546ac67f554283dd06c341443f5f24656d039553b980a",
+  "launcher": "9360365fd38276856f4d60ebca891a686d64ff87f4b446522d985d0a2c081b86",
+  "selector": "bc7df4e3619deb335660f8155e28c5d85ee97e1733d11477d84484487a40c8ea",
+  "prompt": "1ea0ebb8575649f4ae5c07ae974332fb71fdf361b88e35432e37a6693d73e06b",
+  "checkpoint_prompt": "0912ec569bef11f34ac48f67d9547f8237969189a1ae6b7de3d8217f0051f338",
+  "checkpoint": 5,
+  "resume": "new process, fresh profile, same run and deadline, common prompt only",
+  "selection": "independent shared H20 pins, distinct when concurrent, no replacement after binding",
+  "floor_mib": 8192,
+  "samples": 6,
+  "max_util_pct": 5,
+  "acceptance": "both 10 distinct valid new configurations, independent V, no repeated credit or manual hints"
+}

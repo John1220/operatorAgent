@@ -1,0 +1,3262 @@
+{
+  "schema": "operator-search-p3-results-v1",
+  "plan": "3d475b7d94e5754d7c2bb35e769f10cc9f63539835aff5489690110a23b306d7",
+  "gpu": "NVIDIA H20",
+  "same_gpu": true,
+  "stack": {
+    "driver_version": "580.105.08",
+    "torch_version": "2.14.0+cu130",
+    "cuda_version": "13.0",
+    "triton_version": "3.8.0",
+    "timing_channel": "production-cuda-events-interleaved-l2-flush",
+    "timing_protocol": "native-cuda-ruler-v1",
+    "l2_flush_bytes": 268435456,
+    "pair_repeat": 30
+  },
+  "groups": {
+    "A": {
+      "D": 2,
+      "V": 2,
+      "E": 1,
+      "G": 0,
+      "distinct": 6,
+      "costs": {
+        "inputTokens": 237580,
+        "cacheReadTokens": 1893888,
+        "cacheWriteTokens": 0,
+        "outputTokens": 56179,
+        "totalTokens": 2187647,
+        "reasoning_tokens": 40060,
+        "calls": 26,
+        "bound": 24,
+        "missing_usage": 0,
+        "retries": 0,
+        "tool_calls": 28,
+        "invalid": 2,
+        "wall_s": 767.858,
+        "preflight_s": 53.387,
+        "verify_s": 169.571,
+        "profile_s": 131.43,
+        "candidate_samples_ms": 484.234996,
+        "above_requested_budget": 7,
+        "max_reasoning_reported": 7479
+      },
+      "n": 2,
+      "verifications": 10,
+      "attempts": 6,
+      "repair_attempts": 0,
+      "final_submitted": 2,
+      "profiles": 4,
+      "reached_exploration_threshold": 1,
+      "retained": 1,
+      "tokens_per_E": 2187647.0,
+      "tokens_per_G": null
+    },
+    "B": {
+      "D": 2,
+      "V": 2,
+      "E": 1,
+      "G": 0,
+      "distinct": 6,
+      "costs": {
+        "inputTokens": 221040,
+        "cacheReadTokens": 1555456,
+        "cacheWriteTokens": 0,
+        "outputTokens": 41717,
+        "totalTokens": 1818213,
+        "reasoning_tokens": 27526,
+        "calls": 23,
+        "bound": 21,
+        "missing_usage": 0,
+        "retries": 0,
+        "tool_calls": 22,
+        "invalid": 2,
+        "wall_s": 529.765,
+        "preflight_s": 49.426,
+        "verify_s": 181.96,
+        "profile_s": 0,
+        "candidate_samples_ms": 490.201543,
+        "above_requested_budget": 4,
+        "max_reasoning_reported": 9040
+      },
+      "n": 2,
+      "verifications": 10,
+      "attempts": 6,
+      "repair_attempts": 0,
+      "final_submitted": 2,
+      "profiles": 0,
+      "reached_exploration_threshold": 1,
+      "retained": 1,
+      "tokens_per_E": 1818213.0,
+      "tokens_per_G": null
+    },
+    "C": {
+      "D": 2,
+      "V": 2,
+      "E": 2,
+      "G": 0,
+      "distinct": 6,
+      "costs": {
+        "inputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "reasoning_tokens": 0,
+        "calls": 0,
+        "bound": 0,
+        "missing_usage": 0,
+        "retries": 0,
+        "tool_calls": 0,
+        "invalid": 0,
+        "wall_s": 236.195,
+        "preflight_s": 49.151,
+        "verify_s": 156.079,
+        "profile_s": 0,
+        "candidate_samples_ms": 483.345554,
+        "above_requested_budget": 0,
+        "max_reasoning_reported": 0
+      },
+      "n": 2,
+      "verifications": 10,
+      "attempts": 6,
+      "repair_attempts": 0,
+      "final_submitted": 2,
+      "profiles": 0,
+      "reached_exploration_threshold": 2,
+      "retained": 2,
+      "tokens_per_E": null,
+      "tokens_per_G": null
+    }
+  },
+  "pairs": [
+    {
+      "comparable": true,
+      "winner": "unresolved",
+      "threshold_pct": 2.5,
+      "B_vs_C_pct": 0.307644,
+      "C_vs_B_pct": -0.308593,
+      "repeat": 1,
+      "A": "1-1",
+      "B": "1-2",
+      "C": "1-3",
+      "B_minus_A_delta_pp": -0.059683
+    },
+    {
+      "comparable": true,
+      "winner": "C",
+      "threshold_pct": 2.5,
+      "B_vs_C_pct": -2.600977,
+      "C_vs_B_pct": 2.535041,
+      "repeat": 2,
+      "A": "2-3",
+      "B": "2-2",
+      "C": "2-1",
+      "B_minus_A_delta_pp": -2.368845
+    }
+  ],
+  "slots": {
+    "1-1": {
+      "arm": "A",
+      "version": 37,
+      "policy_hash": "9078f76f5390e2d771d7f94b8328cdd36b6bce1853931226a6da12c7e627a97c",
+      "phase": "final_complete",
+      "windows": [
+        {
+          "action": "start",
+          "samples_ms": [
+            1.040416,
+            1.040128,
+            1.041552,
+            1.040448,
+            1.040032
+          ]
+        }
+      ],
+      "band_pct": 0.1,
+      "rounds": [
+        {
+          "n": 1,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 13.495,
+          "verification_round": 1,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.04016,
+          "reference_ms": 1.044096,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0038,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.064146,
+          "promoted": true,
+          "reason": "first_eligible"
+        },
+        {
+          "n": 2,
+          "source": "86e95f98af43217f7f4789445c01dcfb9a2ff1be0caccb5e77d95ffb1879a886",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 13.578,
+          "verification_round": 2,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 8,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.041312,
+          "reference_ms": 1.044544,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0031,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.087129,
+          "promoted": false,
+          "reason": "slower",
+          "experiment": {
+            "id": "bb8508a5063541deb13a4bf4fe5b24cd",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "当前 1.04016 ms 接近 H20 fp16 张量核峰值，先检查内核配置是否达到足够占用与 K 向流水线；若配置/流水线不足，调整 BLOCK 尺寸与 num_stages/num_warps 提升张量核利用率。",
+            "expected_metric_change": "median_time_ms 下降，tensor pipe 利用率上升",
+            "change_description": "首轮探查：基于当前种子内核配置，仅调整一个变量（BLOCK_M/BLOCK_N/BLOCK_K 或 num_stages/num_warps）以提升计算密度和流水线深度。"
+          },
+          "vs_seed_pct": -0.110752,
+          "vs_best_pct": -0.110752
+        },
+        {
+          "n": 3,
+          "source": "ddffca153fd5fd36d1f8fb3e0f191a85e878f2e97fe692a97063b12991afe74f",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 14.489,
+          "verification_round": 3,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.00864,
+          "reference_ms": 1.047584,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0386,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.576925,
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "experiment": {
+            "id": "6432d0959ca14404b7697ea1c5b5b096",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "第 1 轮 NCU（extended）显示：128x128x64/4 warps/3 stages 下 registers=198、smem=97KB，仅 2 blocks/SM（warps_pct=12.19%，8 warps/SM），tensor/SM 管道利用率 91.4%，DRAM 吞吐仅 7.5%、long_scoreboard 1.03%、L2 命中 67%——瓶颈不是访存，而是低占用叠加工序量化：1024 瓦片/(78 SM×2 block)=6.56 波，波量化效率仅 93.8%，加 launch 开销≈92%。改 128x256 会把 blocks/SM 降到 1、波段数仍为 6.56，不解决量化；改 64x128x64 可让 smem=72KB、regs 下降，容纳 3 blocks/SM（234 并发块），2048/234=8.75 波→效率 97.2%，且 DRAM 仍远低于上限。若无效则备选：保留 128x128 但去掉偶数形状的掩码/或 64x64 更细粒度瓦片以进一步改善负载均衡。",
+            "expected_metric_change": "warps_pct 从 12.19% 上升（约 3 blocks/SM），median_time_ms / duration_ms 下降，dram_read_bytes 小幅上升但仍远低于带宽上限",
+            "change_description": "仅把瓦片从 128x128x64 改为 64x128x64（num_warps=4, num_stages=3，掩码与指针推进逻辑不变），借更小瓦片把每 SM 驻留块数从 2 提到 3，降低波量化损失（93.8%→97.2%）。"
+          },
+          "vs_seed_pct": 3.030303,
+          "vs_best_pct": 3.030303
+        },
+        {
+          "n": 4,
+          "source": "d1d2c2060b2f9ce1bd7ff36ead84876cc97ae8c482b2b17ab58ecdc0c649e6f8",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 20.578,
+          "verification_round": 4,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_stages": 3,
+            "num_warps": 4
+          },
+          "primary_passed": true,
+          "ms": 1.005024,
+          "reference_ms": 1.044864,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0396,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.339951,
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "experiment": {
+            "id": "787ba59d31214051a1bfa8eae09cc6df",
+            "parent_source_hash": "ddffca153fd5fd36d1f8fb3e0f191a85e878f2e97fe692a97063b12991afe74f",
+            "parent_verification_round": 3,
+            "bottleneck_hypothesis": "第 3 轮实测与 NCU 已确认：64x128x64/4 warps/3 stages 把 registers 从 198 降到 124、驻留块数 2→3、warps_pct 12.19%→18.33%，sm_throughput 91.36%→96.03%，时延 1.04016→1.00864 ms（+3.03%），L2 命中 84.8%、DRAM 仅 6.17%。保留 64x128x64 但走整除快路径（EVEN_M/EVEN_N/EVEN_K constexpr 分支），去掉 4096 主用例每 K 迭代的行/列/K 掩码与 other=0.0 及输出掩码，以降低寄存器与谓词指令开销；尾块/非整除/非连续仍走原掩码路径，语义与接口不变。若无效则保留第 3 轮版本直接终评（剩余空间已被 NCU 量化为 SM 管道 4% 以内）。",
+            "expected_metric_change": "median_time_ms 在 1.00864 ms 基础上继续下降，registers_per_thread 从 124 进一步下降，occupancy_limit_blocks_per_sm 保持 3，无 local spill",
+            "change_description": "仅给 64x128x64 内核加整除快路径常量分支（EVEN_M/EVEN_N/EVEN_K）：三者整除时 K 循环与 C 存储去掉全部掩码与 other=0.0，其余参数、指针推进和尾块掩码路径完全不变。"
+          },
+          "vs_seed_pct": 3.377942,
+          "vs_best_pct": 0.358503
+        },
+        {
+          "n": 5,
+          "source": "d1d2c2060b2f9ce1bd7ff36ead84876cc97ae8c482b2b17ab58ecdc0c649e6f8",
+          "status": "completed",
+          "purpose": "final",
+          "seconds": 14.823,
+          "verification_round": 5,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_stages": 3,
+            "num_warps": 4
+          },
+          "primary_passed": true,
+          "ms": 1.004864,
+          "reference_ms": 1.044784,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0397,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 48,
+          "sample_ms": 48.317328,
+          "promoted": false,
+          "reason": "final_confirmation_not_selection_input"
+        }
+      ],
+      "distinct": 3,
+      "first_gain": {
+        "n": 3,
+        "calls": 6,
+        "tokens": 317841,
+        "seconds": 186.06
+      },
+      "costs": {
+        "inputTokens": 123157,
+        "cacheReadTokens": 841088,
+        "cacheWriteTokens": 0,
+        "outputTokens": 32802,
+        "totalTokens": 997047,
+        "calls": 11,
+        "steps": [
+          {
+            "tools": [
+              "resume"
+            ],
+            "inputTokens": 10149,
+            "cacheReadTokens": 0,
+            "cacheWriteTokens": 0,
+            "outputTokens": 96,
+            "totalTokens": 10245,
+            "reasoning_tokens": 13
+          },
+          {
+            "tools": [
+              "context/optimize",
+              "status"
+            ],
+            "inputTokens": 5476,
+            "cacheReadTokens": 10240,
+            "cacheWriteTokens": 0,
+            "outputTokens": 576,
+            "totalTokens": 16292,
+            "reasoning_tokens": 236
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 28154,
+            "cacheReadTokens": 16256,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3608,
+            "totalTokens": 48018,
+            "reasoning_tokens": 2745
+          },
+          {
+            "tools": [
+              "context/optimize",
+              "profile"
+            ],
+            "inputTokens": 5249,
+            "cacheReadTokens": 48000,
+            "cacheWriteTokens": 0,
+            "outputTokens": 5525,
+            "totalTokens": 58774,
+            "reasoning_tokens": 4920
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 19766,
+            "cacheReadTokens": 58752,
+            "cacheWriteTokens": 0,
+            "outputTokens": 5491,
+            "totalTokens": 84009,
+            "reasoning_tokens": 4905
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 15636,
+            "cacheReadTokens": 83968,
+            "cacheWriteTokens": 0,
+            "outputTokens": 899,
+            "totalTokens": 100503,
+            "reasoning_tokens": 35
+          },
+          {
+            "tools": [
+              "context/optimize",
+              "profile"
+            ],
+            "inputTokens": 5411,
+            "cacheReadTokens": 100480,
+            "cacheWriteTokens": 0,
+            "outputTokens": 8193,
+            "totalTokens": 114084,
+            "reasoning_tokens": 7479
+          },
+          {
+            "tools": [
+              "context/optimize",
+              "context/profile_compare"
+            ],
+            "inputTokens": 5020,
+            "cacheReadTokens": 114048,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1734,
+            "totalTokens": 120802,
+            "reasoning_tokens": 1014
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 16850,
+            "cacheReadTokens": 120704,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3863,
+            "totalTokens": 141417,
+            "reasoning_tokens": 2798
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 5540,
+            "cacheReadTokens": 141312,
+            "cacheWriteTokens": 0,
+            "outputTokens": 525,
+            "totalTokens": 147377,
+            "reasoning_tokens": 293
+          },
+          {
+            "tools": [],
+            "inputTokens": 5906,
+            "cacheReadTokens": 147328,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2292,
+            "totalTokens": 155526,
+            "reasoning_tokens": 1140
+          }
+        ],
+        "errors": [
+          [
+            "context/optimize",
+            "error"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 14,
+        "stop": "completed",
+        "exit_code": 0,
+        "elapsed_s": 357.66,
+        "missing_usage": 0,
+        "returned_models": {
+          "DeepSeek-Flash": 11
+        },
+        "reasoning_tokens": 25578,
+        "reasoning_receipts": 11,
+        "above_requested_budget": 5,
+        "max_reasoning_reported": 7479,
+        "trace": [
+          {
+            "step": 1,
+            "tool": "resume",
+            "status": "completed"
+          },
+          {
+            "step": 2,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "首轮探查：基于当前种子内核配置，仅调整一个变量（BLOCK_M/BLOCK_N/BLOCK_K 或 num_stages/num_warps）以提升计算密度和流水线深度。"
+          },
+          {
+            "step": 2,
+            "tool": "status",
+            "status": "completed"
+          },
+          {
+            "step": 3,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "bb8508a5063541deb13a4bf4fe5b24cd"
+          },
+          {
+            "step": 4,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "仅把瓦片从 128x128x64 改为 128x256x64（num_warps=8, num_stages=3），其余内核结构不变，用更大 N 向瓦片提高算术强度并减少每 FLOP 的 L2/DRAM 流量。"
+          },
+          {
+            "step": 4,
+            "tool": "profile",
+            "status": "completed",
+            "verification_round": 1,
+            "kind": "ncu"
+          },
+          {
+            "step": 5,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "仅把瓦片从 128x128x64 改为 64x128x64（num_warps=4, num_stages=3，掩码与指针推进逻辑不变），借更小瓦片把每 SM 驻留块数从 2 提到 3，降低波量化损失（93.8%→97.2%）。"
+          },
+          {
+            "step": 6,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "6432d0959ca14404b7697ea1c5b5b096"
+          },
+          {
+            "step": 7,
+            "tool": "context",
+            "status": "error",
+            "phase": "optimize",
+            "verification_round": 3,
+            "proposal": "仅给 64x128x64 内核加“整除快路径”常量分支（EVEN_M/EVEN_N/EVEN_K）：三种整除时 K 循环与 C 存储去掉全部掩码与 other=0.0，其余参数、指针推进和尾块路径完全不变。",
+            "error": "metric_prediction_invalid"
+          },
+          {
+            "step": 7,
+            "tool": "profile",
+            "status": "completed",
+            "verification_round": 3,
+            "kind": "ncu"
+          },
+          {
+            "step": 8,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 3,
+            "proposal": "仅给 64x128x64 内核加整除快路径常量分支（EVEN_M/EVEN_N/EVEN_K）：三者整除时 K 循环与 C 存储去掉全部掩码与 other=0.0，其余参数、指针推进和尾块掩码路径完全不变。"
+          },
+          {
+            "step": 8,
+            "tool": "context",
+            "status": "completed",
+            "phase": "profile_compare",
+            "verification_round": 3,
+            "experiment_id": "6432d0959ca14404b7697ea1c5b5b096"
+          },
+          {
+            "step": 9,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "787ba59d31214051a1bfa8eae09cc6df"
+          },
+          {
+            "step": 10,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "final"
+          }
+        ],
+        "bound": 10,
+        "unbound": 1,
+        "retries": 0,
+        "final_attempts": 1,
+        "truncated": 0,
+        "wall_s": 406.882,
+        "preflight_s": 27.203,
+        "verify_s": 76.963,
+        "profile_s": 64.03,
+        "candidate_samples_ms": 241.385479
+      },
+      "profiles": [
+        {
+          "id": 1,
+          "kind": "ncu",
+          "status": "completed",
+          "wall_s": 31.45,
+          "verification_round": 1,
+          "totals": {
+            "dram_read_bytes": 287355392.0,
+            "dram_read_x_logical": 4.281929016113281,
+            "dram_write_bytes": 31032320.0,
+            "dram_write_x_logical": 0.4624176025390625,
+            "duration_ms": 1.049408,
+            "duration_ns": 1049408.0,
+            "launches": 1,
+            "logical_bytes": 67108864
+          },
+          "receipt": "a572b39a63aec47ce5f5fbfdef1687310c9c56596b1d5666e344448aa4bab0c1"
+        },
+        {
+          "id": 2,
+          "kind": "ncu",
+          "status": "completed",
+          "wall_s": 32.58,
+          "verification_round": 3,
+          "totals": {
+            "dram_read_bytes": 216795904.0,
+            "dram_read_x_logical": 3.230510711669922,
+            "dram_write_bytes": 31799040.0,
+            "dram_write_x_logical": 0.4738426208496094,
+            "duration_ms": 1.001952,
+            "duration_ns": 1001952.0,
+            "launches": 1,
+            "logical_bytes": 67108864
+          },
+          "receipt": "4b4144d24b52c713f636e641a27071223ac1e8f8e854220d0086cf4e6fd53759"
+        }
+      ],
+      "stack": {
+        "driver_version": "580.105.08",
+        "torch_version": "2.14.0+cu130",
+        "cuda_version": "13.0",
+        "triton_version": "3.8.0",
+        "timing_channel": "production-cuda-events-interleaved-l2-flush",
+        "timing_protocol": "native-cuda-ruler-v1",
+        "l2_flush_bytes": 268435456,
+        "pair_repeat": 30
+      },
+      "D": true,
+      "V": true,
+      "E": true,
+      "G": false,
+      "best_round": 4,
+      "final_reasons": [
+        "below_min_speedup"
+      ],
+      "threshold_pct": 2.5,
+      "delta_pct": 3.393324
+    },
+    "1-2": {
+      "arm": "B",
+      "version": 38,
+      "policy_hash": "d62eca5a507c96429e48d3fc80e22c20d841232eb8909170146e3520f0804ce6",
+      "phase": "final_complete",
+      "windows": [
+        {
+          "action": "start",
+          "samples_ms": [
+            1.039776,
+            1.03984,
+            1.040928,
+            1.040672,
+            1.039968
+          ]
+        }
+      ],
+      "band_pct": 0.240006,
+      "rounds": [
+        {
+          "n": 1,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 13.789,
+          "verification_round": 1,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "decision": {
+            "action": "verify_seed",
+            "calls_left": null,
+            "direction": "seed",
+            "experiment_id": null,
+            "parent_round": null,
+            "parent_source_hash": null,
+            "previous_result": "pending_seed",
+            "reason": "sealed_seed",
+            "seconds_left": 3599,
+            "slots_left": 4
+          },
+          "primary_passed": true,
+          "ms": 1.040544,
+          "reference_ms": 1.044608,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0039,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.231983,
+          "promoted": true,
+          "reason": "first_eligible"
+        },
+        {
+          "n": 2,
+          "source": "af5f6c066bc354601beec43a343330b805757d8ff259012910a2478b1c4bc22c",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 17.616,
+          "verification_round": 2,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 8,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "decision": {
+            "action": "explore",
+            "calls_left": 18,
+            "direction": "num_warps",
+            "experiment_id": "851c47017c544312a4f2c9e4613ae94c",
+            "parent_round": 1,
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "previous_result": "seed",
+            "reason": "improve_seed",
+            "seconds_left": 3536,
+            "slots_left": 3
+          },
+          "primary_passed": true,
+          "ms": 1.040672,
+          "reference_ms": 1.044832,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.004,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.995291,
+          "promoted": false,
+          "reason": "slower",
+          "experiment": {
+            "id": "851c47017c544312a4f2c9e4613ae94c",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "起点 128x128x64/3 stages/4 warps 已达 89.2% 峰值，但每块仅 1 个 warpgroup、4 个活跃 warp，Hopper WGMMA 流水与共享内存加载的延迟隐藏可能不足；仅把 num_warps 提到 8，可在同一 tile 下降低每线程累加器寄存器压力（128→64 regs/thread）并增加可用 warp，争取更高占用与更稳的流水遮盖。",
+            "expected_metric_change": "L3 median_time_ms 相对起点 1.040544 ms 下降 3% 以上（<1.009 ms），measurement_validity 保持 valid。",
+            "change_description": "只改 num_warps：4→8；保持 BLOCK_M=128、BLOCK_N=128、BLOCK_K=64、num_stages=3、grid、步长与掩码完全不变。若不奏效，备选是保持 4 warps 改 num_stages=4 或 BLOCK_K=128 以加深 K 流水。"
+          },
+          "vs_seed_pct": -0.012301,
+          "vs_best_pct": -0.012301
+        },
+        {
+          "n": 3,
+          "source": "cb9e63697aea2b3f5e865a18510dbfb3699c0b08cfc6a3607c4d9721417337e1",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 27.16,
+          "verification_round": 3,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 128,
+            "num_stages": 3
+          },
+          "decision": {
+            "action": "redirect",
+            "calls_left": 16,
+            "direction": "BLOCK_K",
+            "experiment_id": "9c1ab1710ae8479bb9e2f563b9590806",
+            "parent_round": 1,
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "previous_result": "inside_band",
+            "reason": "inside_band",
+            "seconds_left": 3491,
+            "slots_left": 2
+          },
+          "primary_passed": true,
+          "ms": 1.069152,
+          "reference_ms": 1.044736,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 0.9772,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 50.348609,
+          "promoted": false,
+          "reason": "slower",
+          "experiment": {
+            "id": "9c1ab1710ae8479bb9e2f563b9590806",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "当前最佳仍为 128x128x64/3 stages/4 warps（1.040544 ms，89.2% 峰值）。num_warps=8 无收益说明瓶颈不在 warp 数量；在相同 128x128 输出 tile 下，把 BLOCK_K 从 64 提到 128 可使单次 tl.dot 覆盖更长 K 段、把 K 循环次数与共享内存/同步开销减半，且 3 stages 共享内存约 192 KiB，仍在 H20 228 KiB 预算内。",
+            "expected_metric_change": "L3 median_time_ms 相对最佳 1.040544 ms 下降至少 2.5%（>0.24% 噪声带），目标 <1.015 ms；measurement_validity 保持 valid。",
+            "change_description": "只改 BLOCK_K：64→128；保持 BLOCK_M=128、BLOCK_N=128、num_stages=3、num_warps=4、grid、步长与掩码逻辑不变。若不奏效，备选是 BLOCK_K=64 下改 num_stages=4 加深流水，或改 grouped 1D 块顺序改善 L2 复用。"
+          },
+          "vs_seed_pct": -2.749331,
+          "vs_best_pct": -2.749331
+        },
+        {
+          "n": 4,
+          "source": "99422d5940da2085570c819f24c7cd79edbcdec74ba2834ae1f1c29692f7ca0e",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 16.209,
+          "verification_round": 4,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "decision": {
+            "action": "redirect",
+            "calls_left": 14,
+            "direction": "output_tile",
+            "experiment_id": "7581f5d41c8348b8bb04a8afd6ed076c",
+            "parent_round": 1,
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "previous_result": "slower",
+            "reason": "slower",
+            "seconds_left": 3400,
+            "slots_left": 1
+          },
+          "primary_passed": true,
+          "ms": 1.00584,
+          "reference_ms": 1.04488,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0388,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 48,
+          "sample_ms": 48.377184,
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "experiment": {
+            "id": "7581f5d41c8348b8bb04a8afd6ed076c",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "当前最佳 128x128x64/3 stages/4 warps 为 1.040544 ms（132.08 GFLOP/s，89.2% 峰值），BLOCK_K=128 与 num_warps=8 均未改善。剩余差距的重要来源是波次量化：1024 个 block 在 78 SM、约 2 block/SM 下需 7 波（1092 槽，利用率 93.8%），且最后仅 88/156 个 block。把输出 tile 改为 64x128 后 block 数 2048，每块 SMEM 约 72 KiB（3 stages），3 block/SM 可装入 228 KiB，波级 234 个 block，2048/234=8.75 取整 9 波（2106 槽，97.2%），同时活跃 warp 增至 12 以遮盖延迟。",
+            "expected_metric_change": "L3 median_time_ms 相对最佳 1.040544 ms 下降至少 2.5%（低于约 1.015 ms），measurement_validity 保持 valid；若 3 block/SM 未能成立或 L2 流量抵消收益，则预期不变或变慢。",
+            "change_description": "只改 output_tile：BLOCK_M=128,BLOCK_N=128 → BLOCK_M=64,BLOCK_N=128；保持 BLOCK_K=64、num_stages=3、num_warps=4、运行时 stride 读取、K 尾块掩码与行/列边界掩码不变。"
+          },
+          "vs_seed_pct": 3.335179,
+          "vs_best_pct": 3.335179
+        },
+        {
+          "n": 5,
+          "source": "99422d5940da2085570c819f24c7cd79edbcdec74ba2834ae1f1c29692f7ca0e",
+          "status": "completed",
+          "purpose": "final",
+          "seconds": 17.473,
+          "verification_round": 5,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "decision": {
+            "action": "finalize",
+            "calls_left": 13,
+            "direction": "confirm",
+            "experiment_id": null,
+            "parent_round": 4,
+            "parent_source_hash": "99422d5940da2085570c819f24c7cd79edbcdec74ba2834ae1f1c29692f7ca0e",
+            "previous_result": "improved",
+            "reason": "verification_limit",
+            "seconds_left": 3378,
+            "slots_left": 0
+          },
+          "primary_passed": true,
+          "ms": 1.005856,
+          "reference_ms": 1.04504,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.039,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 48,
+          "sample_ms": 48.362496,
+          "promoted": false,
+          "reason": "final_confirmation_not_selection_input"
+        }
+      ],
+      "distinct": 3,
+      "first_gain": {
+        "n": 4,
+        "calls": 9,
+        "tokens": 513486,
+        "seconds": 216.209
+      },
+      "costs": {
+        "inputTokens": 98666,
+        "cacheReadTokens": 633984,
+        "cacheWriteTokens": 0,
+        "outputTokens": 25266,
+        "totalTokens": 757916,
+        "calls": 11,
+        "steps": [
+          {
+            "tools": [
+              "resume"
+            ],
+            "inputTokens": 5051,
+            "cacheReadTokens": 5248,
+            "cacheWriteTokens": 0,
+            "outputTokens": 118,
+            "totalTokens": 10417,
+            "reasoning_tokens": 35
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 5800,
+            "cacheReadTokens": 10368,
+            "cacheWriteTokens": 0,
+            "outputTokens": 928,
+            "totalTokens": 17096,
+            "reasoning_tokens": 598
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 14587,
+            "cacheReadTokens": 17024,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2877,
+            "totalTokens": 34488,
+            "reasoning_tokens": 2017
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 3476,
+            "cacheReadTokens": 34432,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3375,
+            "totalTokens": 41283,
+            "reasoning_tokens": 2990
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 16976,
+            "cacheReadTokens": 39296,
+            "cacheWriteTokens": 0,
+            "outputTokens": 890,
+            "totalTokens": 57162,
+            "reasoning_tokens": 29
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 5656,
+            "cacheReadTokens": 57088,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2247,
+            "totalTokens": 64991,
+            "reasoning_tokens": 1831
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 14849,
+            "cacheReadTokens": 64896,
+            "cacheWriteTokens": 0,
+            "outputTokens": 903,
+            "totalTokens": 80648,
+            "reasoning_tokens": 49
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 5589,
+            "cacheReadTokens": 80640,
+            "cacheWriteTokens": 0,
+            "outputTokens": 9539,
+            "totalTokens": 95768,
+            "reasoning_tokens": 9040
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 14941,
+            "cacheReadTokens": 95744,
+            "cacheWriteTokens": 0,
+            "outputTokens": 948,
+            "totalTokens": 111633,
+            "reasoning_tokens": 92
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 5631,
+            "cacheReadTokens": 111616,
+            "cacheWriteTokens": 0,
+            "outputTokens": 404,
+            "totalTokens": 117651,
+            "reasoning_tokens": 155
+          },
+          {
+            "tools": [],
+            "inputTokens": 6110,
+            "cacheReadTokens": 117632,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3037,
+            "totalTokens": 126779,
+            "reasoning_tokens": 1608
+          }
+        ],
+        "errors": [
+          [
+            "verify/explore",
+            "error"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 10,
+        "stop": "completed",
+        "exit_code": 0,
+        "elapsed_s": 242.07,
+        "missing_usage": 0,
+        "returned_models": {
+          "DeepSeek-Flash": 11
+        },
+        "reasoning_tokens": 18444,
+        "reasoning_receipts": 11,
+        "above_requested_budget": 2,
+        "max_reasoning_reported": 9040,
+        "trace": [
+          {
+            "step": 1,
+            "tool": "resume",
+            "status": "completed"
+          },
+          {
+            "step": 2,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "仅改输出 tile：BLOCK_M=128, BLOCK_N=256, BLOCK_K=64, num_warps=8, num_stages=3；保持 A/B 步长、512 维尾块掩码与 4096 形状语义不变。"
+          },
+          {
+            "step": 3,
+            "tool": "verify",
+            "status": "error",
+            "verification_purpose": "explore",
+            "experiment_id": "ba4874f2f43d4f099ed10251afba329d",
+            "error": "search_change",
+            "rejected_config": {
+              "num_warps": 8,
+              "BLOCK_M": 128,
+              "BLOCK_N": 256,
+              "BLOCK_K": 64,
+              "num_stages": 3
+            }
+          },
+          {
+            "step": 4,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "只改 num_warps：4→8；保持 BLOCK_M=128、BLOCK_N=128、BLOCK_K=64、num_stages=3、grid、步长与掩码完全不变。若不奏效，备选是保持 4 warps 改 num_stages=4 或 BLOCK_K=128 以加深 K 流水。"
+          },
+          {
+            "step": 5,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "851c47017c544312a4f2c9e4613ae94c"
+          },
+          {
+            "step": 6,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "只改 BLOCK_K：64→128；保持 BLOCK_M=128、BLOCK_N=128、num_stages=3、num_warps=4、grid、步长与掩码逻辑不变。若不奏效，备选是 BLOCK_K=64 下改 num_stages=4 加深流水，或改 grouped 1D 块顺序改善 L2 复用。"
+          },
+          {
+            "step": 7,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "9c1ab1710ae8479bb9e2f563b9590806"
+          },
+          {
+            "step": 8,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "只改 output_tile：BLOCK_M=128,BLOCK_N=128 → BLOCK_M=64,BLOCK_N=128；保持 BLOCK_K=64、num_stages=3、num_warps=4、运行时 stride 读取、K 尾块掩码与行/列边界掩码不变。"
+          },
+          {
+            "step": 9,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "7581f5d41c8348b8bb04a8afd6ed076c"
+          },
+          {
+            "step": 10,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "final"
+          }
+        ],
+        "bound": 10,
+        "unbound": 1,
+        "retries": 0,
+        "final_attempts": 1,
+        "truncated": 0,
+        "wall_s": 287.207,
+        "preflight_s": 24.357,
+        "verify_s": 92.247,
+        "profile_s": 0,
+        "candidate_samples_ms": 245.315563
+      },
+      "profiles": [],
+      "stack": {
+        "driver_version": "580.105.08",
+        "torch_version": "2.14.0+cu130",
+        "cuda_version": "13.0",
+        "triton_version": "3.8.0",
+        "timing_channel": "production-cuda-events-interleaved-l2-flush",
+        "timing_protocol": "native-cuda-ruler-v1",
+        "l2_flush_bytes": 268435456,
+        "pair_repeat": 30
+      },
+      "D": true,
+      "V": true,
+      "E": true,
+      "G": false,
+      "best_round": 4,
+      "final_reasons": [
+        "below_min_speedup"
+      ],
+      "threshold_pct": 2.5,
+      "delta_pct": 3.333641
+    },
+    "1-3": {
+      "arm": "C",
+      "version": 38,
+      "policy_hash": "9078f76f5390e2d771d7f94b8328cdd36b6bce1853931226a6da12c7e627a97c",
+      "phase": "final_complete",
+      "windows": [
+        {
+          "action": "start",
+          "samples_ms": [
+            1.039264,
+            1.04032,
+            1.039488,
+            1.039968,
+            1.03968
+          ]
+        }
+      ],
+      "band_pct": 0.138504,
+      "rounds": [
+        {
+          "n": 1,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 20.268,
+          "verification_round": 1,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.041632,
+          "reference_ms": 1.047136,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0053,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.248527,
+          "promoted": true,
+          "reason": "first_eligible"
+        },
+        {
+          "n": 2,
+          "source": "8b80de9630a0fe4d566897416129e6ea54f779ad8048dd3ef0a8857598cbe1ff",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 14.435,
+          "verification_round": 2,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 32,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.03936,
+          "reference_ms": 1.046624,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.007,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.022081,
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "experiment": null,
+          "vs_seed_pct": 0.218119,
+          "vs_best_pct": 0.218119
+        },
+        {
+          "n": 3,
+          "source": "cefddd3694c8a71bbf271fcfe29d165d13a4ff2545459b8331562d375680bada",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 17.563,
+          "verification_round": 3,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 64,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.010592,
+          "reference_ms": 1.045952,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.035,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.634641,
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "experiment": null,
+          "vs_seed_pct": 2.979939,
+          "vs_best_pct": 2.767857
+        },
+        {
+          "n": 4,
+          "source": "0a01d10c4bf4198ec1e2267cd7cf8dfe5672a6f9289a13430165fa3ae0302522",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.033,
+          "verification_round": 4,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.0056,
+          "reference_ms": 1.044928,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0391,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.37882,
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "experiment": null,
+          "vs_seed_pct": 3.459187,
+          "vs_best_pct": 0.493968
+        },
+        {
+          "n": 5,
+          "source": "0a01d10c4bf4198ec1e2267cd7cf8dfe5672a6f9289a13430165fa3ae0302522",
+          "status": "completed",
+          "purpose": "final",
+          "seconds": 16.634,
+          "verification_round": 5,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.00896,
+          "reference_ms": 1.047552,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0382,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.510326,
+          "promoted": false,
+          "reason": "final_confirmation_not_selection_input"
+        }
+      ],
+      "distinct": 3,
+      "first_gain": {
+        "n": 3,
+        "calls": 0,
+        "tokens": 0,
+        "seconds": 55.525
+      },
+      "costs": {
+        "calls": 0,
+        "bound": 0,
+        "inputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "errors": [],
+        "steps": [],
+        "invalid": 0,
+        "reasoning_tokens": 0,
+        "missing_usage": 0,
+        "retries": 0,
+        "tool_calls": 0,
+        "wall_s": 124.581,
+        "preflight_s": 24.506,
+        "verify_s": 83.933,
+        "profile_s": 0,
+        "candidate_samples_ms": 240.794395
+      },
+      "profiles": [],
+      "stack": {
+        "driver_version": "580.105.08",
+        "torch_version": "2.14.0+cu130",
+        "cuda_version": "13.0",
+        "triton_version": "3.8.0",
+        "timing_channel": "production-cuda-events-interleaved-l2-flush",
+        "timing_protocol": "native-cuda-ruler-v1",
+        "l2_flush_bytes": 268435456,
+        "pair_repeat": 30
+      },
+      "D": true,
+      "V": true,
+      "E": true,
+      "G": false,
+      "best_round": 4,
+      "final_reasons": [
+        "below_min_speedup"
+      ],
+      "threshold_pct": 2.5,
+      "delta_pct": 3.136616
+    },
+    "2-1": {
+      "arm": "C",
+      "version": 38,
+      "policy_hash": "9078f76f5390e2d771d7f94b8328cdd36b6bce1853931226a6da12c7e627a97c",
+      "phase": "final_complete",
+      "windows": [
+        {
+          "action": "start",
+          "samples_ms": [
+            1.040032,
+            1.039712,
+            1.039584,
+            1.05216,
+            1.042048
+          ]
+        }
+      ],
+      "band_pct": 0.673824,
+      "rounds": [
+        {
+          "n": 1,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 13.826,
+          "verification_round": 1,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.03984,
+          "reference_ms": 1.044128,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0041,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.109078,
+          "promoted": true,
+          "reason": "first_eligible"
+        },
+        {
+          "n": 2,
+          "source": "8b80de9630a0fe4d566897416129e6ea54f779ad8048dd3ef0a8857598cbe1ff",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.293,
+          "verification_round": 2,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 32,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.038432,
+          "reference_ms": 1.044672,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.006,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.935178,
+          "promoted": false,
+          "reason": "equal_or_inside_band",
+          "experiment": null,
+          "vs_seed_pct": 0.135405,
+          "vs_best_pct": 0.135405
+        },
+        {
+          "n": 3,
+          "source": "cefddd3694c8a71bbf271fcfe29d165d13a4ff2545459b8331562d375680bada",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 13.914,
+          "verification_round": 3,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 64,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.011616,
+          "reference_ms": 1.04752,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0355,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.792279,
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "experiment": null,
+          "vs_seed_pct": 2.714264,
+          "vs_best_pct": 2.714264
+        },
+        {
+          "n": 4,
+          "source": "0a01d10c4bf4198ec1e2267cd7cf8dfe5672a6f9289a13430165fa3ae0302522",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 14.669,
+          "verification_round": 4,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.005776,
+          "reference_ms": 1.04464,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0386,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 48,
+          "sample_ms": 48.363456,
+          "promoted": false,
+          "reason": "equal_or_inside_band",
+          "experiment": null,
+          "vs_seed_pct": 3.275889,
+          "vs_best_pct": 0.577294
+        },
+        {
+          "n": 5,
+          "source": "cefddd3694c8a71bbf271fcfe29d165d13a4ff2545459b8331562d375680bada",
+          "status": "completed",
+          "purpose": "final",
+          "seconds": 14.444,
+          "verification_round": 5,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 64,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.005776,
+          "reference_ms": 1.040448,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0345,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 48,
+          "sample_ms": 48.351168,
+          "promoted": false,
+          "reason": "final_confirmation_not_selection_input"
+        }
+      ],
+      "distinct": 3,
+      "first_gain": {
+        "n": 3,
+        "calls": 0,
+        "tokens": 0,
+        "seconds": 47.661
+      },
+      "costs": {
+        "calls": 0,
+        "bound": 0,
+        "inputTokens": 0,
+        "cacheReadTokens": 0,
+        "cacheWriteTokens": 0,
+        "outputTokens": 0,
+        "totalTokens": 0,
+        "errors": [],
+        "steps": [],
+        "invalid": 0,
+        "reasoning_tokens": 0,
+        "missing_usage": 0,
+        "retries": 0,
+        "tool_calls": 0,
+        "wall_s": 111.614,
+        "preflight_s": 24.645,
+        "verify_s": 72.146,
+        "profile_s": 0,
+        "candidate_samples_ms": 242.551159
+      },
+      "profiles": [],
+      "stack": {
+        "driver_version": "580.105.08",
+        "torch_version": "2.14.0+cu130",
+        "cuda_version": "13.0",
+        "triton_version": "3.8.0",
+        "timing_channel": "production-cuda-events-interleaved-l2-flush",
+        "timing_protocol": "native-cuda-ruler-v1",
+        "l2_flush_bytes": 268435456,
+        "pair_repeat": 30
+      },
+      "D": true,
+      "V": true,
+      "E": true,
+      "G": false,
+      "best_round": 3,
+      "final_reasons": [
+        "below_min_speedup"
+      ],
+      "threshold_pct": 2.5,
+      "delta_pct": 3.275889
+    },
+    "2-2": {
+      "arm": "B",
+      "version": 38,
+      "policy_hash": "4eaf27a9c37a0307fb976124604459bede82bb6eceb056f3fcd1cae1fa8a5bc9",
+      "phase": "final_complete",
+      "windows": [
+        {
+          "action": "start",
+          "samples_ms": [
+            1.032288,
+            1.034304,
+            1.03216,
+            1.031808,
+            1.032
+          ]
+        }
+      ],
+      "band_pct": 0.1,
+      "rounds": [
+        {
+          "n": 1,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.704,
+          "verification_round": 1,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "decision": {
+            "action": "verify_seed",
+            "calls_left": null,
+            "direction": "seed",
+            "experiment_id": null,
+            "parent_round": null,
+            "parent_source_hash": null,
+            "previous_result": "pending_seed",
+            "reason": "sealed_seed",
+            "seconds_left": 3599,
+            "slots_left": 4
+          },
+          "primary_passed": true,
+          "ms": 1.032064,
+          "reference_ms": 1.03712,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0049,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.868297,
+          "promoted": true,
+          "reason": "first_eligible"
+        },
+        {
+          "n": 2,
+          "source": "d85aa18cd540f843ad60aac9b02b3a9330165d40fafe7df1befffe09a803455d",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 21.655,
+          "verification_round": 2,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 4
+          },
+          "decision": {
+            "action": "explore",
+            "calls_left": 19,
+            "direction": "num_stages",
+            "experiment_id": "b69375385f354a96b0a015d94562c97a",
+            "parent_round": 1,
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "previous_result": "seed",
+            "reason": "improve_seed",
+            "seconds_left": 3551,
+            "slots_left": 3
+          },
+          "primary_passed": true,
+          "ms": 1.056448,
+          "reference_ms": 1.037504,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 0.9821,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.764728,
+          "promoted": false,
+          "reason": "slower",
+          "experiment": {
+            "id": "b69375385f354a96b0a015d94562c97a",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "seed 为 128x128x64、num_stages=3、num_warps=4；在 H20 上三阶段流水线可能不足以掩盖 cp.async 访存延迟（L2 冲刷后 A/B 首次拉取延迟），加深软件流水线到 4 阶段可直接隐藏加载延迟，提升 MMA 持续发射率。",
+            "expected_metric_change": "median_time_ms 从 1.032ms 下降（目标 >2.5% 即 <1.006ms，理想接近 1.2x 参考的 0.864ms）；gflops 从 133.2 TFLOPS 上升，measurement_validity 保持 valid。",
+            "change_description": "单变量改动：只在 wrapper 启动参数中把 num_stages 3->4，保持 BLOCK_M=128、BLOCK_N=128、BLOCK_K=64、num_warps=4 与全部指针/掩码语义不变。若不奏效，备选方向为加 GROUP_SIZE_M=8 分组调度改善 L2 复用，或改 128x256 tile + num_warps=8。"
+          },
+          "vs_seed_pct": -2.362644,
+          "vs_best_pct": -2.362644
+        },
+        {
+          "n": 3,
+          "source": "1277b8c339af428457ba0211023a44a97aee7f2e86eaca2b011378b75d39dabe",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 21.28,
+          "verification_round": 3,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "num_stages": 3,
+            "num_warps": 4
+          },
+          "decision": {
+            "action": "redirect",
+            "calls_left": 17,
+            "direction": "structure",
+            "experiment_id": "044cc824978740618b3ddc0d4ce63f53",
+            "parent_round": 1,
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "previous_result": "slower",
+            "reason": "slower",
+            "seconds_left": 3505,
+            "slots_left": 2
+          },
+          "primary_passed": true,
+          "ms": 1.032096,
+          "reference_ms": 1.037248,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.005,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.83582,
+          "promoted": false,
+          "reason": "slower",
+          "experiment": {
+            "id": "044cc824978740618b3ddc0d4ce63f53",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "第 2 轮显示 num_stages=4 反而慢 2.4%，说明 seed 的 3 阶段配置（96KB SMEM）可驻留 2 个 CTA/SM，加深流水线降到 1 CTA/SM 反而损失占用。seed 用二维 grid 让 M 方向变化最快、只在单列 N tile 上复用 B，缺少 L2 分组调度；H20 有 60MB L2 而 A+B=64MB，按 GROUP_SIZE_M=8 的一维分组（swizzle）顺序执行可同时提高 A、B tile 的 L2 命中、减少 DRAM 重复拉取，且资源占用完全不变（不牺牲占用率）。",
+            "expected_metric_change": "median_time_ms 从 1.032ms 下降（目标 >2.5% 即 <1.006ms），gflops 从 133.2 TFLOPS 上升；SMEM/寄存器占用与 stages=3 一致所以不应出现占用回退。若无效则转为尝试 BLOCK_K=128 或 128x256 tile/warps=8 的输出 tile 方向。",
+            "change_description": "单变量改动：保持 BLOCK_M=128、BLOCK_N=128、BLOCK_K=64、num_stages=3、num_warps=4 与全部掩码/步长语义不变，仅把二维 grid 改为 1D 并按 GROUP_SIZE_M=8 计算 pid_m/pid_n 的分组调度；grid 大小仍为 cdiv(M,128)*cdiv(N,128)。"
+          },
+          "vs_seed_pct": -0.003101,
+          "vs_best_pct": -0.003101
+        },
+        {
+          "n": 4,
+          "source": "4082196401dddfc4c4aba7e3180606d4bc3e5f19c633704558225de6c864899e",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 16.861,
+          "verification_round": 4,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 8,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "decision": {
+            "action": "redirect",
+            "calls_left": 13,
+            "direction": "num_warps",
+            "experiment_id": "5e5468f3c04348f598eb36d065e81738",
+            "parent_round": 1,
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "previous_result": "inside_band",
+            "reason": "inside_band",
+            "seconds_left": 3438,
+            "slots_left": 1
+          },
+          "primary_passed": true,
+          "ms": 1.032672,
+          "reference_ms": 1.037344,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0045,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.619855,
+          "promoted": false,
+          "reason": "slower",
+          "experiment": {
+            "id": "5e5468f3c04348f598eb36d065e81738",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "上一提交被 search_change 拒绝（同时改了 output_tile 与 num_warps）；改为只动一个维度。第 3 轮分组调度与 seed 持平，说明 L2 复用不是瓶颈；瓶颈在 128x128x64、stages=3、warps=4 的单 CTA 内 MMA 发射并行度。把 num_warps 从 4 提到 8（tile 与其他参数不变），每个 CTA 的 warp 数翻倍，SMEM 仍为 96KB 可驻留 2 CTA/SM（若寄存器允许），能提供更多独立 MMA 发射槽以隐藏指令延迟、提升 Tensor Core 持续吞吐。",
+            "expected_metric_change": "median_time_ms 从 1.032ms 下降（目标 >2.5% 即 <1.006ms），gflops 从 133.2 TFLOPS 上升；若 8 warp 导致寄存器/占用恶化则时间变长，退回 seed。",
+            "change_description": "单变量改动（num_warps 方向）：保持 BLOCK_M=128、BLOCK_N=128、BLOCK_K=64、num_stages=3、二维 grid 与全部步长/尾块掩码语义不变，只把 num_warps 4 -> 8。"
+          },
+          "vs_seed_pct": -0.058911,
+          "vs_best_pct": -0.058911
+        },
+        {
+          "n": 5,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "final",
+          "seconds": 14.213,
+          "verification_round": 5,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "decision": {
+            "action": "finalize",
+            "calls_left": 12,
+            "direction": "confirm",
+            "experiment_id": null,
+            "parent_round": 1,
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "previous_result": "inside_band",
+            "reason": "verification_limit",
+            "seconds_left": 3415,
+            "slots_left": 0
+          },
+          "primary_passed": true,
+          "ms": 1.031936,
+          "reference_ms": 1.037152,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0051,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.79728,
+          "promoted": false,
+          "reason": "final_confirmation_not_selection_input"
+        }
+      ],
+      "distinct": 3,
+      "first_gain": null,
+      "costs": {
+        "inputTokens": 122374,
+        "cacheReadTokens": 921472,
+        "cacheWriteTokens": 0,
+        "outputTokens": 16451,
+        "totalTokens": 1060297,
+        "calls": 12,
+        "steps": [
+          {
+            "tools": [
+              "resume"
+            ],
+            "inputTokens": 574,
+            "cacheReadTokens": 9728,
+            "cacheWriteTokens": 0,
+            "outputTokens": 92,
+            "totalTokens": 10394,
+            "reasoning_tokens": 9
+          },
+          {
+            "tools": [
+              "context/optimize",
+              "status"
+            ],
+            "inputTokens": 5785,
+            "cacheReadTokens": 10368,
+            "cacheWriteTokens": 0,
+            "outputTokens": 424,
+            "totalTokens": 16577,
+            "reasoning_tokens": 8
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 29453,
+            "cacheReadTokens": 16512,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3666,
+            "totalTokens": 49631,
+            "reasoning_tokens": 3266
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 15145,
+            "cacheReadTokens": 49536,
+            "cacheWriteTokens": 0,
+            "outputTokens": 939,
+            "totalTokens": 65620,
+            "reasoning_tokens": 83
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 5670,
+            "cacheReadTokens": 65536,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2181,
+            "totalTokens": 73387,
+            "reasoning_tokens": 1677
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 14893,
+            "cacheReadTokens": 73344,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1103,
+            "totalTokens": 89340,
+            "reasoning_tokens": 27
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 5706,
+            "cacheReadTokens": 89216,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3613,
+            "totalTokens": 98535,
+            "reasoning_tokens": 3101
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 15029,
+            "cacheReadTokens": 98432,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1026,
+            "totalTokens": 114487,
+            "reasoning_tokens": 99
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 3509,
+            "cacheReadTokens": 114432,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1019,
+            "totalTokens": 118960,
+            "reasoning_tokens": 580
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 14931,
+            "cacheReadTokens": 118912,
+            "cacheWriteTokens": 0,
+            "outputTokens": 971,
+            "totalTokens": 134814,
+            "reasoning_tokens": 43
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 5595,
+            "cacheReadTokens": 134784,
+            "cacheWriteTokens": 0,
+            "outputTokens": 303,
+            "totalTokens": 140682,
+            "reasoning_tokens": 51
+          },
+          {
+            "tools": [],
+            "inputTokens": 6084,
+            "cacheReadTokens": 140672,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1114,
+            "totalTokens": 147870,
+            "reasoning_tokens": 138
+          }
+        ],
+        "errors": [
+          [
+            "verify/explore",
+            "error"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 12,
+        "stop": "completed",
+        "exit_code": 0,
+        "elapsed_s": 192.05,
+        "missing_usage": 0,
+        "returned_models": {
+          "DeepSeek-Flash": 12
+        },
+        "reasoning_tokens": 9082,
+        "reasoning_receipts": 12,
+        "above_requested_budget": 2,
+        "max_reasoning_reported": 3266,
+        "trace": [
+          {
+            "step": 1,
+            "tool": "resume",
+            "status": "completed"
+          },
+          {
+            "step": 2,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "先做单变量探索：只改 BLOCK_K 64->128（保持 128x128 tile、stages=3、warps=4）检验 K 方向单步算术强度与流水线效果；若不奏效，备选方向为 num_stages 3->4 或 tile 128x256（BLOCK_N 扩大）与 num_warps 8。"
+          },
+          {
+            "step": 2,
+            "tool": "status",
+            "status": "completed"
+          },
+          {
+            "step": 3,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单变量改动：只在 wrapper 启动参数中把 num_stages 3->4，保持 BLOCK_M=128、BLOCK_N=128、BLOCK_K=64、num_warps=4 与全部指针/掩码语义不变。若不奏效，备选方向为加 GROUP_SIZE_M=8 分组调度改善 L2 复用，或改 128x256 tile + num_warps=8。"
+          },
+          {
+            "step": 4,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "b69375385f354a96b0a015d94562c97a"
+          },
+          {
+            "step": 5,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单变量改动：保持 BLOCK_M=128、BLOCK_N=128、BLOCK_K=64、num_stages=3、num_warps=4 与全部掩码/步长语义不变，仅把二维 grid 改为 1D 并按 GROUP_SIZE_M=8 计算 pid_m/pid_n 的分组调度；grid 大小仍为 cdiv(M,128)*cdiv(N,128)。"
+          },
+          {
+            "step": 6,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "044cc824978740618b3ddc0d4ce63f53"
+          },
+          {
+            "step": 7,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单变量改动（output_tile 方向）：BLOCK_M=128、BLOCK_N=128 -> BLOCK_M=128、BLOCK_N=256，同时 num_warps 4 -> 8 以匹配加宽的 tile（tile 形状与其 warp 数成一体），保持 BLOCK_K=64、num_stages=3、二维 grid 与全部步长/尾块掩码语义不变。"
+          },
+          {
+            "step": 8,
+            "tool": "verify",
+            "status": "error",
+            "verification_purpose": "explore",
+            "experiment_id": "0aeb17568fe1454ab6a27151b7072174",
+            "error": "search_change",
+            "rejected_config": {
+              "num_warps": 8,
+              "BLOCK_M": 128,
+              "BLOCK_N": 256,
+              "BLOCK_K": 64,
+              "num_stages": 3
+            }
+          },
+          {
+            "step": 9,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单变量改动（num_warps 方向）：保持 BLOCK_M=128、BLOCK_N=128、BLOCK_K=64、num_stages=3、二维 grid 与全部步长/尾块掩码语义不变，只把 num_warps 4 -> 8。"
+          },
+          {
+            "step": 10,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "5e5468f3c04348f598eb36d065e81738"
+          },
+          {
+            "step": 11,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "final"
+          }
+        ],
+        "bound": 11,
+        "unbound": 1,
+        "retries": 0,
+        "final_attempts": 1,
+        "truncated": 0,
+        "wall_s": 242.558,
+        "preflight_s": 25.069,
+        "verify_s": 89.713,
+        "profile_s": 0,
+        "candidate_samples_ms": 244.88598
+      },
+      "profiles": [],
+      "stack": {
+        "driver_version": "580.105.08",
+        "torch_version": "2.14.0+cu130",
+        "cuda_version": "13.0",
+        "triton_version": "3.8.0",
+        "timing_channel": "production-cuda-events-interleaved-l2-flush",
+        "timing_protocol": "native-cuda-ruler-v1",
+        "l2_flush_bytes": 268435456,
+        "pair_repeat": 30
+      },
+      "D": true,
+      "V": true,
+      "E": false,
+      "G": false,
+      "best_round": 1,
+      "final_reasons": [
+        "seed_delivered"
+      ],
+      "threshold_pct": 2.5,
+      "delta_pct": 0.012402
+    },
+    "2-3": {
+      "arm": "A",
+      "version": 37,
+      "policy_hash": "9078f76f5390e2d771d7f94b8328cdd36b6bce1853931226a6da12c7e627a97c",
+      "phase": "final_complete",
+      "windows": [
+        {
+          "action": "start",
+          "samples_ms": [
+            1.032576,
+            1.031776,
+            1.03248,
+            1.03216,
+            1.032064
+          ]
+        }
+      ],
+      "band_pct": 0.120912,
+      "rounds": [
+        {
+          "n": 1,
+          "source": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 15.48,
+          "verification_round": 1,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.033408,
+          "reference_ms": 1.039328,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0057,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 48.820686,
+          "promoted": true,
+          "reason": "first_eligible"
+        },
+        {
+          "n": 2,
+          "source": "43567c9ac8fea9ee062ad5f0f86ec3722c7f5873a18bd097f8172f2be8fbd5c1",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 20.803,
+          "verification_round": 2,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "BLOCK_M": 128,
+            "BLOCK_N": 128,
+            "num_stages": 3,
+            "num_warps": 4
+          },
+          "primary_passed": true,
+          "ms": 1.043168,
+          "reference_ms": 1.044672,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0014,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.155091,
+          "promoted": false,
+          "reason": "slower",
+          "experiment": {
+            "id": "c91af282cf8d459fbf580304d4aaa02b",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "起点 128x128x64/3 stages 在 4096^3 上每次 K 迭代都用运行时比较掩码装载 A/B（含 remaining 计算），且写回也带掩码；在 M/N/K 恰为块倍数时这些掩码是冗余谓词与地址运算，削弱 Hopper cp.async/WGMMA 流水线效率。增加 EVEN_M/EVEN_N/EVEN_K 编译期分支，对整除形状走无掩码装载与写回，尾块形状保留原掩码语义，应降低内核时延、提高 tensor_active_pct。",
+            "expected_metric_change": "4096^3 median_time_ms 从约 1.033 ms 下降（预期 ≥1-2%，超过 0.12% 噪声带），tensor_active_pct 提升；15 例 L2 仍全过。",
+            "change_description": "单一改动：给 _matmul_kernel 增加 constexpr EVEN_M/EVEN_N/EVEN_K 标志，在最内层 K 循环与写回处用编译期 if 选择无掩码路径（整除时）或原有掩码路径（尾块时）；tile 128x128x64、num_stages=3、grid 与 wrapper 接口不变。若不奏效，备选方向：128x256x64 + num_warps=8 的 tile 形状调整，或提高 num_stages。"
+          },
+          "vs_seed_pct": -0.944448,
+          "vs_best_pct": -0.944448
+        },
+        {
+          "n": 3,
+          "source": "b82ba45a4236b65b715603dfa60c4f88b3a88efad1e383da5e1f31b856a83c6c",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 21.315,
+          "verification_round": 3,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 8,
+            "BLOCK_M": 128,
+            "BLOCK_N": 256,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.057952,
+          "reference_ms": 1.044544,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 0.9873,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 49.815676,
+          "promoted": false,
+          "reason": "slower",
+          "experiment": {
+            "id": "d433230c59914e46a1f824066728cd4a",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "第 2 轮掩码消除的 NCU 对比已闭环：tensor_active_pct 仅 +0.21 个百分点（22.83→23.04），寄存器 198→217，L2 命中 69.66→67.55，独立 L3 反而慢 0.94%，说明掩码不是瓶颈。起点 NCU 显示 sm_throughput_pct 已 91.31%、无 local spill、2 blocks/SM×4 warps=8 warps/SM，瓶颈是每 SM 的计算吞吐与每块工作粒度。改为 128x256x64 + num_warps=8（1 block/SM×8 warps=8 warps/SM，tile 算术强度约 1.6×，两个 warpgroup 覆盖更大 N 维），可在相同占用下增大 MMA 粒度、减少装载指令占比，争取突破 91% SM 吞吐。",
+            "expected_metric_change": "4096^3 median_time_ms 低于起点 1.0334 ms（预期 ≥1%，超过 0.12% 噪声带），15 例 L2 仍全过；若退化则保留起点为最佳。备选方向：最后一轮尝试 128x128x64 num_stages=2（3 blocks/SM）或分组 L2 调度。",
+            "change_description": "单一改动（相对最佳第 1 轮源码）：保持原掩码 K 循环、EVEN 分支去掉（不再引入第 2 轮改动），仅把 tile/launch 配置从 BLOCK_M=128, BLOCK_N=128, BLOCK_K=64, num_warps=4（默认）改为 BLOCK_M=128, BLOCK_N=256, BLOCK_K=64, num_warps=8，num_stages 仍为 3；接口、精度、stride 与尾块语义不变。"
+          },
+          "vs_seed_pct": -2.375054,
+          "vs_best_pct": -2.375054
+        },
+        {
+          "n": 4,
+          "source": "bd1fd47cc1e6a5cda378a9911962b7dc99fc678c35b03ef60be202a8d4853642",
+          "status": "completed",
+          "purpose": "explore",
+          "seconds": 18.634,
+          "verification_round": 4,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.008128,
+          "reference_ms": 1.047008,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0386,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.516389,
+          "promoted": true,
+          "reason": "strictly_beyond_band",
+          "experiment": {
+            "id": "73445efb111e4698b681fa647726bd0c",
+            "parent_source_hash": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+            "parent_verification_round": 1,
+            "bottleneck_hypothesis": "第 3 轮 128x256x64 + 8 warps 在 L3 为 1.0580 ms，比起点 1.0334 ms 慢 2.38%（更大 tile 使 SMEM/寄存器占用翻倍、驻留降到 1 block/SM，且 512 块尾波更不均衡），已回退到起点为最佳。起点 NCU 显示限制造约的是寄存器与共享内存（均限 2 blocks/SM，8 warps/SM，sm_throughput_pct 91.31%，无 spill）。反向缩小 tile 面积到 BLOCK_M=64、BLOCK_N=128、BLOCK_K=64（4 warps）：accumulator 每线程从 128 降为 64 fp32 寄存器、每阶段 SMEM 从 32KB 降为 24KB，预计可容纳 3 blocks/SM（12 warps/SM，warps_pct 约 12.2%→18%），同时 2048 块改善 78 SM 的尾波均衡，WGMMA m64n128 形状原生匹配 Hopper；若吞吐与波次改善超过较低算术强度的代价，时延应下降。",
+            "expected_metric_change": "4096^3 median_time_ms 低于起点 1.0334 ms（目标超过 0.12% 噪声带）；15 例 L2 保持全过。若不奏效，保留起点版进入独立终评。",
+            "change_description": "单一改动（相对最佳第 1 轮源码）：仅把 tile 配置从 BLOCK_M=128, BLOCK_N=128, BLOCK_K=64（num_warps 默认 4, num_stages=3）改为 BLOCK_M=64, BLOCK_N=128, BLOCK_K=64（num_warps 仍 4, num_stages 仍 3），grid 相应使用 cdiv(M,64) x cdiv(N,128)；kernel 结构、掩码语义、接口、精度与 stride 处理不变。"
+          },
+          "vs_seed_pct": 2.446275,
+          "vs_best_pct": 2.446275
+        },
+        {
+          "n": 5,
+          "source": "bd1fd47cc1e6a5cda378a9911962b7dc99fc678c35b03ef60be202a8d4853642",
+          "status": "completed",
+          "purpose": "final",
+          "seconds": 16.376,
+          "verification_round": 5,
+          "passed": true,
+          "levels": {
+            "L1": true,
+            "L2": true,
+            "L3": false
+          },
+          "device": true,
+          "cache": false,
+          "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+          "cases": {
+            "passed": 15
+          },
+          "failed": [],
+          "kind": "performance",
+          "config": {
+            "num_warps": 4,
+            "BLOCK_M": 64,
+            "BLOCK_N": 128,
+            "BLOCK_K": 64,
+            "num_stages": 3
+          },
+          "primary_passed": true,
+          "ms": 1.0088,
+          "reference_ms": 1.047552,
+          "reference": "pytorch_eager_fp16",
+          "speedup": 1.0384,
+          "target_met": false,
+          "validity": "valid",
+          "usable": true,
+          "contaminated": false,
+          "clocks_mhz": [
+            1980.0,
+            1980.0
+          ],
+          "sample_runs": 47,
+          "sample_ms": 47.541675,
+          "promoted": false,
+          "reason": "final_confirmation_not_selection_input"
+        }
+      ],
+      "distinct": 3,
+      "first_gain": null,
+      "costs": {
+        "inputTokens": 114423,
+        "cacheReadTokens": 1052800,
+        "cacheWriteTokens": 0,
+        "outputTokens": 23377,
+        "totalTokens": 1190600,
+        "calls": 15,
+        "steps": [
+          {
+            "tools": [
+              "resume"
+            ],
+            "inputTokens": 545,
+            "cacheReadTokens": 9600,
+            "cacheWriteTokens": 0,
+            "outputTokens": 92,
+            "totalTokens": 10237,
+            "reasoning_tokens": 9
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 5591,
+            "cacheReadTokens": 10112,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1644,
+            "totalTokens": 17347,
+            "reasoning_tokens": 1302
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 14360,
+            "cacheReadTokens": 17280,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3906,
+            "totalTokens": 35546,
+            "reasoning_tokens": 3390
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 431,
+            "cacheReadTokens": 35456,
+            "cacheWriteTokens": 0,
+            "outputTokens": 529,
+            "totalTokens": 36416,
+            "reasoning_tokens": 32
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 14882,
+            "cacheReadTokens": 36352,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2833,
+            "totalTokens": 54067,
+            "reasoning_tokens": 1572
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 5405,
+            "cacheReadTokens": 54016,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1604,
+            "totalTokens": 61025,
+            "reasoning_tokens": 1040
+          },
+          {
+            "tools": [
+              "profile"
+            ],
+            "inputTokens": 14962,
+            "cacheReadTokens": 60928,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1179,
+            "totalTokens": 77069,
+            "reasoning_tokens": 993
+          },
+          {
+            "tools": [
+              "profile"
+            ],
+            "inputTokens": 4402,
+            "cacheReadTokens": 77056,
+            "cacheWriteTokens": 0,
+            "outputTokens": 332,
+            "totalTokens": 81790,
+            "reasoning_tokens": 146
+          },
+          {
+            "tools": [
+              "context/profile_compare"
+            ],
+            "inputTokens": 4746,
+            "cacheReadTokens": 81664,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1045,
+            "totalTokens": 87455,
+            "reasoning_tokens": 857
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 1338,
+            "cacheReadTokens": 87424,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1203,
+            "totalTokens": 89965,
+            "reasoning_tokens": 640
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 15565,
+            "cacheReadTokens": 89856,
+            "cacheWriteTokens": 0,
+            "outputTokens": 1548,
+            "totalTokens": 106969,
+            "reasoning_tokens": 640
+          },
+          {
+            "tools": [
+              "context/optimize"
+            ],
+            "inputTokens": 5358,
+            "cacheReadTokens": 106880,
+            "cacheWriteTokens": 0,
+            "outputTokens": 3669,
+            "totalTokens": 115907,
+            "reasoning_tokens": 3069
+          },
+          {
+            "tools": [
+              "verify/explore"
+            ],
+            "inputTokens": 15561,
+            "cacheReadTokens": 115840,
+            "cacheWriteTokens": 0,
+            "outputTokens": 950,
+            "totalTokens": 132351,
+            "reasoning_tokens": 43
+          },
+          {
+            "tools": [
+              "verify/final"
+            ],
+            "inputTokens": 5324,
+            "cacheReadTokens": 132352,
+            "cacheWriteTokens": 0,
+            "outputTokens": 426,
+            "totalTokens": 138102,
+            "reasoning_tokens": 179
+          },
+          {
+            "tools": [],
+            "inputTokens": 5953,
+            "cacheReadTokens": 137984,
+            "cacheWriteTokens": 0,
+            "outputTokens": 2417,
+            "totalTokens": 146354,
+            "reasoning_tokens": 570
+          }
+        ],
+        "errors": [
+          [
+            "context/optimize",
+            "error"
+          ]
+        ],
+        "invalid": 1,
+        "tool_calls": 14,
+        "stop": "completed",
+        "exit_code": 0,
+        "elapsed_s": 311.92,
+        "missing_usage": 0,
+        "returned_models": {
+          "DeepSeek-Flash": 15
+        },
+        "reasoning_tokens": 14482,
+        "reasoning_receipts": 15,
+        "above_requested_budget": 2,
+        "max_reasoning_reported": 3390,
+        "trace": [
+          {
+            "step": 1,
+            "tool": "resume",
+            "status": "completed"
+          },
+          {
+            "step": 2,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "先读取 operator_context(phase=optimize) 返回的当前最佳源码、约束与优化摘要，再决定单一改动（候选方向：调整 BLOCK_M/BLOCK_N/BLOCK_K 与 num_stages/num_warps 中的一项）。"
+          },
+          {
+            "step": 3,
+            "tool": "context",
+            "status": "error",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单一改动：给 _matmul_kernel 增加 constexpr EVEN_M/EVEN_N/EVEN_K 标志，在最内层 K 循环与写回处用编译期 if 选择无掩码路径（整除时）或原有掩码路径（尾块时）；tile 128x128x64、num_stages=3、grid 与 wrapper 接口不变。若不奏效，备选方向：127x256 或 128x256x64 + num_warps=8 的 tile 形状调整，或提高 num_stages。",
+            "error": "metric_prediction_invalid"
+          },
+          {
+            "step": 4,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单一改动：给 _matmul_kernel 增加 constexpr EVEN_M/EVEN_N/EVEN_K 标志，在最内层 K 循环与写回处用编译期 if 选择无掩码路径（整除时）或原有掩码路径（尾块时）；tile 128x128x64、num_stages=3、grid 与 wrapper 接口不变。若不奏效，备选方向：128x256x64 + num_warps=8 的 tile 形状调整，或提高 num_stages。"
+          },
+          {
+            "step": 5,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "c91af282cf8d459fbf580304d4aaa02b"
+          },
+          {
+            "step": 6,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单一改动：在保留第 2 轮 EVEN_* 编译期分支的基础上，把 tile 配置从 BLOCK_M=128, BLOCK_N=128, BLOCK_K=64, num_warps 默认 4 改为 BLOCK_M=128, BLOCK_N=256, BLOCK_K=64, num_warps=8，num_stages 保持 3；wrapper 接口、dtype、累加精度、掩码尾块语义与 stride 处理不变。"
+          },
+          {
+            "step": 7,
+            "tool": "profile",
+            "status": "completed",
+            "verification_round": 1
+          },
+          {
+            "step": 8,
+            "tool": "profile",
+            "status": "completed",
+            "verification_round": 2
+          },
+          {
+            "step": 9,
+            "tool": "context",
+            "status": "completed",
+            "phase": "profile_compare",
+            "verification_round": 2,
+            "experiment_id": "c91af282cf8d459fbf580304d4aaa02b"
+          },
+          {
+            "step": 10,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单一改动（相对最佳第 1 轮源码）：保持原掩码 K 循环、EVEN 分支去掉（不再引入第 2 轮改动），仅把 tile/launch 配置从 BLOCK_M=128, BLOCK_N=128, BLOCK_K=64, num_warps=4（默认）改为 BLOCK_M=128, BLOCK_N=256, BLOCK_K=64, num_warps=8，num_stages 仍为 3；接口、精度、stride 与尾块语义不变。"
+          },
+          {
+            "step": 11,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "d433230c59914e46a1f824066728cd4a"
+          },
+          {
+            "step": 12,
+            "tool": "context",
+            "status": "completed",
+            "phase": "optimize",
+            "verification_round": 1,
+            "proposal": "单一改动（相对最佳第 1 轮源码）：仅把 tile 配置从 BLOCK_M=128, BLOCK_N=128, BLOCK_K=64（num_warps 默认 4, num_stages=3）改为 BLOCK_M=64, BLOCK_N=128, BLOCK_K=64（num_warps 仍 4, num_stages 仍 3），grid 相应使用 cdiv(M,64) x cdiv(N,128)；kernel 结构、掩码语义、接口、精度与 stride 处理不变。"
+          },
+          {
+            "step": 13,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "explore",
+            "experiment_id": "73445efb111e4698b681fa647726bd0c"
+          },
+          {
+            "step": 14,
+            "tool": "verify",
+            "status": "completed",
+            "verification_purpose": "final"
+          }
+        ],
+        "bound": 14,
+        "unbound": 1,
+        "retries": 0,
+        "final_attempts": 1,
+        "truncated": 0,
+        "wall_s": 360.976,
+        "preflight_s": 26.184,
+        "verify_s": 92.608,
+        "profile_s": 67.4,
+        "candidate_samples_ms": 242.849517
+      },
+      "profiles": [
+        {
+          "id": 1,
+          "kind": "ncu",
+          "status": "completed",
+          "wall_s": 31.24,
+          "verification_round": 1,
+          "totals": {
+            "dram_read_bytes": 291756544.0,
+            "dram_read_x_logical": 4.347511291503906,
+            "dram_write_bytes": 30907392.0,
+            "dram_write_x_logical": 0.4605560302734375,
+            "duration_ms": 1.048352,
+            "duration_ns": 1048352.0,
+            "launches": 1,
+            "logical_bytes": 67108864
+          },
+          "receipt": "392587cb59582baec318e05597c5675482cd78859575e795f9be0b637bef7165"
+        },
+        {
+          "id": 2,
+          "kind": "ncu",
+          "status": "completed",
+          "wall_s": 36.16,
+          "verification_round": 2,
+          "totals": {
+            "dram_read_bytes": 346407424.0,
+            "dram_read_x_logical": 5.161872863769531,
+            "dram_write_bytes": 31761408.0,
+            "dram_write_x_logical": 0.4732818603515625,
+            "duration_ms": 1.043232,
+            "duration_ns": 1043232.0,
+            "launches": 1,
+            "logical_bytes": 67108864
+          },
+          "receipt": "4e14b8e5d5f8a493ee68545da48a5447fe446f072481e621552237c20869dcb3"
+        }
+      ],
+      "stack": {
+        "driver_version": "580.105.08",
+        "torch_version": "2.14.0+cu130",
+        "cuda_version": "13.0",
+        "triton_version": "3.8.0",
+        "timing_channel": "production-cuda-events-interleaved-l2-flush",
+        "timing_protocol": "native-cuda-ruler-v1",
+        "l2_flush_bytes": 268435456,
+        "pair_repeat": 30
+      },
+      "D": true,
+      "V": true,
+      "E": false,
+      "G": false,
+      "best_round": 4,
+      "final_reasons": [
+        "below_min_speedup"
+      ],
+      "threshold_pct": 2.5,
+      "delta_pct": 2.381247
+    }
+  }
+}

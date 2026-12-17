@@ -1,0 +1,124 @@
+{
+  "schema": "operator-search-p6-v1",
+  "reports": {
+    "p0": "4eac32ad4c6aad1e94b8f3a8b8f1bdf725ee2765018804820ad65ad422061bf6",
+    "p1": "69bb55fdc265b85ed2f92fd170efe2ecb721b29dea8324b2b392956214a5e39d",
+    "p3": "ac18e0a4cfa29328c92fb1094f6ec9def4f259d7188f80dc3d037fc4e775d368",
+    "p4": "93922c2e5e9f34c7cde333abaf255090fffb49ab1ffbd7c15d8bb04c9eb0ffe3",
+    "p41": "a792bc7363942fe1f24683e11ff6f165e0c36e42c5f42d1e7537e80b4d71fcc8",
+    "p42": "096826bc3ada59646cfd518eb1e784d00ca6ffbd16eb9fc126971aa174e4aecf",
+    "p43": "02a95c759cdea5cfc62fecf872092f593931b5e79c437deda589765b1bbcadb4",
+    "p44": "39b9ea15b76101884c53d0906694c0572ce9e2ac1408306aa65920b928568f84",
+    "p45": "c461434629052773e1c9f86732d9cff7a7e0770b2b4e84b90390d2706a91ac24",
+    "p46": "47b53e11131555b4f05ad9ddd20903bbaf818a06ae5e02f97bffb3cb5c6546ae",
+    "p47": "bf6d2c45aef18830325118abc4c1501031599e9e842e818f1dbc6ff943e8223f",
+    "p48": "e6fd067cd8210ca56ad64342275482d6c4ca0878ea010e32b674be7367d4521d",
+    "p49": "565758de141cd04d342a638d99cacd796e955435671863eb04a65f7ec4ec5b1c",
+    "p410": "d329009b4014aed65fbbf566b6f901cd2c62762dc2ac15c2f2552d126fe644e6",
+    "p5": "fc4abf77ba6c745c581d07871cf8ca28ddfdf4cf24347413735ad8c5a3092c50"
+  },
+  "comparisons": {
+    "p3": {
+      "A": {
+        "D": 2,
+        "V": 2,
+        "E": 1,
+        "G": 0
+      },
+      "B": {
+        "D": 2,
+        "V": 2,
+        "E": 1,
+        "G": 0
+      }
+    },
+    "p4": {
+      "A": {
+        "D": 8,
+        "V": 8,
+        "E": 4,
+        "G": 1
+      },
+      "B": {
+        "D": 6,
+        "V": 6,
+        "E": 3,
+        "G": 0
+      }
+    },
+    "p42": {
+      "A": {
+        "D": 2,
+        "V": 2,
+        "E": 2,
+        "G": 2
+      },
+      "B": {
+        "D": 3,
+        "V": 3,
+        "E": 2,
+        "G": 1
+      }
+    },
+    "p44": {
+      "A": {
+        "D": 1,
+        "V": 1,
+        "E": 1,
+        "G": 1
+      },
+      "B": {
+        "D": 4,
+        "V": 4,
+        "E": 4,
+        "G": 2
+      }
+    },
+    "p48": {
+      "A": {
+        "D": 4,
+        "V": 4,
+        "E": 4,
+        "G": 1
+      },
+      "B": {
+        "D": 6,
+        "V": 6,
+        "E": 5,
+        "G": 2
+      }
+    }
+  },
+  "p4": {
+    "hard_checks": false,
+    "delivery": false,
+    "search": false,
+    "cost": false,
+    "passed": false
+  },
+  "coverage": {
+    "continuous": {
+      "passed": true,
+      "distinct": 10,
+      "restart_verified": false,
+      "D": true,
+      "V": true,
+      "E": false,
+      "G": false,
+      "delta_pct": 1.992988
+    },
+    "interrupt": {
+      "passed": true,
+      "distinct": 10,
+      "restart_verified": true,
+      "D": true,
+      "V": true,
+      "E": true,
+      "G": false,
+      "delta_pct": 2.64655
+    }
+  },
+  "p5_passed": true,
+  "default_search": false,
+  "expand": false
+}

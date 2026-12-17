@@ -1,0 +1,10 @@
+{
+  "parent": "55842794f42956063114c3e5fa11644fd161c0d11b26c63e18354143a31bd38c",
+  "launcher": "ddb66c966bf13f69b429b2ccb852020ff49e81d1dcd95c53d9c24db44cc3e170",
+  "reason": "Device-only delays before model dispatch; retain every loss, including spent reservations.",
+  "checks": "same pin, same registered runtime and budget, six new samples before redeploy, never rerun a model",
+  "order": [
+    "attention-4",
+    "rmsnorm-4"
+  ]
+}

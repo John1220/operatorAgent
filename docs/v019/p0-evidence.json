@@ -1,0 +1,1092 @@
+{
+  "contract_version": 37,
+  "sources": {
+    "p4": "d311ff2fdc87bafc1af0990e1116754fda595d7af312a822b09107b15f384996",
+    "p4-large": "0f130b18e304e98d9b6673a818254bf14ed222612964fbba6c219c0b260ebcbb",
+    "p5": "b5a11e3cc85f3649382c01d06237f4b79208471ae4bd2cbbfb021adae8451914",
+    "p5-sweep": "97710ded388a050624ee436ddc910a8495a63f3f4cce4c4dfa9ff64390afee81",
+    "p5-continuous": "3bafc892d9d7b926db3561eb98d54c6fd2f1e2804c84be0f379a1040dcabdd6b",
+    "p5-guarded": "8cdae1b93fa596733dc1c17efa2499a4c144fd0677c7e2544d8cebd205d7d70e",
+    "incremental": "d1da8767c9fc3eace19f8933803cc156f7a3a662a47ba8d39fdbee7e266880f9"
+  },
+  "fixtures": {
+    "matmul": {
+      "contract": "60a7fb79e1a4f85078dcee5d2a75d5a8e643ea366eb0e444aee5df206d772433",
+      "seed": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+      "min_speedup": 1.2,
+      "shape": [
+        4096,
+        4096,
+        4096
+      ],
+      "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+      "cases": [
+        "auto-k1-m32-n32-fp16-random-contiguous",
+        "auto-k3-m32-n32-fp16-random-contiguous",
+        "auto-k4-m1-n32-fp16-random-contiguous",
+        "auto-k4-m31-n32-fp16-random-contiguous",
+        "auto-k4-m32-n1-fp16-random-contiguous",
+        "auto-k4-m32-n31-fp16-random-contiguous",
+        "auto-k4-m32-n32-fp16-constant-contiguous",
+        "auto-k4-m32-n32-fp16-large-contiguous",
+        "auto-k4-m32-n32-fp16-random-contiguous",
+        "auto-k4-m32-n32-fp16-random-strided",
+        "auto-k4-m32-n32-fp16-small-contiguous",
+        "auto-k4-m32-n32-fp16-zeros-contiguous",
+        "auto-k4-m32-n33-fp16-random-contiguous",
+        "auto-k4-m33-n32-fp16-random-contiguous",
+        "auto-k5-m32-n32-fp16-random-contiguous"
+      ]
+    },
+    "rmsnorm": {
+      "contract": "58b91b7bdc110d04aed808fa906cb2b37fbdf92620c477fbd0bc06b1c5ed2866",
+      "seed": "f153fe595ec90d05c29e0be2eddbb0b694d1dee0ae3614080767f58c088d6e3a",
+      "min_speedup": 1.0,
+      "shape": [
+        32768,
+        2048
+      ],
+      "suite": "da3db7a88530571ad763fb74890c8dfed8ccbe5172222fe2712079dc9319aecb",
+      "cases": [
+        "qwen-1x2048",
+        "qwen-16x128",
+        "qwen-8x128",
+        "qwen-1024x2048",
+        "qwen-16384x128",
+        "qwen-8192x128",
+        "qwen-32768x2048",
+        "model.layers.25.input_layernorm",
+        "model.layers.6.self_attn.k_norm",
+        "model.layers.7.self_attn.q_norm",
+        "model.layers.3.input_layernorm",
+        "model.layers.11.input_layernorm",
+        "model.layers.12.input_layernorm",
+        "model.layers.5.post_attention_layernorm",
+        "model.layers.15.post_attention_layernorm",
+        "model.layers.18.post_attention_layernorm"
+      ]
+    },
+    "attention": {
+      "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda",
+      "seed": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+      "min_speedup": 1.0,
+      "shape": [
+        1,
+        16,
+        4096,
+        128
+      ],
+      "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+      "cases": [
+        "s1000-causal",
+        "s1024-causal",
+        "s1024-causal-large",
+        "s1024-causal-zeros",
+        "s1024-nocausal",
+        "s1537-nocausal",
+        "s2048-causal",
+        "s4096-causal",
+        "s4096-causal-strided"
+      ]
+    },
+    "rmsnorm-large": {
+      "contract": "32a4f84d5f042dfb51b929bcf50d899ecc03ee8e66090864445b6b7dacefc3f4",
+      "seed": "f153fe595ec90d05c29e0be2eddbb0b694d1dee0ae3614080767f58c088d6e3a",
+      "min_speedup": 1.0,
+      "shape": [
+        81920,
+        2048
+      ],
+      "suite": "451cfdab967454aec0ade3c1b57fb1ad8f9810a4b53062eb6d0bba3dec0448d8",
+      "cases": [
+        "qwen-1x2048",
+        "qwen-16x128",
+        "qwen-8x128",
+        "qwen-1024x2048",
+        "qwen-16384x128",
+        "qwen-8192x128",
+        "qwen-32768x2048",
+        "model.layers.25.input_layernorm",
+        "model.layers.6.self_attn.k_norm",
+        "model.layers.7.self_attn.q_norm",
+        "model.layers.3.input_layernorm",
+        "model.layers.11.input_layernorm",
+        "model.layers.12.input_layernorm",
+        "model.layers.5.post_attention_layernorm",
+        "model.layers.15.post_attention_layernorm",
+        "model.layers.18.post_attention_layernorm",
+        "qwen-81920x2048"
+      ]
+    }
+  },
+  "fixed_sources": [
+    "8b80de9630a0fe4d566897416129e6ea54f779ad8048dd3ef0a8857598cbe1ff",
+    "cefddd3694c8a71bbf271fcfe29d165d13a4ff2545459b8331562d375680bada",
+    "0a01d10c4bf4198ec1e2267cd7cf8dfe5672a6f9289a13430165fa3ae0302522",
+    "572095eb461869729e0c813dd13c0d78ff0154e97b53a1341981ef2d525437d5",
+    "3c5ecfa32848d1ec0433865359f4dd30021e137bcb4391c5492f9341a4d9fc1a",
+    "af5f6c066bc354601beec43a343330b805757d8ff259012910a2478b1c4bc22c",
+    "f806775fed55c75d9bd19ee79adcc9b6b601c80c7e3d45702f669fadfcab9a05",
+    "743843f5a19e304354a240f4e2defb059aaa960814953232f2d722032e2f463f",
+    "687e9ecc4fb589e7148d6f0768d7b358a25821e3136f5b68d866affdd33d9609",
+    "00d43309261ee737b481817005c6f45b63928095dc6591a8d9c2d2d54d3399df"
+  ],
+  "traces": {
+    "p4/matmul/standard": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 25,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 7,
+          "elapsed_s": 212
+        },
+        {
+          "n": 3,
+          "bound_used": 8,
+          "elapsed_s": 243,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 13,
+          "elapsed_s": 401,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 14,
+          "elapsed_s": 428,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "4": "noise_band_converged"
+      }
+    },
+    "p4/matmul/operator": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 19,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 10,
+          "elapsed_s": 135,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 20,
+          "elapsed_s": 294,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 21,
+          "elapsed_s": 334,
+          "clean": true
+        }
+      ],
+      "contract37_final": {}
+    },
+    "p4/rmsnorm/standard": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 29,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 6,
+          "elapsed_s": 373,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 11,
+          "elapsed_s": 484,
+          "clean": true
+        }
+      ],
+      "contract37_final": {}
+    },
+    "p4/rmsnorm/operator": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 28,
+          "clean": true
+        }
+      ],
+      "contract37_final": {}
+    },
+    "p4/attention/standard": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 38,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 11,
+          "elapsed_s": 267
+        },
+        {
+          "n": 3,
+          "bound_used": 12,
+          "elapsed_s": 322,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 16,
+          "elapsed_s": 532,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 18,
+          "elapsed_s": 595,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "4": "exploration_exhausted_confirm_best"
+      }
+    },
+    "p4/attention/operator": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 45,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 19,
+          "elapsed_s": 463,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 20,
+          "elapsed_s": 555,
+          "compile_failure": false
+        }
+      ],
+      "contract37_final": {}
+    },
+    "p4-large/rmsnorm/standard": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 47,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 4,
+          "elapsed_s": 260
+        },
+        {
+          "n": 3,
+          "bound_used": 5,
+          "elapsed_s": 314,
+          "compile_failure": false
+        }
+      ],
+      "contract37_final": {
+        "1": "correctness_only",
+        "2": "correctness_only",
+        "3": "correctness_only"
+      }
+    },
+    "p4-large/rmsnorm/operator": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 51,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 5,
+          "elapsed_s": 381
+        },
+        {
+          "n": 3,
+          "bound_used": 6,
+          "elapsed_s": 405,
+          "compile_failure": true
+        },
+        {
+          "n": 4,
+          "bound_used": 8,
+          "elapsed_s": 474,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "1": "correctness_only",
+        "2": "correctness_only",
+        "3": "correctness_only"
+      }
+    },
+    "p5/matmul/standard": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 16,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 5,
+          "elapsed_s": 99
+        },
+        {
+          "n": 3,
+          "bound_used": 8,
+          "elapsed_s": 153,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 9,
+          "elapsed_s": 201,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 10,
+          "elapsed_s": 234,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 11,
+          "elapsed_s": 265,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 12,
+          "elapsed_s": 312,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 18,
+          "elapsed_s": 503
+        },
+        {
+          "n": 9,
+          "bound_used": 19,
+          "elapsed_s": 536,
+          "clean": true
+        },
+        {
+          "n": 10,
+          "bound_used": 20,
+          "elapsed_s": 577,
+          "clean": true
+        },
+        {
+          "n": 11,
+          "bound_used": 21,
+          "elapsed_s": 616,
+          "clean": true
+        },
+        {
+          "n": 12,
+          "bound_used": 22,
+          "elapsed_s": 655,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "6": "noise_band_converged",
+        "7": "noise_band_converged",
+        "10": "noise_band_converged",
+        "11": "noise_band_converged"
+      }
+    },
+    "p5/matmul/operator": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 17,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 4,
+          "elapsed_s": 79,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 10,
+          "elapsed_s": 226,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 12,
+          "elapsed_s": 271,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 14,
+          "elapsed_s": 314,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 16,
+          "elapsed_s": 346,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "5": "noise_band_converged"
+      }
+    },
+    "p5-sweep/matmul/standard": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 20,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 1,
+          "elapsed_s": 55,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 2,
+          "elapsed_s": 83,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 3,
+          "elapsed_s": 111,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 4,
+          "elapsed_s": 133,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 5,
+          "elapsed_s": 160,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 8,
+          "elapsed_s": 213,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 9,
+          "elapsed_s": 237,
+          "clean": true
+        },
+        {
+          "n": 9,
+          "bound_used": 10,
+          "elapsed_s": 266,
+          "clean": true
+        },
+        {
+          "n": 10,
+          "bound_used": 11,
+          "elapsed_s": 293,
+          "clean": true
+        },
+        {
+          "n": 11,
+          "bound_used": 12,
+          "elapsed_s": 319,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "7": "noise_band_converged",
+        "8": "noise_band_converged",
+        "9": "noise_band_converged"
+      }
+    },
+    "p5-sweep/matmul/operator": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 16,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 1,
+          "elapsed_s": 46,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 3,
+          "elapsed_s": 81,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 5,
+          "elapsed_s": 111,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 7,
+          "elapsed_s": 138,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 9,
+          "elapsed_s": 170,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 12,
+          "elapsed_s": 232,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 13,
+          "elapsed_s": 259,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "7": "noise_band_converged"
+      }
+    },
+    "p5-continuous/matmul/standard": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 19,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 2,
+          "elapsed_s": 64,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 3,
+          "elapsed_s": 93,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 4,
+          "elapsed_s": 120,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 5,
+          "elapsed_s": 149,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 6,
+          "elapsed_s": 177,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 7,
+          "elapsed_s": 203,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 8,
+          "elapsed_s": 226,
+          "clean": true
+        },
+        {
+          "n": 9,
+          "bound_used": 9,
+          "elapsed_s": 255,
+          "clean": true
+        },
+        {
+          "n": 10,
+          "bound_used": 10,
+          "elapsed_s": 278,
+          "clean": true
+        },
+        {
+          "n": 11,
+          "bound_used": 11,
+          "elapsed_s": 303,
+          "clean": true
+        },
+        {
+          "n": 12,
+          "bound_used": 13,
+          "elapsed_s": 340,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "7": "noise_band_converged",
+        "8": "noise_band_converged",
+        "9": "noise_band_converged",
+        "10": "noise_band_converged",
+        "11": "noise_band_converged"
+      }
+    },
+    "p5-continuous/matmul/operator": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 16,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 1,
+          "elapsed_s": 40,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 5,
+          "elapsed_s": 84,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 7,
+          "elapsed_s": 116,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 9,
+          "elapsed_s": 156,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 11,
+          "elapsed_s": 189,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 13,
+          "elapsed_s": 218,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 15,
+          "elapsed_s": 652,
+          "clean": true
+        },
+        {
+          "n": 9,
+          "bound_used": 16,
+          "elapsed_s": 671,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "7": "noise_band_converged",
+        "8": "noise_band_converged"
+      }
+    },
+    "p5-guarded/matmul/standard": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 34,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 1,
+          "elapsed_s": 93,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 2,
+          "elapsed_s": 125,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 3,
+          "elapsed_s": 155,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 4,
+          "elapsed_s": 182,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 5,
+          "elapsed_s": 211,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 6,
+          "elapsed_s": 234,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 7,
+          "elapsed_s": 259,
+          "clean": true
+        },
+        {
+          "n": 9,
+          "bound_used": 8,
+          "elapsed_s": 307,
+          "clean": true
+        },
+        {
+          "n": 10,
+          "bound_used": 9,
+          "elapsed_s": 345,
+          "clean": true
+        },
+        {
+          "n": 11,
+          "bound_used": 10,
+          "elapsed_s": 377,
+          "clean": true
+        },
+        {
+          "n": 12,
+          "bound_used": 11,
+          "elapsed_s": 410,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "7": "noise_band_converged",
+        "8": "noise_band_converged",
+        "9": "noise_band_converged",
+        "10": "noise_band_converged",
+        "11": "exploration_exhausted_confirm_best"
+      }
+    },
+    "p5-guarded/matmul/operator": {
+      "version": 33,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 19,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 1,
+          "elapsed_s": 48,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 5,
+          "elapsed_s": 93,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 7,
+          "elapsed_s": 125,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 9,
+          "elapsed_s": 173,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 11,
+          "elapsed_s": 206,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 13,
+          "elapsed_s": 237,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 15,
+          "elapsed_s": 272,
+          "clean": true
+        },
+        {
+          "n": 9,
+          "bound_used": 17,
+          "elapsed_s": 297,
+          "clean": true
+        },
+        {
+          "n": 10,
+          "bound_used": 19,
+          "elapsed_s": 327,
+          "clean": true
+        },
+        {
+          "n": 11,
+          "bound_used": 21,
+          "elapsed_s": 359,
+          "clean": true
+        },
+        {
+          "n": 12,
+          "bound_used": 23,
+          "elapsed_s": 394,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "7": "noise_band_converged",
+        "8": "noise_band_converged",
+        "9": "noise_band_converged",
+        "10": "noise_band_converged",
+        "11": "noise_band_converged"
+      }
+    },
+    "incremental/matmul/compact": {
+      "version": 34,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 19,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 2,
+          "elapsed_s": 63,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 3,
+          "elapsed_s": 83,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 4,
+          "elapsed_s": 109,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 5,
+          "elapsed_s": 137,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 6,
+          "elapsed_s": 178,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 7,
+          "elapsed_s": 210,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 8,
+          "elapsed_s": 236,
+          "clean": true
+        },
+        {
+          "n": 9,
+          "bound_used": 9,
+          "elapsed_s": 263,
+          "clean": true
+        },
+        {
+          "n": 10,
+          "bound_used": 10,
+          "elapsed_s": 287,
+          "clean": true
+        },
+        {
+          "n": 11,
+          "bound_used": 11,
+          "elapsed_s": 323,
+          "clean": true
+        },
+        {
+          "n": 12,
+          "bound_used": 12,
+          "elapsed_s": 347,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "11": "exploration_exhausted_confirm_best"
+      }
+    },
+    "incremental/matmul/operator": {
+      "version": 34,
+      "observations": [
+        {
+          "n": 1,
+          "bound_used": 0,
+          "elapsed_s": 16,
+          "clean": true
+        },
+        {
+          "n": 2,
+          "bound_used": 2,
+          "elapsed_s": 64,
+          "clean": true
+        },
+        {
+          "n": 3,
+          "bound_used": 3,
+          "elapsed_s": 93,
+          "clean": true
+        },
+        {
+          "n": 4,
+          "bound_used": 4,
+          "elapsed_s": 142,
+          "clean": true
+        },
+        {
+          "n": 5,
+          "bound_used": 5,
+          "elapsed_s": 163,
+          "clean": true
+        },
+        {
+          "n": 6,
+          "bound_used": 6,
+          "elapsed_s": 191,
+          "clean": true
+        },
+        {
+          "n": 7,
+          "bound_used": 7,
+          "elapsed_s": 211,
+          "clean": true
+        },
+        {
+          "n": 8,
+          "bound_used": 8,
+          "elapsed_s": 235,
+          "clean": true
+        },
+        {
+          "n": 9,
+          "bound_used": 9,
+          "elapsed_s": 258,
+          "clean": true
+        },
+        {
+          "n": 10,
+          "bound_used": 10,
+          "elapsed_s": 284,
+          "clean": true
+        },
+        {
+          "n": 11,
+          "bound_used": 11,
+          "elapsed_s": 304,
+          "clean": true
+        },
+        {
+          "n": 12,
+          "bound_used": 12,
+          "elapsed_s": 330,
+          "clean": true
+        }
+      ],
+      "contract37_final": {
+        "11": "exploration_exhausted_confirm_best"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "schema": "operator-search-p44-capacity-v1",
+  "plan": "81dffa59e32860ff32305b6de3b784f8be33542e8e88d0545e66a1e1e5270615",
+  "devices": "d45be28adc679077d2a1856de8c691d0cc836cdaccd09337ed2950e25db35ea8",
+  "launcher": "4dfb330646fc7a3a0ecc91238884ed4d04aaba881419448cca564554d8b6cfe8",
+  "loss": {
+    "task": "rmsnorm",
+    "name": "2-1",
+    "arm": "B",
+    "gpu_index": 0,
+    "reason": "seed_suite_out_of_memory",
+    "source_receipt": "0c65bf7a1ca24c3809c841d5b1b050e98453b320aafb4ee3c70bce97ba90b68a",
+    "model_calls": 0,
+    "verification_reserved": 1,
+    "preflight_s": 46.966,
+    "verification_s": 31.441
+  },
+  "task": "rmsnorm",
+  "pairs": [
+    2,
+    3,
+    4
+  ],
+  "samples": 6,
+  "minimum_free_mib": 12288,
+  "maximum_utilization": 5,
+  "exclude": [
+    4
+  ],
+  "rule": "Highest minimum available memory over the idle observation window. Pin both arms before the first seed. Keep the failed allocation in the original denominator."
+}

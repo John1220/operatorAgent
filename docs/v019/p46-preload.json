@@ -1,0 +1,12 @@
+{
+  "original": "fda8734acbfd2a026de52da2dad89b1c9f4f152aca1ac9a4edb4bfcc462c0374",
+  "updated": "9bedd6f20d7d0cd30d19b31fddbdaf1a4df25f4bee911eb1d4758827398e35eb",
+  "launcher": "95a630386239d742fff4ca1d4adb0a9551255b64d6f3469b56821d5d2f63bc06",
+  "waves": [
+    2,
+    3,
+    4
+  ],
+  "preload": "LAB_LARGE_RMS=1",
+  "replace_failures": false
+}

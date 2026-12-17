@@ -1,0 +1,852 @@
+{
+  "schema": "operator-search-p46-results-v1",
+  "plan": "fda8734acbfd2a026de52da2dad89b1c9f4f152aca1ac9a4edb4bfcc462c0374",
+  "model_calls": 0,
+  "tokens": 0,
+  "amendment": "8fead5cdc7383b460713a354accde43733cdfe20cb312345fca907ca0c1116b9",
+  "summary": {
+    "rmsnorm": {
+      "selection": {
+        "n": 1,
+        "total": 4,
+        "pct": 25.0
+      },
+      "selection_s": {
+        "n": 4,
+        "minimum": 31.776,
+        "median": 117.579,
+        "maximum": 120.006
+      },
+      "successful_selection_s": {
+        "n": 1,
+        "minimum": 31.776,
+        "median": 31.776,
+        "maximum": 31.776
+      },
+      "selection_failures": {
+        "gpu_probe_timeout": 1,
+        "gpu_no_window": 2
+      },
+      "preflight": {
+        "n": 1,
+        "total": 1,
+        "pct": 100.0
+      },
+      "admission_s": {
+        "n": 2,
+        "minimum": 7.753,
+        "median": 7.905,
+        "maximum": 8.057
+      },
+      "attempts": 2,
+      "reserved": 2,
+      "started": {
+        "n": 2,
+        "total": 2,
+        "pct": 100.0
+      },
+      "end_to_end_start": {
+        "n": 2,
+        "total": 2,
+        "pct": 100.0
+      },
+      "contaminated": {
+        "n": 0,
+        "total": 2,
+        "pct": 0.0
+      },
+      "usable": {
+        "n": 2,
+        "total": 2,
+        "pct": 100.0
+      },
+      "shared": 2,
+      "median_ms": {
+        "n": 2,
+        "minimum": 0.26864,
+        "median": 0.268704,
+        "maximum": 0.268768
+      },
+      "comparable": {
+        "n": 1,
+        "total": 4,
+        "pct": 25.0
+      },
+      "abs_delta_pct": {
+        "n": 1,
+        "minimum": 0.04762472,
+        "median": 0.04762472,
+        "maximum": 0.04762472
+      },
+      "within_band": 1,
+      "false_gains": 0,
+      "events": {},
+      "checks": {
+        "selection": false,
+        "admission": true,
+        "startup": true,
+        "contamination": true,
+        "stability": false,
+        "no_false_gain": true
+      },
+      "passed": false
+    },
+    "attention": {
+      "selection": {
+        "n": 4,
+        "total": 4,
+        "pct": 100.0
+      },
+      "selection_s": {
+        "n": 4,
+        "minimum": 29.803,
+        "median": 31.3185,
+        "maximum": 31.645
+      },
+      "successful_selection_s": {
+        "n": 4,
+        "minimum": 29.803,
+        "median": 31.3185,
+        "maximum": 31.645
+      },
+      "selection_failures": {},
+      "preflight": {
+        "n": 4,
+        "total": 4,
+        "pct": 100.0
+      },
+      "admission_s": {
+        "n": 8,
+        "minimum": 6.362,
+        "median": 7.3575,
+        "maximum": 11.69
+      },
+      "attempts": 8,
+      "reserved": 8,
+      "started": {
+        "n": 8,
+        "total": 8,
+        "pct": 100.0
+      },
+      "end_to_end_start": {
+        "n": 8,
+        "total": 8,
+        "pct": 100.0
+      },
+      "contaminated": {
+        "n": 0,
+        "total": 8,
+        "pct": 0.0
+      },
+      "usable": {
+        "n": 8,
+        "total": 8,
+        "pct": 100.0
+      },
+      "shared": 8,
+      "median_ms": {
+        "n": 8,
+        "minimum": 1.137088,
+        "median": 1.147776,
+        "maximum": 1.151328
+      },
+      "comparable": {
+        "n": 4,
+        "total": 4,
+        "pct": 100.0
+      },
+      "abs_delta_pct": {
+        "n": 4,
+        "minimum": 0.00694898,
+        "median": 0.015436115,
+        "maximum": 0.0501959
+      },
+      "within_band": 4,
+      "false_gains": 0,
+      "events": {},
+      "checks": {
+        "selection": true,
+        "admission": true,
+        "startup": true,
+        "contamination": true,
+        "stability": true,
+        "no_false_gain": true
+      },
+      "passed": true
+    }
+  },
+  "windows": {
+    "rmsnorm": [
+      {
+        "index": 3,
+        "error": null,
+        "exclude": [],
+        "seconds": 31.776,
+        "wave": 1,
+        "calls": [
+          {
+            "purpose": "explore",
+            "seconds": 262.774,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 7.753,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 87794,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 17
+            },
+            "evidence": "707322f8816922d3b8796312002fdf300a253d666039279472b94e95d4d0e121",
+            "ms": 0.268768,
+            "reference_ms": 3.073776,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": true,
+            "validity": "valid"
+          },
+          {
+            "purpose": "final",
+            "seconds": 59.519,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 8.057,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 87794,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 17
+            },
+            "evidence": "bcada73665432e2cbefcd58e872f480953ae2537e96aa8cd49dbd39b29ce34d2",
+            "ms": 0.26864,
+            "reference_ms": 3.073712,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": true,
+            "validity": "valid"
+          }
+        ],
+        "selection_samples": [
+          [
+            87794,
+            0
+          ],
+          [
+            87794,
+            0
+          ],
+          [
+            87794,
+            0
+          ],
+          [
+            87794,
+            0
+          ],
+          [
+            87794,
+            0
+          ],
+          [
+            87794,
+            0
+          ]
+        ],
+        "selection_free_min": 87794,
+        "selection_util_max": 0,
+        "supplement_s": 67.777,
+        "supplement_bytes": 335544320,
+        "preflight": "start",
+        "preflight_execution": "quiescent",
+        "preflight_ms": [
+          0.26864,
+          0.26864,
+          0.2688,
+          0.268576,
+          0.268736
+        ],
+        "preflight_s": 253.653,
+        "band_pct": 0.107208,
+        "formal_gain": false,
+        "comparable": true,
+        "pair": {
+          "comparable": true,
+          "reasons": [],
+          "formal_clean": true,
+          "formal_reasons": [],
+          "intruder_suspected": false,
+          "benchmark_contaminated": false
+        },
+        "delta_pct": -0.04762472,
+        "within_band": true,
+        "within_cutoff": true
+      },
+      {
+        "index": null,
+        "error": "gpu_probe_timeout",
+        "exclude": [
+          6
+        ],
+        "seconds": 120.006,
+        "wave": 2,
+        "calls": []
+      },
+      {
+        "index": null,
+        "error": "gpu_no_window",
+        "exclude": [
+          6
+        ],
+        "seconds": 118.589,
+        "wave": 3,
+        "calls": []
+      },
+      {
+        "index": null,
+        "error": "gpu_no_window",
+        "exclude": [],
+        "seconds": 116.569,
+        "wave": 4,
+        "calls": []
+      }
+    ],
+    "attention": [
+      {
+        "index": 5,
+        "error": null,
+        "exclude": [
+          3
+        ],
+        "seconds": 31.363,
+        "wave": 1,
+        "calls": [
+          {
+            "purpose": "explore",
+            "seconds": 62.012,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 11.69,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 46578,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 9
+            },
+            "evidence": "b7748f2311046eb0e6d70d2b6a498cf838f346e98eae4f7900fea45f4d0f508f",
+            "ms": 1.137344,
+            "reference_ms": 1.042976,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": false,
+            "validity": "valid"
+          },
+          {
+            "purpose": "final",
+            "seconds": 54.755,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 10.924,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 46578,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 9
+            },
+            "evidence": "80c46c13c2aed1e622fb8ec63137a23f76860ce5177871f618f07705ebb64dbd",
+            "ms": 1.137088,
+            "reference_ms": 1.040288,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": false,
+            "validity": "valid"
+          }
+        ],
+        "selection_samples": [
+          [
+            46578,
+            0
+          ],
+          [
+            46578,
+            0
+          ],
+          [
+            46578,
+            0
+          ],
+          [
+            46578,
+            0
+          ],
+          [
+            46578,
+            0
+          ],
+          [
+            46578,
+            0
+          ]
+        ],
+        "selection_free_min": 46578,
+        "selection_util_max": 0,
+        "preflight": "start",
+        "preflight_execution": "quiescent",
+        "preflight_ms": [
+          1.137984,
+          1.137952,
+          1.137792,
+          1.137824,
+          1.13856
+        ],
+        "preflight_s": 33.456,
+        "band_pct": 0.1,
+        "formal_gain": false,
+        "comparable": true,
+        "pair": {
+          "comparable": true,
+          "reasons": [],
+          "formal_clean": true,
+          "formal_reasons": [],
+          "intruder_suspected": false,
+          "benchmark_contaminated": false
+        },
+        "delta_pct": -0.02250858,
+        "within_band": true,
+        "within_cutoff": true
+      },
+      {
+        "index": 6,
+        "error": null,
+        "exclude": [],
+        "seconds": 29.803,
+        "wave": 2,
+        "calls": [
+          {
+            "purpose": "explore",
+            "seconds": 49.471,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 6.808,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 11828,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 9
+            },
+            "evidence": "5dac2082dd72262793f7a35e4b928ab2fb15eac5a0ae5fd68a379a685fef00bf",
+            "ms": 1.151248,
+            "reference_ms": 1.055072,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": false,
+            "validity": "valid"
+          },
+          {
+            "purpose": "final",
+            "seconds": 43.337,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 7.04,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 11828,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 9
+            },
+            "evidence": "e393b16424d27e826a0c41df4ee87ae0862e32236cfcc0c8b6619d32c113c15d",
+            "ms": 1.151328,
+            "reference_ms": 1.054864,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": false,
+            "validity": "valid"
+          }
+        ],
+        "selection_samples": [
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ]
+        ],
+        "selection_free_min": 11828,
+        "selection_util_max": 0,
+        "preflight": "start",
+        "preflight_execution": "quiescent",
+        "preflight_ms": [
+          1.1476,
+          1.14752,
+          1.147536,
+          1.146752,
+          1.15064
+        ],
+        "preflight_s": 35.702,
+        "band_pct": 0.1,
+        "formal_gain": false,
+        "comparable": true,
+        "pair": {
+          "comparable": true,
+          "reasons": [],
+          "formal_clean": true,
+          "formal_reasons": [],
+          "intruder_suspected": false,
+          "benchmark_contaminated": false
+        },
+        "delta_pct": 0.00694898,
+        "within_band": true,
+        "within_cutoff": true
+      },
+      {
+        "index": 6,
+        "error": null,
+        "exclude": [],
+        "seconds": 31.274,
+        "wave": 3,
+        "calls": [
+          {
+            "purpose": "explore",
+            "seconds": 45.436,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 7.675,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 11828,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 9
+            },
+            "evidence": "2598927f1d35c2f7b87ff76e65dea781b8da8fc64b4bf97f8e40e8fddcae69e3",
+            "ms": 1.147824,
+            "reference_ms": 1.051776,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": false,
+            "validity": "valid"
+          },
+          {
+            "purpose": "final",
+            "seconds": 42.986,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 6.911,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 11828,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 9
+            },
+            "evidence": "9272f1aba98ad29a869aec83d9d95d4ba27cf150023cebea550258ca3c651920",
+            "ms": 1.147728,
+            "reference_ms": 1.052,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": false,
+            "validity": "valid"
+          }
+        ],
+        "selection_samples": [
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ]
+        ],
+        "selection_free_min": 11828,
+        "selection_util_max": 0,
+        "preflight": "start",
+        "preflight_execution": "quiescent",
+        "preflight_ms": [
+          1.147072,
+          1.147328,
+          1.147456,
+          1.147664,
+          1.147296
+        ],
+        "preflight_s": 32.008,
+        "band_pct": 0.1,
+        "formal_gain": false,
+        "comparable": true,
+        "pair": {
+          "comparable": true,
+          "reasons": [],
+          "formal_clean": true,
+          "formal_reasons": [],
+          "intruder_suspected": false,
+          "benchmark_contaminated": false
+        },
+        "delta_pct": -0.00836365,
+        "within_band": true,
+        "within_cutoff": true
+      },
+      {
+        "index": 6,
+        "error": null,
+        "exclude": [],
+        "seconds": 31.645,
+        "wave": 4,
+        "calls": [
+          {
+            "purpose": "explore",
+            "seconds": 44.725,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 6.362,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 11828,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 9
+            },
+            "evidence": "5b13bfc6de93fbf336c7ecdc8b9c622d27b2c125151f65a2deb6d4d14cb19ae4",
+            "ms": 1.147504,
+            "reference_ms": 1.049856,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": false,
+            "validity": "valid"
+          },
+          {
+            "purpose": "final",
+            "seconds": 45.517,
+            "reserved": true,
+            "execution": "quiescent",
+            "started": true,
+            "event": null,
+            "wait_s": 7.854,
+            "samples": 3,
+            "util_pct": 0,
+            "free_mib": 11828,
+            "usable": true,
+            "l2": true,
+            "cases": {
+              "passed": 9
+            },
+            "evidence": "083b5387ebf0a70d2349058dc2e2caa4f82bf5ce5ee659eb19b6db9d7e3c0cd1",
+            "ms": 1.14808,
+            "reference_ms": 1.051792,
+            "timing_util_pct": [
+              0,
+              0
+            ],
+            "intruder_suspected": false,
+            "contaminated": false,
+            "shared": true,
+            "clocks_mhz": [
+              1980.0,
+              1980.0
+            ],
+            "target_met": false,
+            "validity": "valid"
+          }
+        ],
+        "selection_samples": [
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ],
+          [
+            11828,
+            0
+          ]
+        ],
+        "selection_free_min": 11828,
+        "selection_util_max": 0,
+        "preflight": "start",
+        "preflight_execution": "quiescent",
+        "preflight_ms": [
+          1.147552,
+          1.147312,
+          1.15112,
+          1.14744,
+          1.147312
+        ],
+        "preflight_s": 31.019,
+        "band_pct": 0.1,
+        "formal_gain": false,
+        "comparable": true,
+        "pair": {
+          "comparable": true,
+          "reasons": [],
+          "formal_clean": true,
+          "formal_reasons": [],
+          "intruder_suspected": false,
+          "benchmark_contaminated": false
+        },
+        "delta_pct": 0.0501959,
+        "within_band": true,
+        "within_cutoff": true
+      }
+    ]
+  },
+  "passed": false
+}

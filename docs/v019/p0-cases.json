@@ -1,0 +1,214 @@
+[
+  {
+    "trace": "p4/matmul/standard",
+    "through": 2,
+    "expect": {
+      "result": "tool_failure",
+      "best": 1,
+      "action": "check_arguments",
+      "reason": "failed_reservation"
+    }
+  },
+  {
+    "trace": "p4/matmul/standard",
+    "through": 3,
+    "expect": {
+      "result": "inside_band",
+      "best": 1,
+      "action": "redirect",
+      "reason": "inside_band"
+    }
+  },
+  {
+    "trace": "p4/matmul/operator",
+    "through": 2,
+    "expect": {
+      "result": "slower",
+      "best": 1,
+      "action": "redirect",
+      "reason": "slower"
+    }
+  },
+  {
+    "trace": "p4/matmul/operator",
+    "through": 3,
+    "expect": {
+      "result": "improved",
+      "best": 3,
+      "action": "finalize",
+      "reason": "protect_final"
+    }
+  },
+  {
+    "trace": "p4/attention/operator",
+    "through": 2,
+    "expect": {
+      "result": "slower",
+      "best": 1,
+      "action": "redirect",
+      "reason": "slower",
+      "vs_best_pct": -55.6397,
+      "calls_left": 3
+    }
+  },
+  {
+    "trace": "p4/attention/operator",
+    "through": 3,
+    "expect": {
+      "result": "numeric",
+      "best": 1,
+      "action": "finalize",
+      "reason": "protect_final",
+      "calls_left": 2,
+      "slots_left": 1
+    }
+  },
+  {
+    "trace": "p4/attention/standard",
+    "through": 3,
+    "expect": {
+      "result": "improved",
+      "best": 3,
+      "action": "refine",
+      "reason": "new_best"
+    }
+  },
+  {
+    "trace": "p4/attention/standard",
+    "through": 4,
+    "expect": {
+      "result": "improved",
+      "best": 4,
+      "action": "finalize",
+      "reason": "verification_limit"
+    }
+  },
+  {
+    "trace": "p4/rmsnorm/operator",
+    "through": 1,
+    "expect": {
+      "result": "degraded",
+      "best": null,
+      "action": "retest",
+      "reason": "same_source_only"
+    }
+  },
+  {
+    "trace": "p4/rmsnorm/standard",
+    "through": 2,
+    "expect": {
+      "result": "degraded",
+      "best": null,
+      "action": "blocked",
+      "reason": "retest_exhausted"
+    }
+  },
+  {
+    "trace": "p4-large/rmsnorm/operator",
+    "through": 1,
+    "expect": {
+      "result": "seed",
+      "best": 1,
+      "action": "explore",
+      "reason": "improve_seed"
+    }
+  },
+  {
+    "trace": "p4-large/rmsnorm/operator",
+    "through": 3,
+    "expect": {
+      "result": "compile",
+      "best": 1,
+      "action": "repair",
+      "reason": "compile"
+    }
+  },
+  {
+    "trace": "p4-large/rmsnorm/standard",
+    "through": 3,
+    "expect": {
+      "result": "numeric",
+      "best": 1,
+      "action": "repair",
+      "reason": "numeric"
+    }
+  },
+  {
+    "trace": "p5/matmul/standard",
+    "through": 2,
+    "expect": {
+      "result": "tool_failure",
+      "best": 1,
+      "action": "finalize",
+      "reason": "coverage_unreachable",
+      "slots_left": 9,
+      "gap": 10
+    }
+  },
+  {
+    "trace": "p5/matmul/operator",
+    "through": 4,
+    "expect": {
+      "result": "inside_band",
+      "best": 3,
+      "action": "redirect",
+      "reason": "inside_band"
+    }
+  },
+  {
+    "trace": "p5/matmul/operator",
+    "through": 5,
+    "expect": {
+      "result": "slower",
+      "best": 3,
+      "action": "redirect",
+      "reason": "slower",
+      "gap": 6,
+      "slots_left": 6,
+      "calls_left": 34
+    }
+  },
+  {
+    "trace": "p5-sweep/matmul/operator",
+    "through": 6,
+    "expect": {
+      "result": "slower",
+      "best": 5,
+      "action": "measure_file",
+      "reason": "first_missing_hash",
+      "next_file": 6
+    }
+  },
+  {
+    "trace": "p5-guarded/matmul/operator",
+    "through": 11,
+    "expect": {
+      "result": "inside_band",
+      "best": 5,
+      "action": "finalize",
+      "reason": "coverage_met"
+    }
+  },
+  {
+    "trace": "incremental/matmul/operator",
+    "through": 11,
+    "expect": {
+      "result": "improved",
+      "best": 11,
+      "action": "finalize",
+      "reason": "coverage_met"
+    }
+  },
+  {
+    "trace": "incremental/matmul/operator",
+    "through": 12,
+    "expect": {
+      "result": "confirmed",
+      "best": 11,
+      "action": "report",
+      "reason": "final_settled",
+      "vs_seed_pct": 4.7612,
+      "distinct": 10
+    }
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "parent": "3618adf7ed359850ca89c295c10bf610c1baeda08ecb1640ae0b3e298f728bfa",
+  "launcher": "ecd693751e2d70ccef0415ad4d901d308b35f8b16faa2ee5ffb3a90170d860ca",
+  "task": "interrupt",
+  "index": 0,
+  "first_refusal": "d7fed1a8fb493dbb0982f16693f7d6bd89807c53c18362bfcc1bb9eaf59fc218",
+  "error": "gpu_probe_timeout",
+  "before_reservation": true,
+  "rule": "Original pin, task, preflight, deadlines and ledgers. Retry only uncharged admission. No model retries."
+}

@@ -1,0 +1,117 @@
+{
+  "schema": "operator-search-p44-devices-v1",
+  "plan": "81dffa59e32860ff32305b6de3b784f8be33542e8e88d0545e66a1e1e5270615",
+  "launcher": "64135e19bbc6023dd98d89402d1f64cd58add5da60821a036f3daf68e57ae028",
+  "reason": "shared GPU interference",
+  "sample_count": 32,
+  "samples": "e5f728081eae402d7c73600a8e5cdcab504382507c3e96ffe87eb50160e03d89",
+  "availability": {
+    "0": {
+      "low_utilization": 30,
+      "minimum_free_mib": 8669
+    },
+    "1": {
+      "low_utilization": 0,
+      "minimum_free_mib": 3338
+    },
+    "2": {
+      "low_utilization": 32,
+      "minimum_free_mib": 4850
+    },
+    "3": {
+      "low_utilization": 8,
+      "minimum_free_mib": 59224
+    },
+    "4": {
+      "low_utilization": 31,
+      "minimum_free_mib": 8322
+    },
+    "5": {
+      "low_utilization": 2,
+      "minimum_free_mib": 34214
+    },
+    "6": {
+      "low_utilization": 0,
+      "minimum_free_mib": 11850
+    },
+    "7": {
+      "low_utilization": 0,
+      "minimum_free_mib": 20390
+    }
+  },
+  "prior": {
+    "rmsnorm/1-1": {
+      "arm": "A",
+      "finished": "17b3d022cc30c1d70de8e46d96132bbd837478a0ed7bcc558bb9f418d1e5770d",
+      "usage": "e79d432f21a43005585c6c709e77e7dba51c1eeb5773ce9cbdd75f7e4256bd4b"
+    },
+    "rmsnorm/1-2": {
+      "arm": "B",
+      "finished": "83a9292a9dcb26697dec923582836e97d38392f942c548ca69207129ba2c9515",
+      "usage": "8117a3bc8d181f6d99596b6a228ded49b95034bbbf57fa0cadb3ee10e6439515"
+    },
+    "attention/1-1": {
+      "arm": "A",
+      "finished": "85d481e29c5c42d6412f9558ff07880db9fb6fe52cb4744e2a6d74bd6f26ab8b",
+      "usage": "65e375ef036dc68b5cf1ec82039600b0ba1460edce0b8683dd5cf9bb03666d6a"
+    },
+    "attention/1-2": {
+      "arm": "B",
+      "finished": "d2d25985f04c06b912ec71e7323c2382de2a19963286a345666dd301364eb454",
+      "usage": "54384756288ec4e1f63f74a28e4132ce55f53d5fd63b5a1cfff8809e3c10cb10"
+    },
+    "attention/2-1": {
+      "arm": "B",
+      "finished": "4fe8a7b5c7f489eb8ccd2f4d02a3818a3a2f269aee005520cad7352f5e11827a",
+      "usage": "6f1d358a0f0e4d0f85d7fcb910cad90ef9c6758517ac79e7b70cb54f7ad55b86"
+    },
+    "attention/2-2": {
+      "arm": "A",
+      "finished": "ec145129510deee1692960846ba5fc0c8a08232f6db1959944cb65b54aa3c5a4",
+      "usage": "7bee6d31591199428e23e48686d225131dbd51adb98488ff6a9ff966f3cf0f6e"
+    }
+  },
+  "pending": {
+    "rmsnorm/2-1": {
+      "arm": "B",
+      "gpu_index": 0
+    },
+    "rmsnorm/2-2": {
+      "arm": "A",
+      "gpu_index": 0
+    },
+    "rmsnorm/3-1": {
+      "arm": "B",
+      "gpu_index": 0
+    },
+    "rmsnorm/3-2": {
+      "arm": "A",
+      "gpu_index": 0
+    },
+    "rmsnorm/4-1": {
+      "arm": "A",
+      "gpu_index": 0
+    },
+    "rmsnorm/4-2": {
+      "arm": "B",
+      "gpu_index": 0
+    },
+    "attention/3-1": {
+      "arm": "B",
+      "gpu_index": 4
+    },
+    "attention/3-2": {
+      "arm": "A",
+      "gpu_index": 4
+    },
+    "attention/4-1": {
+      "arm": "A",
+      "gpu_index": 4
+    },
+    "attention/4-2": {
+      "arm": "B",
+      "gpu_index": 4
+    }
+  },
+  "rule": "Change device only before starting a whole pair. All earlier sessions retained."
+}

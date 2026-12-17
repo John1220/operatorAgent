@@ -1,0 +1,236 @@
+{
+  "schema": "operator-search-p42-v1",
+  "order": [
+    "AB",
+    "BA",
+    "BA",
+    "AB"
+  ],
+  "tasks": {
+    "matmul": {
+      "declaration": {
+        "operator": "matmul",
+        "request": "fp16 4096x4096x4096 matmul, triton",
+        "shapes": [
+          [
+            4096,
+            4096,
+            4096
+          ]
+        ],
+        "precision": "fp16",
+        "dsl": "triton",
+        "hardware": "nvidia_gpu",
+        "min_speedup": 1.2
+      },
+      "fixture": {
+        "contract": "60a7fb79e1a4f85078dcee5d2a75d5a8e643ea366eb0e444aee5df206d772433",
+        "seed": "37e0de22ddfc19f817d49c4b2520012993732c8f9a73a59e2818d25cb2998f25",
+        "min_speedup": 1.2,
+        "shape": [
+          4096,
+          4096,
+          4096
+        ],
+        "suite": "f780773cb2115e17c555c04062ef86a1ba2495c5560e1ee01646b51ca0d1e780",
+        "cases": [
+          "auto-k1-m32-n32-fp16-random-contiguous",
+          "auto-k3-m32-n32-fp16-random-contiguous",
+          "auto-k4-m1-n32-fp16-random-contiguous",
+          "auto-k4-m31-n32-fp16-random-contiguous",
+          "auto-k4-m32-n1-fp16-random-contiguous",
+          "auto-k4-m32-n31-fp16-random-contiguous",
+          "auto-k4-m32-n32-fp16-constant-contiguous",
+          "auto-k4-m32-n32-fp16-large-contiguous",
+          "auto-k4-m32-n32-fp16-random-contiguous",
+          "auto-k4-m32-n32-fp16-random-strided",
+          "auto-k4-m32-n32-fp16-small-contiguous",
+          "auto-k4-m32-n32-fp16-zeros-contiguous",
+          "auto-k4-m32-n33-fp16-random-contiguous",
+          "auto-k4-m33-n32-fp16-random-contiguous",
+          "auto-k5-m32-n32-fp16-random-contiguous"
+        ]
+      },
+      "prompt": "679b48acf395a7962e3c105f04c49bb6a3349fc3e1b2a35a58d165194e5bfa98",
+      "budget": {
+        "max_model_calls": 22,
+        "max_output_tokens_per_call": 16000,
+        "total_output_token_reservations": 352000,
+        "max_verifications": 5,
+        "wall_clock_s": 3600
+      }
+    },
+    "attention": {
+      "declaration": {
+        "hardware": "nvidia_gpu",
+        "dsl": "triton",
+        "precision": "fp16",
+        "operator": "attention",
+        "shapes": [
+          [
+            1,
+            16,
+            4096,
+            128
+          ]
+        ],
+        "attention_tail": true,
+        "request": "fp16 FlashAttention prefill with causal and noncausal support",
+        "min_speedup": 1.0
+      },
+      "fixture": {
+        "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda",
+        "seed": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+        "min_speedup": 1.0,
+        "shape": [
+          1,
+          16,
+          4096,
+          128
+        ],
+        "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+        "cases": [
+          "s1000-causal",
+          "s1024-causal",
+          "s1024-causal-large",
+          "s1024-causal-zeros",
+          "s1024-nocausal",
+          "s1537-nocausal",
+          "s2048-causal",
+          "s4096-causal",
+          "s4096-causal-strided"
+        ]
+      },
+      "prompt": "bca7f40114acf38737fd506b859697469687575863f864bff76f21b95955eb5a",
+      "budget": {
+        "max_model_calls": 22,
+        "max_output_tokens_per_call": 16000,
+        "total_output_token_reservations": 352000,
+        "max_verifications": 5,
+        "wall_clock_s": 3600,
+        "attention_experiments": true
+      }
+    },
+    "rmsnorm": {
+      "declaration": {
+        "request": "qwen3-rmsnorm-bf16-v3",
+        "operator": "rmsnorm",
+        "precision": "bf16",
+        "hardware": "h20",
+        "shapes": [
+          [
+            81920,
+            2048
+          ]
+        ],
+        "dsl": "triton",
+        "required_caps": [
+          "real_device"
+        ],
+        "min_speedup": 1.0
+      },
+      "fixture": {
+        "contract": "32a4f84d5f042dfb51b929bcf50d899ecc03ee8e66090864445b6b7dacefc3f4",
+        "seed": "f153fe595ec90d05c29e0be2eddbb0b694d1dee0ae3614080767f58c088d6e3a",
+        "min_speedup": 1.0,
+        "shape": [
+          81920,
+          2048
+        ],
+        "suite": "451cfdab967454aec0ade3c1b57fb1ad8f9810a4b53062eb6d0bba3dec0448d8",
+        "cases": [
+          "qwen-1x2048",
+          "qwen-16x128",
+          "qwen-8x128",
+          "qwen-1024x2048",
+          "qwen-16384x128",
+          "qwen-8192x128",
+          "qwen-32768x2048",
+          "model.layers.25.input_layernorm",
+          "model.layers.6.self_attn.k_norm",
+          "model.layers.7.self_attn.q_norm",
+          "model.layers.3.input_layernorm",
+          "model.layers.11.input_layernorm",
+          "model.layers.12.input_layernorm",
+          "model.layers.5.post_attention_layernorm",
+          "model.layers.15.post_attention_layernorm",
+          "model.layers.18.post_attention_layernorm",
+          "qwen-81920x2048"
+        ]
+      },
+      "prompt": "b788385991a4ea0993523962243bdfe146443e41c7ffd88d68b5135481ff734b",
+      "budget": {
+        "max_model_calls": 22,
+        "max_output_tokens_per_call": 16000,
+        "total_output_token_reservations": 352000,
+        "max_verifications": 5,
+        "wall_clock_s": 3600
+      }
+    }
+  },
+  "p3": "3d475b7d94e5754d7c2bb35e769f10cc9f63539835aff5489690110a23b306d7",
+  "control": "7c936fa009710a8efb88910e2e80fdcc095ea48e",
+  "versions": {
+    "A": 37,
+    "B": 38
+  },
+  "runtimes": {
+    "1": {
+      "tree": "2310e949d650e57ff94a2ed582c8b59ef5c364da33909d25e709e37623469e1f",
+      "manifest": "40fe09878af64510dccce51559408910b7730f1414b8edf87222edee8b1adb39",
+      "preset": "62839584f4fa125da1df647b545e8ddf14d635ed7254061b6facecfbfa26887a"
+    },
+    "2": {
+      "tree": "cc276c09b4fef99ee0cae0e924665812bb506d3eddc7b98aca10c54ad6fec207",
+      "manifest": "123619746c8adcb29826a0d64f1f6c9a4c9cd2855a5dce443c6d76399dae6c7e",
+      "preset": "a661ceff1a2fc83d1e0ee6c15e088c80cf1b2839813ab050ed6bf5ad6613bc8f"
+    }
+  },
+  "policy": {
+    "mode": "improve_seed"
+  },
+  "protocol": "a5855596e3ba2a33a3c1111535693a6c210c8ee22a2bda67d0ec0b340c8ab7e8",
+  "meter": "bfbb8f6d7cf7b367626c7b3037a66faa7825e42fb1f9b8226d3cd580af3deb41",
+  "provider": "minimax-m-plan",
+  "model": "DeepSeek-Flash",
+  "effort": "low",
+  "thinking_budget": 2048,
+  "physical_call_limit": 23,
+  "scoring": "1c8a2b426bc1c61ae157706c68d819f9a824052a2f500793dad54d6db2c4f811",
+  "endpoints": "27b25e23c6f0e49ccae11975afbe7f6c3679204d08c3007701a0c8e6deeea6d3",
+  "runner": "7a3b9eb5070ef424d1d32a9ba0c17e75119a9fc0799ae72544ffa497750f8c7b",
+  "search": "c0e683345db7c52b8c360428689f65db21d375cc5ac272aa4e5f0d7a4d85cd20",
+  "cutoff": 2.5,
+  "p4": "4e42097e230c765972ee5ad5da07b92877992889afe4f0ea8cbbc0640ba34cb3",
+  "launcher": "92061ad1911b5897564e9b9176b582335a958bdd1384ab2586bb3bf0467754b3",
+  "policy_version": 2,
+  "treatment": {
+    "operator_agent/execute/search_policy.py": "c0e683345db7c52b8c360428689f65db21d375cc5ac272aa4e5f0d7a4d85cd20",
+    "operator_agent/execute/search_identity.py": "ac7112ae8f462116fc33c3416985afb033701f3c7fda911b5ff69e10fd9d63a8",
+    "operator_agent/execute/host_task_budget.py": "b0bfe3d2d67e9db350ff30245e08cf7d908c888bc3d2cbb335627c83e40f1076",
+    "operator_agent/app/host_workflow.py": "80f3fa58f98d5b28c9913338a7ecb16876627511a04cf5f11b4d3631a496c26f",
+    "integrations/dsh-operator/host-model-budget.mjs": "5f3d32a0d10827593a673ef257dacd214824271e69ff5edc6b7dc0aa9a48c89b",
+    "integrations/dsh-operator/host-model-ledger.mjs": "b9b549dd3f54d03b159c13a44303534e547b417cc6832b718a9b0b76908e831b",
+    "integrations/dsh-operator/operator-preset.mjs": "a661ceff1a2fc83d1e0ee6c15e088c80cf1b2839813ab050ed6bf5ad6613bc8f"
+  },
+  "recovery": {
+    "max_per_task": 1,
+    "trigger": "max-tokens",
+    "charged": true,
+    "track": [
+      "truncated_slots",
+      "dispatched",
+      "resumed",
+      "final",
+      "D",
+      "V",
+      "E",
+      "G"
+    ]
+  },
+  "pack": "20c338436db85098b5173de7ee57b1ae2959c041fecded40e43f06a76458f890",
+  "trees": {
+    "1": "b0810903df39672f4555952d1d5afe0213e99964a486b22bbd94b9ca238bec14",
+    "2": "2bbd87d2ffcc3f1f7b86dc083fd02a7c5c02e8e1f837918605fed6c4d8930ba7"
+  }
+}

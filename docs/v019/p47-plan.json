@@ -1,0 +1,75 @@
+{
+  "schema": "operator-search-p47-plan-v1",
+  "parent": "9bedd6f20d7d0cd30d19b31fddbdaf1a4df25f4bee911eb1d4758827398e35eb",
+  "strategy_version": 3,
+  "model_calls": 0,
+  "tokens": 0,
+  "controls": {
+    "rmsnorm": {
+      "fixture": {
+        "contract": "32a4f84d5f042dfb51b929bcf50d899ecc03ee8e66090864445b6b7dacefc3f4",
+        "seed": "f153fe595ec90d05c29e0be2eddbb0b694d1dee0ae3614080767f58c088d6e3a",
+        "min_speedup": 1.0,
+        "shape": [
+          81920,
+          2048
+        ],
+        "suite": "451cfdab967454aec0ade3c1b57fb1ad8f9810a4b53062eb6d0bba3dec0448d8",
+        "cases": [
+          "qwen-1x2048",
+          "qwen-16x128",
+          "qwen-8x128",
+          "qwen-1024x2048",
+          "qwen-16384x128",
+          "qwen-8192x128",
+          "qwen-32768x2048",
+          "model.layers.25.input_layernorm",
+          "model.layers.6.self_attn.k_norm",
+          "model.layers.7.self_attn.q_norm",
+          "model.layers.3.input_layernorm",
+          "model.layers.11.input_layernorm",
+          "model.layers.12.input_layernorm",
+          "model.layers.5.post_attention_layernorm",
+          "model.layers.15.post_attention_layernorm",
+          "model.layers.18.post_attention_layernorm",
+          "qwen-81920x2048"
+        ]
+      },
+      "budget": {
+        "max_model_calls": 22,
+        "max_output_tokens_per_call": 16000,
+        "total_output_token_reservations": 352000,
+        "max_verifications": 2,
+        "wall_clock_s": 3600
+      }
+    }
+  },
+  "windows": 4,
+  "min_start_spacing_s": 180,
+  "preflight_windows": 1,
+  "preflight_samples": 5,
+  "replace_failures": false,
+  "selection_timeout_s": 120,
+  "minimum_free_mib": 12288,
+  "max_util_pct": 5,
+  "acceptance": {
+    "min_comparable_per_task": 3,
+    "max_abs_delta_pct": 2.5,
+    "selection_min_pct": 75,
+    "start_min_pct": 90,
+    "max_contamination_pct": 10,
+    "admission_max_median_s": 15,
+    "max_false_gains": 0
+  },
+  "source": "one seed and one independent ledger-selected final",
+  "peak_scope": "primary plus all 17 L2 cases. Per-call synchronized allocator high water, no empty_cache.",
+  "preload": "LAB_LARGE_RMS=1, require first input cache hit and 0 missing bytes in every session",
+  "lowering": "No reduction without full-suite replication and direct near-threshold capacity evidence.",
+  "code": {
+    "p47.py": "3caa40c4cff12060338f5925bf55db7e1d8b56337dcb09e917a6101625b00637",
+    "p47_devices.py": "bc7df4e3619deb335660f8155e28c5d85ee97e1733d11477d84484487a40c8ea",
+    "p47_probe.py": "c21284bb4c8a00c127f08035e32382e67562fa9e9b25e9c38454c7b35abef551",
+    "runner_server.py": "4880e3732fd3197a2be6fa99e2fab7a5384e598760cfb20892b583ae5340dd98",
+    "run_kernel.py": "4bad2d7afc6a4d079cabea771f823db750d94c2414ba4d0d11b6f7aff4c77a47"
+  }
+}

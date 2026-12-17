@@ -1,0 +1,132 @@
+{
+  "schema": "operator-search-p46-plan-v1",
+  "parent": "81dffa59e32860ff32305b6de3b784f8be33542e8e88d0545e66a1e1e5270615",
+  "strategy_version": 3,
+  "tool_version": 38,
+  "model_calls": 0,
+  "tokens": 0,
+  "order": [
+    [
+      "rmsnorm",
+      "attention"
+    ],
+    [
+      "attention",
+      "rmsnorm"
+    ],
+    [
+      "attention",
+      "rmsnorm"
+    ],
+    [
+      "rmsnorm",
+      "attention"
+    ]
+  ],
+  "controls": {
+    "rmsnorm": {
+      "fixture": {
+        "contract": "32a4f84d5f042dfb51b929bcf50d899ecc03ee8e66090864445b6b7dacefc3f4",
+        "seed": "f153fe595ec90d05c29e0be2eddbb0b694d1dee0ae3614080767f58c088d6e3a",
+        "min_speedup": 1.0,
+        "shape": [
+          81920,
+          2048
+        ],
+        "suite": "451cfdab967454aec0ade3c1b57fb1ad8f9810a4b53062eb6d0bba3dec0448d8",
+        "cases": [
+          "qwen-1x2048",
+          "qwen-16x128",
+          "qwen-8x128",
+          "qwen-1024x2048",
+          "qwen-16384x128",
+          "qwen-8192x128",
+          "qwen-32768x2048",
+          "model.layers.25.input_layernorm",
+          "model.layers.6.self_attn.k_norm",
+          "model.layers.7.self_attn.q_norm",
+          "model.layers.3.input_layernorm",
+          "model.layers.11.input_layernorm",
+          "model.layers.12.input_layernorm",
+          "model.layers.5.post_attention_layernorm",
+          "model.layers.15.post_attention_layernorm",
+          "model.layers.18.post_attention_layernorm",
+          "qwen-81920x2048"
+        ]
+      },
+      "budget": {
+        "max_model_calls": 22,
+        "max_output_tokens_per_call": 16000,
+        "total_output_token_reservations": 352000,
+        "max_verifications": 2,
+        "wall_clock_s": 3600
+      }
+    },
+    "attention": {
+      "fixture": {
+        "contract": "20bf4971df9590006cc8ed8390f3f952fd91cd3e72953b109f69b118757dfdda",
+        "seed": "39c85a38ba1a22a1c8ce04e166a31e3c5c49d34b62eb3c7439da5adb84ed681f",
+        "min_speedup": 1.0,
+        "shape": [
+          1,
+          16,
+          4096,
+          128
+        ],
+        "suite": "4cd7b95f7bfcd4419e139a83eee44a3f988527e3a503c189cae08a5a1bc0a100",
+        "cases": [
+          "s1000-causal",
+          "s1024-causal",
+          "s1024-causal-large",
+          "s1024-causal-zeros",
+          "s1024-nocausal",
+          "s1537-nocausal",
+          "s2048-causal",
+          "s4096-causal",
+          "s4096-causal-strided"
+        ]
+      },
+      "budget": {
+        "max_model_calls": 22,
+        "max_output_tokens_per_call": 16000,
+        "total_output_token_reservations": 352000,
+        "max_verifications": 2,
+        "wall_clock_s": 3600
+      }
+    }
+  },
+  "preflight_windows": 1,
+  "preflight_samples": 5,
+  "selection_timeout_s": 120,
+  "wait_timeout_s": 60,
+  "replace_failures": false,
+  "selection_samples": 6,
+  "admission_samples": 3,
+  "max_util_pct": 5,
+  "minimum_free_mib": {
+    "rmsnorm": 12288,
+    "attention": 8192
+  },
+  "protocol": "Same sealed source. One seed and one ledger-selected final. Search disabled.",
+  "selection": "Alternate first choice. Exclude the first pin until both tasks finish.",
+  "acceptance": {
+    "min_comparable_per_task": 3,
+    "max_abs_delta_pct": 2.5,
+    "selection_min_pct": 75,
+    "start_min_pct": 90,
+    "max_contamination_pct": 10,
+    "admission_max_median_s": 15,
+    "max_false_gains": 0
+  },
+  "code": {
+    "benchmarks/experiments/v019/p46.py": "e07ea360310113d9e4cf8c332fcb139122c26317ab7a67385bd5e7ed6726805b",
+    "benchmarks/experiments/v019/p45_devices.py": "e85a268407bcfcf9e79b128d55f4bfb390c37da35c6450bf3b8554bb11baa33f",
+    "benchmarks/experiments/v018/warm.py": "8088e4429866aa02d95c8c0d2f3281c99fcd44ef5b4e0b7f955b8786f28413d9",
+    "benchmarks/experiments/v018/baseline.py": "4775fa14c920b0d3ac0fc4e770c142843a1c9ae1d7616d772d0663e7779d7731",
+    "benchmarks/experiments/v019/p3.py": "310003c4a7764c13dec81de84d27112602f50a96423618df95285b3dddf4cad9",
+    "operator_agent/execute/shared_gpu.py": "cdfb7d75f817f12e6828ed1accfafce9146a6c14c3a59200ddc4e0c574897261",
+    "operator_agent/execute/remote_executor.py": "f918cd4c05bdb61c92913afa40c1480c045ea8ea478dd36ac0c7f5bc63dfd45f",
+    "operator_agent/app/hitl_tools.py": "072828f8d14da752c79826d073a461e291e0a45a234c98dcc2d63c51e39c329e",
+    "operator_agent/app/tool_calls.py": "26f7b2854172f1ec1ae31305f6267e36715ae1c27df262c1284d224978389ec9"
+  }
+}

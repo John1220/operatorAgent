@@ -1,0 +1,17 @@
+{
+  "schema": "operator-search-p42-transition-v1",
+  "plan": "e1a1115f71694153f2d7846a39084f7f03403e4da528606151d33f6f69440e06",
+  "checkpoint": "b0539729fb8fccd7e532274b71c7b9e40bc83cf5565f66e55e85dae6c26fdb91",
+  "slots": {
+    "rmsnorm/4-1": "A",
+    "rmsnorm/4-2": "B"
+  },
+  "provider": "tokens-anywhere-deepseek",
+  "model": "deepseek-flash",
+  "effort": "low",
+  "thinking": "enabled",
+  "origin": "https://tokens-anywhere.cn",
+  "meter": "83d024304267d3d1ba186a83c067ba5b291ccf5eb0c4b4896bed4f3e2bc70b22",
+  "launcher": "76418bb525d9b276052301c7f74244562ef3827fb73a9e7b8595bd365361ab33",
+  "require_same_returned_model": true
+}
